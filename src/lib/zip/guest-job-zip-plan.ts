@@ -17,7 +17,8 @@ import {
 // immagini, nonostante il nome), per i file Supabase Storage il fileUrl è già una signed
 // URL con i byte diretti.
 function guestDocDownloadUrl(doc: any): string {
-    if (doc.rawFileId) return `/api/guest/drive-image?fileId=${encodeURIComponent(doc.rawFileId)}`;
+    // Link firmato creato dal server insieme ai documenti (senza firma il proxy rifiuta la richiesta)
+    if (doc.rawFileUrl) return doc.rawFileUrl;
     return doc.fileUrl;
 }
 
