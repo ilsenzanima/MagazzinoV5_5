@@ -352,10 +352,9 @@ export default function InventoryClient({ initialItems, initialTotal, initialTyp
   const anyFilterActive = (selectedBrand !== "all" || selectedType !== "all") || selectedWarehouse !== "all" || activeTab !== "all";
   const activeFiltersCount = (selectedBrand !== "all" ? 1 : 0) + (selectedType !== "all" ? 1 : 0);
 
-  // Solo le sedi fisiche di stoccaggio (principale + operativa) diventano tab:
-  // altre voci anagrafiche nella tabella magazzini (es. sede legale) non sono
-  // mai destinazione reale di merce.
-  const stockWarehouses = warehouses.filter((w) => w.isPrimary || /operativ/i.test(w.name));
+  // Tutte le sedi della tabella magazzini compaiono nel filtro: anche la sede
+  // legale può avere merce in giacenza, e prima veniva esclusa per nome.
+  const stockWarehouses = warehouses;
 
   // Load items when dependencies change
   useEffect(() => {
