@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { ensureFileLinkShareable, officeNativePreviewUrlByExtension } from "@/lib/google-drive";
 import { isImageFileType } from "@/lib/image-file-types";
+import { guestDriveLink } from "@/lib/guest-drive-link";
 
 // Helper per generare Signed URL per i file salvati su Supabase Storage o link a Google Drive
 async function createSignedUrl(admin: any, fileUrl: string, fileType?: string | null): Promise<string> {
@@ -18,7 +19,7 @@ async function createSignedUrl(admin: any, fileUrl: string, fileType?: string | 
         try {
             await ensureFileLinkShareable(fileUrl);
             if (isImageFileType(fileType)) {
-                return `/api/guest/drive-image?fileId=${encodeURIComponent(fileUrl)}`;
+                return guestDriveLink(fileUrl);
             }
             const officeUrl = officeNativePreviewUrlByExtension(fileUrl, fileType);
             if (officeUrl) return officeUrl;
@@ -212,6 +213,7 @@ export async function POST(req: NextRequest) {
                     notes: null,
                     fileUrl: signedUrl,
                     rawFileId: doc.file_url && !doc.file_url.includes("/") ? doc.file_url : null,
+                    rawFileUrl: doc.file_url && !doc.file_url.includes("/") ? guestDriveLink(doc.file_url) : null,
                     fileType: doc.file_type,
                     fileSize: doc.file_size,
                     typeName,
@@ -283,6 +285,7 @@ export async function POST(req: NextRequest) {
                     notes: null,
                     fileUrl: signedUrl,
                     rawFileId: doc.file_url && !doc.file_url.includes("/") ? doc.file_url : null,
+                    rawFileUrl: doc.file_url && !doc.file_url.includes("/") ? guestDriveLink(doc.file_url) : null,
                     fileType: fileExt,
                     fileSize: doc.file_size,
                     supplierName: getRelationName(doc.suppliers) || "Sconosciuto",
@@ -377,6 +380,7 @@ export async function POST(req: NextRequest) {
                         notes: `DDT Fornitore: ${ddtNumber}`,
                         fileUrl: signedUrl,
                         rawFileId: doc.file_url && !doc.file_url.includes("/") ? doc.file_url : null,
+                        rawFileUrl: doc.file_url && !doc.file_url.includes("/") ? guestDriveLink(doc.file_url) : null,
                         fileType: fileExt,
                         fileSize: doc.file_size,
                         supplierName: getRelationName(doc.suppliers) || "Sconosciuto",
@@ -420,6 +424,7 @@ export async function POST(req: NextRequest) {
                         notes: null,
                         fileUrl: signedUrl,
                         rawFileId: url && !url.includes("/") ? url : null,
+                        rawFileUrl: url && !url.includes("/") ? guestDriveLink(url) : null,
                         fileType: ext,
                         fileSize: null,
                         supplierName: suppName,
