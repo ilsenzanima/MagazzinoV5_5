@@ -1,18 +1,11 @@
 import { NextRequest, NextResponse } from "next/server"
-import { createServerClient } from "@supabase/ssr"
-import { cookies } from "next/headers"
+import { requireStaff } from "@/lib/supabase/require-staff"
 
 const ALLOWED_PREFIX = 'https://www.googleapis.com/upload/drive/v3/files'
 
 export async function POST(req: NextRequest) {
-    const cookieStore = await cookies()
-    const supabase = createServerClient(
-        process.env.NEXT_PUBLIC_SUPABASE_URL!,
-        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-        { cookies: { getAll: () => cookieStore.getAll(), setAll: () => {} } }
-    )
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return NextResponse.json({ error: 'Non autenticato' }, { status: 401 })
+    const auth = await requireStaff()
+    if (auth.error) return auth.error
 
     const uploadUrl = req.headers.get('x-drive-upload-url')
     const contentRange = req.headers.get('content-range')
