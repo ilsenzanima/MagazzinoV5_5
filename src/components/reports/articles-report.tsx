@@ -77,7 +77,8 @@ export default function ArticlesReport() {
         }
     };
 
-    const stockWarehouses = warehouses.filter((w) => w.isPrimary || /operativ/i.test(w.name));
+    // Tutte le sedi, compresa la sede legale (può avere merce in giacenza)
+    const stockWarehouses = warehouses;
 
     const handleWarehouseChange = (warehouseId: string) => {
         setSelectedWarehouse(warehouseId);
