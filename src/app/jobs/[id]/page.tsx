@@ -1,5 +1,6 @@
 "use client";
 
+import * as Sentry from "@sentry/nextjs";
 import { useState, useEffect, useRef } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import DashboardLayout from "@/components/layout/DashboardLayout";
@@ -172,6 +173,8 @@ export default function JobDetailsPage() {
             });
         } catch (error) {
             console.error("Failed to build documentation zip", error);
+            // L'errore e' gestito (toast), quindi Sentry non lo vedrebbe da solo: lo segnaliamo noi
+            Sentry.captureException(error, { tags: { area: "job-zip" }, extra: { jobCode: job?.code } });
             notify.error("Errore durante la generazione dello zip");
         } finally {
             setDownloadingZip(false);
