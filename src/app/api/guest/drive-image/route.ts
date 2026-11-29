@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import * as Sentry from "@sentry/nextjs";
-import { downloadFile } from "@/lib/google-drive";
+import { Readable } from "stream";
+import { streamFile } from "@/lib/google-drive";
 import { verifyGuestDriveLink } from "@/lib/guest-drive-link";
 
 // Serve i byte di un'immagine Google Drive dal nostro dominio, così la CSP
@@ -24,12 +25,15 @@ export async function GET(req: NextRequest) {
         // Il link firmato lo crea solo il server per i file del portale: qui si serve qualsiasi tipo
         // (lo usa anche "scarica documentazione" per PDF, Word, Excel). Per sicurezza solo le immagini
         // si aprono nella pagina; il resto, e gli SVG (possono contenere script), si scarica.
-        const { buffer, mimeType, name } = await downloadFile(fileId);
+        const { stream, mimeType, name, size } = await streamFile(fileId);
         const inlineOk = mimeType.startsWith("image/") && mimeType !== "image/svg+xml";
         const asciiName = Array.from(name).map(c => (c >= " " && c <= "~" && c !== '"' && c !== "\\") ? c : "_").join("");
-        return new NextResponse(new Uint8Array(buffer), {
+        // In streaming: i file grandi non passano dalla memoria e non incontrano il limite di dimensione di Vercel
+        const body = Readable.toWeb(stream as Readable) as unknown as ReadableStream;
+        return new NextResponse(body, {
             headers: {
                 "Content-Type": mimeType,
+                ...(size ? { "Content-Length": String(size) } : {}),
                 "Content-Disposition": `${inlineOk ? "inline" : "attachment"}; filename="${asciiName}"; filename*=UTF-8''${encodeURIComponent(name)}`,
                 "Content-Security-Policy": "default-src 'none'; sandbox",
                 "X-Content-Type-Options": "nosniff",
