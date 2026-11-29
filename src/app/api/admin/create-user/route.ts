@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { createClient } from "@supabase/supabase-js"
 import { createServerClient } from "@supabase/ssr"
 import { cookies } from "next/headers"
+import { MIN_PASSWORD_LENGTH } from "@/lib/password-policy"
 
 const ROLES = ["user", "operativo", "admin"]
 
@@ -30,7 +31,7 @@ export async function POST(req: NextRequest) {
     const role = String(body.role || "user")
 
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return NextResponse.json({ error: "Email non valida" }, { status: 400 })
-    if (password.length < 6) return NextResponse.json({ error: "La password deve essere di almeno 6 caratteri" }, { status: 400 })
+    if (password.length < MIN_PASSWORD_LENGTH) return NextResponse.json({ error: `La password deve essere di almeno ${MIN_PASSWORD_LENGTH} caratteri` }, { status: 400 })
     if (!ROLES.includes(role)) return NextResponse.json({ error: "Ruolo non valido" }, { status: 400 })
 
     const { data, error } = await admin.auth.admin.createUser({
