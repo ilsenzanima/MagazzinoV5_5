@@ -1,7 +1,15 @@
 import type { NextConfig } from "next";
 import { withSentryConfig } from "@sentry/nextjs/config";
+import pkg from "./package.json";
 
 const nextConfig: NextConfig = {
+  // ===== VERSIONE DEL SITO (scheda Novita') =====
+  // Numero di versione da package.json e codice di controllo del deploy (Vercel lo imposta da solo; in locale e' vuoto).
+  env: {
+    NEXT_PUBLIC_APP_VERSION: pkg.version,
+    NEXT_PUBLIC_BUILD_SHA: (process.env.VERCEL_GIT_COMMIT_SHA ?? "").slice(0, 7),
+  },
+
   // ===== IMAGE OPTIMIZATION =====
   images: {
     remotePatterns: [
