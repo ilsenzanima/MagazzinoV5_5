@@ -3,6 +3,7 @@ import { createClient } from "@supabase/supabase-js"
 import { createServerClient } from "@supabase/ssr"
 import { cookies } from "next/headers"
 import { google } from "googleapis"
+import { OAUTH_STATE_COOKIE, isValidOAuthState } from "@/lib/oauth-state"
 
 export async function GET(req: NextRequest) {
     const cookieStore = await cookies()
@@ -19,6 +20,11 @@ export async function GET(req: NextRequest) {
     const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, serviceKey, { auth: { persistSession: false } })
     const { data: profile } = await admin.from('profiles').select('role').eq('id', user.id).single()
     if (profile?.role !== 'admin') return NextResponse.json({ error: 'Solo gli admin possono eseguire questa operazione' }, { status: 403 })
+
+    // Il collegamento deve essere iniziato da questo stesso browser (cookie creato da /start)
+    if (!isValidOAuthState(cookieStore.get(OAUTH_STATE_COOKIE)?.value, req.nextUrl.searchParams.get('state'))) {
+        return NextResponse.json({ error: 'Richiesta non valida o scaduta: riparti da /api/admin/drive-oauth/start' }, { status: 400 })
+    }
 
     const code = req.nextUrl.searchParams.get('code')
     const errorParam = req.nextUrl.searchParams.get('error')
@@ -42,7 +48,7 @@ export async function GET(req: NextRequest) {
                 Vai su <a href="https://myaccount.google.com/permissions" target="_blank">myaccount.google.com/permissions</a>,
                 revoca l'accesso per questa app, poi riprova da /api/admin/drive-oauth/start.</p>
                 </body></html>`,
-                { status: 200, headers: { 'Content-Type': 'text/html' } }
+                { status: 200, headers: { 'Content-Type': 'text/html', 'Cache-Control': 'no-store' } }
             )
         }
         return new NextResponse(
@@ -53,7 +59,7 @@ export async function GET(req: NextRequest) {
             compresi quelli gi&agrave; caricati con il vecchio token.</p>
             <pre style="background:#111;color:#0f0;padding:1rem;border-radius:8px">${tokens.refresh_token}</pre>
             </body></html>`,
-            { status: 200, headers: { 'Content-Type': 'text/html' } }
+            { status: 200, headers: { 'Content-Type': 'text/html', 'Cache-Control': 'no-store' } }
         )
     } catch (e: any) {
         return NextResponse.json({ error: e?.message || 'Errore scambio token' }, { status: 500 })
