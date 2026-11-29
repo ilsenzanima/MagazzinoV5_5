@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import * as Sentry from "@sentry/nextjs";
 import { downloadFile } from "@/lib/google-drive";
 import { verifyGuestDriveLink } from "@/lib/guest-drive-link";
 
@@ -20,16 +21,25 @@ export async function GET(req: NextRequest) {
     if (check !== "ok") return NextResponse.json({ error: "Link non valido" }, { status: 403 });
 
     try {
-        const { buffer, mimeType } = await downloadFile(fileId, { onlyMimePrefix: "image/" });
+        // Il link firmato lo crea solo il server per i file del portale: qui si serve qualsiasi tipo
+        // (lo usa anche "scarica documentazione" per PDF, Word, Excel). Per sicurezza solo le immagini
+        // si aprono nella pagina; il resto, e gli SVG (possono contenere script), si scarica.
+        const { buffer, mimeType, name } = await downloadFile(fileId);
+        const inlineOk = mimeType.startsWith("image/") && mimeType !== "image/svg+xml";
+        const asciiName = Array.from(name).map(c => (c >= " " && c <= "~" && c !== '"' && c !== "\\") ? c : "_").join("");
         return new NextResponse(new Uint8Array(buffer), {
             headers: {
                 "Content-Type": mimeType,
+                "Content-Disposition": `${inlineOk ? "inline" : "attachment"}; filename="${asciiName}"; filename*=UTF-8''${encodeURIComponent(name)}`,
+                "Content-Security-Policy": "default-src 'none'; sandbox",
+                "X-Content-Type-Options": "nosniff",
                 "Cache-Control": "private, max-age=3600",
             },
         });
     } catch (err: any) {
-        if (err?.code === "NOT_AN_IMAGE") return NextResponse.json({ error: "File non disponibile" }, { status: 404 });
-        console.error("Errore proxy immagine ospiti:", err);
-        return NextResponse.json({ error: "Errore caricamento immagine" }, { status: 500 });
+        console.error("Errore proxy file ospiti:", err);
+        // La risposta 500 e' gestita qui, quindi Sentry non la vedrebbe da solo
+        Sentry.captureException(err, { tags: { area: "guest-drive-image" } });
+        return NextResponse.json({ error: "Errore caricamento file" }, { status: 500 });
     }
 }
