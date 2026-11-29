@@ -59,3 +59,32 @@ beforeAll(() => {
 afterAll(() => {
     console.error = originalError;
 });
+
+// jsdom non implementa window.matchMedia: i componenti che lo usano (es. rilevamento telefono)
+// andavano in errore nei test. Versione minima che risponde sempre "non corrisponde".
+if (typeof window !== 'undefined' && !window.matchMedia) {
+    Object.defineProperty(window, 'matchMedia', {
+        writable: true,
+        value: (query) => ({
+            matches: false,
+            media: query,
+            onchange: null,
+            addEventListener: () => {},
+            removeEventListener: () => {},
+            addListener: () => {},
+            removeListener: () => {},
+            dispatchEvent: () => false,
+        }),
+    });
+}
+
+// jsdom non implementa ResizeObserver (usato dalle schede a tab e dai grafici): versione finta
+// che non notifica mai nulla, sufficiente per far disegnare i componenti nei test.
+if (typeof window !== 'undefined' && !window.ResizeObserver) {
+    window.ResizeObserver = class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+    };
+    global.ResizeObserver = window.ResizeObserver;
+}
