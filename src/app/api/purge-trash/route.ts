@@ -4,6 +4,10 @@ import { createServerClient } from "@supabase/ssr"
 import { cookies } from "next/headers"
 import { deleteFile, markFolderDeleted } from "@/lib/google-drive"
 
+// Riga minima letta dal cestino: id piu' i campi che servono per pulire i file collegati
+type ExpiredRow = { id: string; code?: string; name?: string; document_url?: string | null; document_urls?: string[] | null }
+type FileUrlRow = { file_url: string | null }
+
 const THIRTY_DAYS_AGO = () => new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString()
 
 function extractStoragePaths(urls: (string | null | undefined)[]): string[] {
@@ -44,9 +48,9 @@ async function proposalFileUrls(admin: SupabaseClient, proposalIds: string[]) {
     ])
     const own = <T extends { job_id: string | null }>(rows: T[] | null) => (rows ?? []).filter(r => !r.job_id)
     return [
-        ...own(sharedDocs.data).map((r: any) => r.file_url),
-        ...own(sharedSiteDocs.data).map((r: any) => r.file_url),
-        ...own(supplierOffers.data).map((r: any) => r.file_url),
+        ...own(sharedDocs.data).map((r: FileUrlRow) => r.file_url),
+        ...own(sharedSiteDocs.data).map((r: FileUrlRow) => r.file_url),
+        ...own(supplierOffers.data).map((r: FileUrlRow) => r.file_url),
     ]
 }
 
@@ -63,13 +67,13 @@ async function jobFileUrls(admin: SupabaseClient, jobId: string) {
     ])
     const own = <T extends { proposal_id: string | null }>(rows: T[] | null) => (rows ?? []).filter(r => !r.proposal_id)
     return [
-        ...(jobDocs.data ?? []).map((r: any) => r.file_url),
-        ...own(sharedDocs.data).map((r: any) => r.file_url),
-        ...own(sharedSiteDocs.data).map((r: any) => r.file_url),
-        ...own(supplierOffers.data).map((r: any) => r.file_url),
-        ...(salCosts.data ?? []).flatMap((r: any) => r.document_urls ?? []),
-        ...(salApprovati.data ?? []).map((r: any) => r.document_url),
-        ...(fattureCommittente.data ?? []).map((r: any) => r.document_url),
+        ...(jobDocs.data ?? []).map((r: FileUrlRow) => r.file_url),
+        ...own(sharedDocs.data).map((r: FileUrlRow) => r.file_url),
+        ...own(sharedSiteDocs.data).map((r: FileUrlRow) => r.file_url),
+        ...own(supplierOffers.data).map((r: FileUrlRow) => r.file_url),
+        ...(salCosts.data ?? []).flatMap((r: { document_urls: string[] | null }) => r.document_urls ?? []),
+        ...(salApprovati.data ?? []).map((r: { document_url: string | null }) => r.document_url),
+        ...(fattureCommittente.data ?? []).map((r: { document_url: string | null }) => r.document_url),
     ]
 }
 
@@ -118,15 +122,15 @@ export async function POST(req: NextRequest) {
                 if (urls.length) await deleteAllFiles(admin, urls)
                 if (opts.after) await opts.after(id).catch(() => {})
                 results[opts.label] = (results[opts.label] ?? 0) + 1
-            } catch (e: any) {
-                skipped.push({ section: opts.label, id, reason: e?.message ?? 'errore' })
+            } catch (e) {
+                skipped.push({ section: opts.label, id, reason: e instanceof Error ? e.message : 'errore' })
             }
         }
     }
 
     const expired = async (table: string, cols = 'id') => {
         const { data } = await admin.from(table).select(cols).not('deleted_at', 'is', null).lt('deleted_at', cutoff)
-        return (data ?? []) as any[]
+        return (data ?? []) as unknown as ExpiredRow[]
     }
 
     // Acquisti: via RPC, cosi' il trigger non sottrae di nuovo le quantita' dall'inventario (gia' corretto al soft-delete)
@@ -137,6 +141,7 @@ export async function POST(req: NextRequest) {
             table: 'purchases', label: 'acquisti', ids: rows.map(r => r.id), useRpc: 'hard_delete_purchase',
             urls: async id => {
                 const r = byId.get(id)
+                if (!r) return []
                 return Array.isArray(r.document_urls) && r.document_urls.length ? r.document_urls : r.document_url ? [r.document_url] : []
             },
         })
@@ -146,7 +151,7 @@ export async function POST(req: NextRequest) {
     {
         const rows = await expired('invoices', 'id, document_urls')
         const byId = new Map(rows.map(r => [r.id, r]))
-        await purge({ table: 'invoices', label: 'fatture', ids: rows.map(r => r.id), urls: async id => byId.get(id).document_urls ?? [] })
+        await purge({ table: 'invoices', label: 'fatture', ids: rows.map(r => r.id), urls: async id => byId.get(id)?.document_urls ?? [] })
     }
 
     // Commesse (+ cartella Drive)
@@ -156,7 +161,7 @@ export async function POST(req: NextRequest) {
         await purge({
             table: 'jobs', label: 'commesse', ids: rows.map(r => r.id),
             urls: id => jobFileUrls(admin, id),
-            after: async id => { const j = byId.get(id); await markFolderDeleted(['Cantieri', `${j.code} ${j.name}`]) },
+            after: async id => { const j = byId.get(id); if (j) await markFolderDeleted(['Cantieri', `${j.code} ${j.name}`]) },
         })
     }
 
@@ -178,7 +183,7 @@ export async function POST(req: NextRequest) {
             table: 'clients', label: 'committenti', ids: rows.map(r => r.id),
             urls: async id => {
                 const { data } = await admin.from('client_proposals').select('id').eq('client_id', id)
-                const ids = (data ?? []).map((p: any) => p.id)
+                const ids = (data ?? []).map((p: { id: string }) => p.id)
                 proposalsOf.set(id, ids)
                 return proposalFileUrls(admin, ids)
             },

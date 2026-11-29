@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
+import { createClient, SupabaseClient } from "@supabase/supabase-js";
 import { guestDriveLink } from "@/lib/guest-drive-link";
 
 // Helper per generare Signed URL per i file salvati su Supabase Storage o link a Google Drive
-async function createSignedUrl(admin: any, fileUrl: string): Promise<string> {
+async function createSignedUrl(admin: SupabaseClient, fileUrl: string): Promise<string> {
     if (!fileUrl) return "";
     // Se è un ID di Drive (es. non contiene '/'): l'endpoint /api/drive/download richiede una
     // sessione Supabase, che un ospite anonimo non ha mai. Il file resta PRIVATO su Drive: lo
@@ -25,7 +25,8 @@ async function createSignedUrl(admin: any, fileUrl: string): Promise<string> {
 }
 
 // Helper per estrarre in modo sicuro il campo 'name' da relazioni che possono essere oggetti o array di oggetti
-function getRelationName(rel: any): string {
+type NamedRelation = { name?: string | null }
+function getRelationName(rel: NamedRelation | NamedRelation[] | null | undefined): string {
     if (!rel) return "";
     if (Array.isArray(rel)) {
         return rel[0]?.name || "";
@@ -47,7 +48,7 @@ function getClientIp(req: NextRequest): string {
     return req.headers.get("x-real-ip") || "unknown";
 }
 
-async function isRateLimited(admin: any, siteId: string, ip: string): Promise<boolean> {
+async function isRateLimited(admin: SupabaseClient, siteId: string, ip: string): Promise<boolean> {
     const since = new Date(Date.now() - RATE_LIMIT_WINDOW_MINUTES * 60 * 1000).toISOString();
 
     const [{ count: siteIpCount }, { count: ipCount }] = await Promise.all([
@@ -69,7 +70,7 @@ async function isRateLimited(admin: any, siteId: string, ip: string): Promise<bo
     return (siteIpCount ?? 0) >= MAX_ATTEMPTS_PER_SITE_IP || (ipCount ?? 0) >= MAX_ATTEMPTS_PER_IP;
 }
 
-async function recordAttempt(admin: any, siteId: string | null, ip: string, success: boolean): Promise<void> {
+async function recordAttempt(admin: SupabaseClient, siteId: string | null, ip: string, success: boolean): Promise<void> {
     await admin.from("guest_login_attempts").insert({ guest_site_id: siteId, ip_address: ip, success });
 }
 
@@ -486,7 +487,7 @@ export async function POST(req: NextRequest) {
             jobs: jobsData,
         });
 
-    } catch (error: any) {
+    } catch (error) {
         console.error("Errore API Route ospiti:", error);
         return NextResponse.json({ error: "Errore interno del server. Riprova tra qualche istante." }, { status: 500 });
     }
