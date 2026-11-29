@@ -16,6 +16,7 @@ export interface UnshareResult {
 }
 
 const FOLDER_MIME = "application/vnd.google-apps.folder"
+const CONCURRENCY = 10
 
 export async function unsharePublicFiles(
     drive: Pick<drive_v3.Drive, "files" | "permissions">,
@@ -37,6 +38,7 @@ export async function unsharePublicFiles(
                 pageSize: 200,
                 pageToken,
             })
+            const files: { id: string; name: string }[] = []
             for (const f of res.data.files ?? []) {
                 if (!f.id) continue
                 if (f.mimeType === FOLDER_MIME) {
@@ -45,16 +47,22 @@ export async function unsharePublicFiles(
                 }
                 result.filesScanned += 1
                 if (result.filesScanned > maxFiles) throw new Error(`Troppi file (oltre ${maxFiles}): interrotto`)
-                const perms = await drive.permissions.list({ fileId: f.id, fields: "permissions(id, type)" })
-                const anyone = (perms.data.permissions ?? []).filter(p => p.type === "anyone" && p.id)
-                if (anyone.length === 0) continue
-                result.publicFiles.push({ id: f.id, name: f.name ?? "" })
-                if (!dryRun) {
-                    for (const p of anyone) {
-                        await drive.permissions.delete({ fileId: f.id, permissionId: p.id! })
-                        result.removedPermissions += 1
+                files.push({ id: f.id, name: f.name ?? "" })
+            }
+            // Controlla i permessi a gruppi di 10 file alla volta (prima era uno alla volta: troppo lento)
+            for (let i = 0; i < files.length; i += CONCURRENCY) {
+                await Promise.all(files.slice(i, i + CONCURRENCY).map(async file => {
+                    const perms = await drive.permissions.list({ fileId: file.id, fields: "permissions(id, type)" })
+                    const anyone = (perms.data.permissions ?? []).filter(p => p.type === "anyone" && p.id)
+                    if (anyone.length === 0) return
+                    result.publicFiles.push(file)
+                    if (!dryRun) {
+                        for (const p of anyone) {
+                            await drive.permissions.delete({ fileId: file.id, permissionId: p.id! })
+                            result.removedPermissions += 1
+                        }
                     }
-                }
+                }))
             }
             pageToken = res.data.nextPageToken ?? undefined
         } while (pageToken)
