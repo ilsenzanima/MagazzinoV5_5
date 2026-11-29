@@ -40,12 +40,17 @@ npm install
 
 ### Variabili d'ambiente
 
-Crea un file `.env.local` nella root:
+Crea un file `.env.local` nella root. Qui ci sono solo i **nomi**: i valori restano in Vercel (Settings → Environment Variables) e non vanno mai committati.
 
-```env
-NEXT_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=<anon-key>
-```
+| Variabile | A cosa serve | Obbligatoria |
+|---|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Collegamento a Supabase dal browser e dal server | Si |
+| `SUPABASE_SERVICE_ROLE_KEY` | Operazioni server con permessi elevati (mai nel browser) | Si |
+| `GOOGLE_DRIVE_CLIENT_ID`, `GOOGLE_DRIVE_CLIENT_SECRET`, `GOOGLE_DRIVE_REFRESH_TOKEN`, `GOOGLE_DRIVE_FOLDER_ID` | Archivio documenti su Google Drive (cartella radice) | Si |
+| `GUEST_LINK_SECRET` | Firma dei link a scadenza del portale ospiti; se manca si usa `SUPABASE_SERVICE_ROLE_KEY` | Consigliata |
+| `NEXT_PUBLIC_SENTRY_DSN` | Segnalazione errori a Sentry (senza, Sentry e' spento) | Consigliata |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Notifiche push | Per le notifiche |
+| `CRON_SECRET` | Protegge la chiamata giornaliera `/api/cron/agenda-push` | Si in produzione |
 
 ### Avvio
 
@@ -58,10 +63,20 @@ Apri [http://localhost:3000](http://localhost:3000).
 ## Test
 
 ```bash
-npm test                  # unit test
+npm test                  # unit test (tutti verdi su master)
 npm run test:integration  # integration test
 npm run test:coverage     # coverage
 ```
+
+## Sicurezza e permessi
+
+- **Ruoli** (tabella `profiles`): `admin`, `operativo`, `user`. Solo un admin puo' cambiare un ruolo (trigger `protect_profile_role`).
+- **Scrittura** su documenti, fatture, presenze, SAL e assegnazioni: solo `admin` e `operativo` (regole RLS del database e `requireStaff()` nelle API). Le **fatture** sono leggibili solo dallo staff.
+- **Portale ospiti** (`/cantiere-ospite`): accesso con codice; i file di Google Drive restano privati e arrivano dal nostro proxy `/api/guest/drive-image` con link firmati che scadono dopo 2 ore (`src/lib/guest-drive-link.ts`).
+- **Manutenzione Drive**: `/api/admin/drive-unshare` (solo admin) elenca (`GET`) o toglie (`POST`) la condivisione "chiunque abbia il link" dai file dell'app.
+- **Password**: minimo 10 caratteri (`src/lib/password-policy.ts`, da tenere uguale a *Authentication → Sign In / Providers → Email* su Supabase).
+- **Collegamento Google Drive** (`/api/admin/drive-oauth/start`): solo admin, con parametro OAuth `state`.
+- **Migrazioni SQL**: il merge non cambia il database di produzione; il SQL si esegue a mano nel SQL Editor di Supabase.
 
 ## Deploy
 
