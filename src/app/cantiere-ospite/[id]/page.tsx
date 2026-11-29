@@ -56,6 +56,8 @@ function GuestPortalContent({ params }: Props) {
     // Download zip "documentazione completa": id della commessa in corso di preparazione
     const [zipDownloadingJobId, setZipDownloadingJobId] = useState<string | null>(null);
     const [zipProgress, setZipProgress] = useState<{ done: number; total: number } | null>(null);
+    // File già analizzati nella fase iniziale (prima che parta il download vero e proprio)
+    const [zipPlanFetched, setZipPlanFetched] = useState(0);
 
     const openGallery = (images: PhotoGalleryImage[], startIndex: number) => {
         setGalleryImages(images);
@@ -173,8 +175,9 @@ function GuestPortalContent({ params }: Props) {
     const handleDownloadFullZip = async (job: any) => {
         setZipDownloadingJobId(job.jobId);
         setZipProgress(null);
+        setZipPlanFetched(0);
         try {
-            const plan = await buildGuestJobZipPlan(job);
+            const plan = await buildGuestJobZipPlan(job, setZipPlanFetched);
             if (plan.entries.length === 0) {
                 toast.error("Nessun documento da scaricare per questa commessa");
                 return;
@@ -183,13 +186,16 @@ function GuestPortalContent({ params }: Props) {
                 { code: job.code, name: job.name, description: job.description, startDate: job.startDate, endDate: job.endDate },
                 plan.sections
             );
-            await buildAndDownloadDocumentationZip({
+            const skipped = await buildAndDownloadDocumentationZip({
                 entries: plan.entries,
                 coverPdfBlob,
                 coverPdfFileName: "00 - Indice Documentazione.pdf",
                 zipFileName: `${job.code}_documentazione_completa.zip`,
                 onProgress: (done, total) => setZipProgress({ done, total }),
             });
+            if (skipped.length > 0) {
+                toast.warning(`Zip scaricato, ma ${skipped.length} file non sono stati inclusi (troppo lenti o non disponibili): ${skipped.slice(0, 3).join(", ")}${skipped.length > 3 ? "…" : ""}`);
+            }
         } catch (error) {
             console.error("Failed to build documentation zip", error);
             // L'errore e' gestito (toast), quindi Sentry non lo vedrebbe da solo: lo segnaliamo noi
@@ -380,7 +386,9 @@ function GuestPortalContent({ params }: Props) {
                                     ? zipProgress.done >= zipProgress.total
                                         ? "Comprimo lo zip..."
                                         : `Preparazione file ${zipProgress.done}/${zipProgress.total}...`
-                                    : "Preparazione..."}
+                                    : zipPlanFetched > 0
+                                        ? `Analizzo i documenti (${zipPlanFetched})...`
+                                        : "Preparazione..."}
                             </>
                         ) : (
                             <>

@@ -1,3 +1,4 @@
+import { fetchBlobWithTimeout } from "./fetch-blob";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { buildJobZipPlan } from "./guest-job-zip-plan";
 import type { ZipPlan } from "./documentation-zip-types";
@@ -22,15 +23,17 @@ async function resolveInternalDownloadUrl(supabase: SupabaseClient, fileUrl: str
     }
 }
 
-async function fetchBlob(url: string): Promise<Blob> {
-    const res = await fetch(url);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    return res.blob();
-}
-
-export function buildInternalJobZipPlan(job: { documents: any }, supabase: SupabaseClient): Promise<ZipPlan> {
+export function buildInternalJobZipPlan(
+    job: { documents: any },
+    supabase: SupabaseClient,
+    onPlanProgress?: (fetched: number) => void
+): Promise<ZipPlan> {
+    let fetched = 0;
     return buildJobZipPlan(job, async (doc) => {
         const url = await resolveInternalDownloadUrl(supabase, doc.fileUrl);
-        return fetchBlob(url);
+        const blob = await fetchBlobWithTimeout(url);
+        fetched += 1;
+        onPlanProgress?.(fetched);
+        return blob;
     });
 }

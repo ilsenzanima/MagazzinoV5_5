@@ -1,3 +1,4 @@
+import { fetchBlobWithTimeout } from "./fetch-blob";
 import { buildConformitaGroups, buildDdtGroups } from "@/lib/guest-portal-grouping";
 import {
     buildFileName,
@@ -20,12 +21,6 @@ function guestDocDownloadUrl(doc: any): string {
     // Link firmato creato dal server insieme ai documenti (senza firma il proxy rifiuta la richiesta)
     if (doc.rawFileUrl) return doc.rawFileUrl;
     return doc.fileUrl;
-}
-
-async function fetchBlob(url: string): Promise<Blob> {
-    const res = await fetch(url);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    return res.blob();
 }
 
 // Aggiunge un documento standard al gruppo di zip/PDF corrente, gestendo dedup dei nomi
@@ -179,6 +174,14 @@ export async function buildJobZipPlan(job: any, fetchDocBlob: (doc: any) => Prom
 
 // Wrapper specifico per il portale ospiti: recupera i byte via il proxy pubblico
 // /api/guest/drive-image (Drive) o la signed URL già presente in fileUrl (Storage).
-export function buildGuestJobZipPlan(job: any): Promise<ZipPlan> {
-    return buildJobZipPlan(job, (doc) => fetchBlob(guestDocDownloadUrl(doc)));
+// `onPlanProgress` riceve il numero di file scaricati durante l'analisi (serve per mostrare
+// che qualcosa sta avanzando prima che parta il download vero e proprio).
+export function buildGuestJobZipPlan(job: any, onPlanProgress?: (fetched: number) => void): Promise<ZipPlan> {
+    let fetched = 0;
+    return buildJobZipPlan(job, async (doc) => {
+        const blob = await fetchBlobWithTimeout(guestDocDownloadUrl(doc));
+        fetched += 1;
+        onPlanProgress?.(fetched);
+        return blob;
+    });
 }

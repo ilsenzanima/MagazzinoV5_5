@@ -9,13 +9,14 @@ export async function buildAndDownloadDocumentationZip(params: {
     coverPdfFileName: string;
     zipFileName: string;
     onProgress?: (done: number, total: number) => void;
-}): Promise<void> {
+}): Promise<string[]> {
     const { entries, coverPdfBlob, coverPdfFileName, zipFileName, onProgress } = params;
     const { default: JSZip } = await import("jszip");
     const zip = new JSZip();
 
     zip.file(coverPdfFileName, coverPdfBlob);
 
+    const skipped: string[] = [];
     let done = 0;
     const total = entries.length;
     onProgress?.(done, total);
@@ -29,6 +30,7 @@ export async function buildAndDownloadDocumentationZip(params: {
             folder!.file(entry.fileName, blob);
         } catch (err) {
             console.error(`Impossibile scaricare "${entry.fileName}"`, err);
+            skipped.push(entry.fileName);
         } finally {
             done += 1;
             onProgress?.(done, total);
@@ -42,4 +44,6 @@ export async function buildAndDownloadDocumentationZip(params: {
     a.download = zipFileName;
     a.click();
     URL.revokeObjectURL(url);
+    // Nomi dei file che non è stato possibile scaricare (non compaiono nello zip)
+    return skipped;
 }

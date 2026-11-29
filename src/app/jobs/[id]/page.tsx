@@ -144,6 +144,8 @@ export default function JobDetailsPage() {
     }, [id]);
     const [downloadingZip, setDownloadingZip] = useState(false);
     const [zipProgress, setZipProgress] = useState<{ done: number; total: number } | null>(null);
+    // File già analizzati nella fase iniziale (prima che parta il download vero e proprio)
+    const [zipPlanFetched, setZipPlanFetched] = useState(0);
 
     // Ref for printing
     const printRef = useRef<HTMLDivElement>(null);
@@ -152,10 +154,11 @@ export default function JobDetailsPage() {
         if (!job) return;
         setDownloadingZip(true);
         setZipProgress(null);
+        setZipPlanFetched(0);
         try {
             const supabase = createClient();
             const tree = await fetchInternalJobDocumentTree(job.id, supabase);
-            const plan = await buildInternalJobZipPlan(tree, supabase);
+            const plan = await buildInternalJobZipPlan(tree, supabase, setZipPlanFetched);
             if (plan.entries.length === 0) {
                 notify.error("Nessun documento da scaricare per questa commessa");
                 return;
@@ -164,13 +167,16 @@ export default function JobDetailsPage() {
                 { code: job.code, name: job.name, description: job.description, startDate: job.startDate, endDate: job.endDate },
                 plan.sections
             );
-            await buildAndDownloadDocumentationZip({
+            const skipped = await buildAndDownloadDocumentationZip({
                 entries: plan.entries,
                 coverPdfBlob,
                 coverPdfFileName: "00 - Indice Documentazione.pdf",
                 zipFileName: `${job.code}_documentazione_completa.zip`,
                 onProgress: (done, total) => setZipProgress({ done, total }),
             });
+            if (skipped.length > 0) {
+                notify.error(`Zip scaricato, ma ${skipped.length} file non sono stati inclusi (troppo lenti o non disponibili): ${skipped.slice(0, 3).join(", ")}${skipped.length > 3 ? "…" : ""}`);
+            }
         } catch (error) {
             console.error("Failed to build documentation zip", error);
             // L'errore e' gestito (toast), quindi Sentry non lo vedrebbe da solo: lo segnaliamo noi
@@ -647,7 +653,9 @@ export default function JobDetailsPage() {
                                     ? zipProgress.done >= zipProgress.total
                                         ? "Comprimo lo zip..."
                                         : `File ${zipProgress.done}/${zipProgress.total}...`
-                                    : null}
+                                    : zipPlanFetched > 0
+                                        ? `Analizzo i documenti (${zipPlanFetched})...`
+                                        : null}
                             />
                         </div>
 
