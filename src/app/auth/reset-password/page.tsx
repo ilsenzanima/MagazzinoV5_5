@@ -10,6 +10,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AlertCircle, CheckCircle2, Eye, EyeOff, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { MIN_PASSWORD_LENGTH } from "@/lib/password-policy"
 
 export default function ResetPasswordPage() {
   const [password, setPassword] = useState("");
@@ -38,8 +39,8 @@ export default function ResetPasswordPage() {
     e.preventDefault();
     setError(null);
 
-    if (password.length < 6) {
-      setError("La password deve essere di almeno 6 caratteri");
+    if (password.length < MIN_PASSWORD_LENGTH) {
+      setError(`La password deve essere di almeno ${MIN_PASSWORD_LENGTH} caratteri`);
       return;
     }
 
@@ -108,7 +109,7 @@ export default function ResetPasswordPage() {
                   <Input
                     id="password"
                     type={showPassword ? "text" : "password"}
-                    placeholder="Minimo 6 caratteri"
+                    placeholder={`Minimo ${MIN_PASSWORD_LENGTH} caratteri`}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     required

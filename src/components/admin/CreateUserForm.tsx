@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { MIN_PASSWORD_LENGTH } from "@/lib/password-policy"
 
 // Creazione di un nuovo utente da parte di un admin (la registrazione libera non esiste piu')
 export function CreateUserForm() {
@@ -25,7 +26,7 @@ export function CreateUserForm() {
     setError(null)
     setCreated(null)
 
-    if (password.length < 6) return setError("La password deve essere di almeno 6 caratteri")
+    if (password.length < MIN_PASSWORD_LENGTH) return setError(`La password deve essere di almeno ${MIN_PASSWORD_LENGTH} caratteri`)
     if (password !== confirmPassword) return setError("Le password non coincidono")
 
     try {
@@ -90,7 +91,7 @@ export function CreateUserForm() {
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="nu-pw">Password iniziale</Label>
-              <Input id="nu-pw" type="password" placeholder="Minimo 6 caratteri" value={password} onChange={e => setPassword(e.target.value)} required />
+              <Input id="nu-pw" type="password" placeholder={`Minimo ${MIN_PASSWORD_LENGTH} caratteri`} value={password} onChange={e => setPassword(e.target.value)} required />
             </div>
             <div className="space-y-2">
               <Label htmlFor="nu-pw2">Conferma password</Label>

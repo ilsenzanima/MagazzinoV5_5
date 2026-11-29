@@ -12,6 +12,7 @@ import { useState, useEffect } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useAuth } from "@/components/auth-provider";
 import { Loader2, Eye, EyeOff, Lock } from "lucide-react";
+import { MIN_PASSWORD_LENGTH } from "@/lib/password-policy"
 
 export default function SettingsProfilePage() {
   const { user } = useAuth();
@@ -113,8 +114,8 @@ export default function SettingsProfilePage() {
       notify.error("Inserisci la nuova password");
       return;
     }
-    if (newPassword.length < 6) {
-      notify.error("La nuova password deve avere almeno 6 caratteri");
+    if (newPassword.length < MIN_PASSWORD_LENGTH) {
+      notify.error(`La nuova password deve avere almeno ${MIN_PASSWORD_LENGTH} caratteri`);
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -250,7 +251,7 @@ export default function SettingsProfilePage() {
             Cambia Password
           </CardTitle>
           <CardDescription>
-            Modifica la tua password di accesso. La nuova password deve avere almeno 6 caratteri.
+            Modifica la tua password di accesso. La nuova password deve avere almeno {MIN_PASSWORD_LENGTH} caratteri.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -309,9 +310,9 @@ export default function SettingsProfilePage() {
                   )}
                 </Button>
               </div>
-              {newPassword && newPassword.length < 6 && (
+              {newPassword && newPassword.length < MIN_PASSWORD_LENGTH && (
                 <p className="text-xs text-destructive">
-                  La password deve avere almeno 6 caratteri
+                  La password deve avere almeno {MIN_PASSWORD_LENGTH} caratteri
                 </p>
               )}
             </div>
