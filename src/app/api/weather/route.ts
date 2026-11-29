@@ -1,4 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { createClient } from '@/lib/supabase/server'
+
+// Un indirizzo vero e' corto: oltre questo limite e' un abuso (e farebbe girare molte ricerche)
+const MAX_ADDRESS_LENGTH = 200
 
 // Tenta geocoding su Open-Meteo con un testo candidato
 async function tryGeocode(candidate: string): Promise<{ lat: number; lon: number } | null> {
@@ -41,9 +45,20 @@ function extractCandidates(address: string): string[] {
 }
 
 export async function GET(req: NextRequest) {
+  // Serve un utente collegato: senza login chiunque poteva usare questo endpoint per far
+  // partire ricerche verso servizi esterni a nome nostro (consumo di quote, abusi).
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) {
+    return NextResponse.json({ error: 'Non autenticato' }, { status: 401 })
+  }
+
   const address = req.nextUrl.searchParams.get('address')
   if (!address) {
     return NextResponse.json({ error: 'missing address' }, { status: 400 })
+  }
+  if (address.length > MAX_ADDRESS_LENGTH) {
+    return NextResponse.json({ error: 'address too long' }, { status: 400 })
   }
 
   // Prova i candidati in ordine finché uno funziona
