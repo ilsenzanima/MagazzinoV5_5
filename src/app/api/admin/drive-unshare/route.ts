@@ -16,8 +16,8 @@ async function run(dryRun: boolean) {
         const result = await unshareAppFiles(dryRun)
         return NextResponse.json({
             ...result,
-            // L'elenco puo' essere lungo: mostriamo solo i primi nomi
-            publicFiles: result.publicFiles.slice(0, 50),
+            // Elenco completo (id e nome): serve anche come copia di sicurezza per poter rimettere i link
+            publicFiles: result.publicFiles,
             publicFilesCount: result.publicFiles.length,
         })
     } catch (err) {
