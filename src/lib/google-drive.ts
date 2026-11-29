@@ -391,6 +391,25 @@ export async function downloadFile(
     };
 }
 
+// Come downloadFile, ma restituisce il flusso di byte invece di caricare tutto in memoria:
+// serve per servire file grandi agli ospiti senza il limite di ~4,5 MB delle risposte "intere" di Vercel.
+export async function streamFile(
+    fileId: string
+): Promise<{ stream: NodeJS.ReadableStream; mimeType: string; name: string; size: number | null }> {
+    const drive = getDriveClient();
+    const [metadata, res] = await Promise.all([
+        drive.files.get({ fileId, fields: 'mimeType, name, size' }),
+        drive.files.get({ fileId, alt: 'media' }, { responseType: 'stream' }),
+    ]);
+    const size = Number(metadata.data.size);
+    return {
+        stream: res.data as unknown as NodeJS.ReadableStream,
+        mimeType: metadata.data.mimeType || 'application/octet-stream',
+        name: metadata.data.name || 'documento',
+        size: Number.isFinite(size) && size > 0 ? size : null,
+    };
+}
+
 /**
  * --- Funzioni generiche per la migrazione one-off verso una nuova credenziale OAuth ---
  * Permettono di operare su un client Drive arbitrario (vecchio o nuovo refresh token)
@@ -499,4 +518,11 @@ export async function uploadFileWith(
         fields: 'id',
     });
     return res.data.id!;
+}
+
+// Toglie la condivisione "chiunque abbia il link" dai file dentro la cartella radice dell'app
+// (vedi lib/drive-unshare). Con dryRun=true elenca soltanto, senza cambiare nulla.
+export async function unshareAppFiles(dryRun: boolean) {
+    const { unsharePublicFiles } = await import('./drive-unshare');
+    return unsharePublicFiles(getDriveClient(), getRootFolderId(), dryRun);
 }

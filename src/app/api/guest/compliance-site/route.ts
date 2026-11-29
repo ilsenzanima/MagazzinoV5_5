@@ -1,32 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
-import { ensureFileLinkShareable, officeNativePreviewUrlByExtension } from "@/lib/google-drive";
-import { isImageFileType } from "@/lib/image-file-types";
 import { guestDriveLink } from "@/lib/guest-drive-link";
 
 // Helper per generare Signed URL per i file salvati su Supabase Storage o link a Google Drive
-async function createSignedUrl(admin: any, fileUrl: string, fileType?: string | null): Promise<string> {
+async function createSignedUrl(admin: any, fileUrl: string): Promise<string> {
     if (!fileUrl) return "";
     // Se è un ID di Drive (es. non contiene '/'): l'endpoint /api/drive/download richiede una
-    // sessione Supabase, che un ospite anonimo non ha mai. Rendiamo il file leggibile da chiunque
-    // abbia il link. Le immagini passano dal nostro proxy (serve i byte da 'self', rispettando la
-    // CSP img-src e permettendo l'uso in <img> per la galleria); i documenti Office aprono
-    // l'anteprima nativa di Google Docs/Sheets/Slides (più affidabile del viewer generico di
-    // Drive, che a volte mostra "Impossibile visualizzare l'anteprima del file" su questi
-    // formati); gli altri file aprono il viewer di Drive in anteprima nel browser invece di
-    // forzare il download (come uc?export=download).
+    // sessione Supabase, che un ospite anonimo non ha mai. Il file resta PRIVATO su Drive: lo
+    // consegna il nostro proxy /api/guest/drive-image con un link firmato che scade (vedi
+    // lib/guest-drive-link). Le immagini si aprono nella pagina; gli altri file (PDF, Office) si
+    // scaricano.
     if (!fileUrl.includes("/")) {
-        try {
-            await ensureFileLinkShareable(fileUrl);
-            if (isImageFileType(fileType)) {
-                return guestDriveLink(fileUrl);
-            }
-            const officeUrl = officeNativePreviewUrlByExtension(fileUrl, fileType);
-            if (officeUrl) return officeUrl;
-            return `https://drive.google.com/file/d/${encodeURIComponent(fileUrl)}/view`;
-        } catch {
-            return "";
-        }
+        return guestDriveLink(fileUrl);
     }
     try {
         const path = fileUrl.split("/public/documents/")[1];
@@ -202,7 +187,7 @@ export async function POST(req: NextRequest) {
             );
 
             const customDocEntries = await Promise.all((rawJobDocs || []).map(async (doc: any) => {
-                const signedUrl = await createSignedUrl(admin, doc.file_url, doc.file_type);
+                const signedUrl = await createSignedUrl(admin, doc.file_url);
                 const typeName = getRelationName(doc.job_conformita_document_types) ||
                                  getRelationName(doc.job_site_document_types) ||
                                  "Generico";

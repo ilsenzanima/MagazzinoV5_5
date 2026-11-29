@@ -19,3 +19,13 @@ export async function requireStaff() {
 
     return { user, role: profile.role as "admin" | "operativo" }
 }
+
+// Come requireStaff, ma solo per gli amministratori (operazioni di manutenzione una tantum).
+export async function requireAdmin() {
+    const auth = await requireStaff()
+    if (auth.error) return auth
+    if (auth.role !== "admin") {
+        return { error: NextResponse.json({ error: "Solo gli admin possono eseguire questa operazione" }, { status: 403 }) }
+    }
+    return auth
+}

@@ -1,5 +1,5 @@
 /** @jest-environment node */
-import { requireStaff } from "../require-staff"
+import { requireAdmin, requireStaff } from "../require-staff"
 
 // Il client Supabase del server e' simulato: qui si prova solo la regola sui ruoli
 const mockGetUser = jest.fn()
@@ -34,5 +34,22 @@ describe("requireStaff", () => {
         const res = await requireStaff()
         expect(res.error).toBeUndefined()
         expect(res.role).toBe(role)
+    })
+})
+
+describe("requireAdmin", () => {
+    it("403 per un operativo", async () => {
+        asRole("operativo")
+        expect((await requireAdmin()).error?.status).toBe(403)
+    })
+
+    it("401 se nessuno e' collegato", async () => {
+        mockGetUser.mockResolvedValue({ data: { user: null } })
+        expect((await requireAdmin()).error?.status).toBe(401)
+    })
+
+    it("lascia passare l'admin", async () => {
+        asRole("admin")
+        expect((await requireAdmin()).error).toBeUndefined()
     })
 })
