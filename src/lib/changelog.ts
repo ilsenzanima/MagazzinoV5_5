@@ -16,7 +16,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: "2026-11-30",
     title: "Segnalazioni, Novità e pagina Versione",
     items: [
-      "Nuova pagina Segnalazioni (la trovi nel menu): scrivi qui un errore, un consiglio o una proposta. L'amministratore la legge e la segna come letta o risolta, e tu vedi a che punto è la tua segnalazione.",
+      "Nuova pagina Segnalazioni (la trovi nel menu): scrivi qui un errore, un consiglio o una proposta. In più, su ogni pagina c'è il pulsante Segnala: la segnalazione nasce collegata alla pagina in cui ti trovi. L'amministratore la legge e la segna come letta o risolta, e tu vedi a che punto è.",
       "Nuova scheda Novità nella dashboard: ti dice cosa è cambiato nel sito. La chiudi e riappare da sola solo quando esce una versione nuova.",
       "Nuova pagina Impostazioni → Versione, con la versione attuale e l'elenco di tutte le novità.",
     ],
