@@ -13,7 +13,7 @@ import { NovitaCard } from "@/components/dashboard/NovitaCard";
 import { usePhone } from "@/components/layout/mobile-actions";
 import { formatCurrency } from "@/lib/utils/format";
 import {
-  Search, Loader2, Truck, ShoppingCart, Briefcase, FileText, AlertTriangle, FileEdit, Hourglass, ClipboardList, ChevronRight, CalendarX, CalendarDays, MessageSquareText, type LucideIcon,
+  Search, Loader2, Truck, ShoppingCart, Briefcase, FileText, AlertTriangle, FileEdit, Hourglass, ClipboardList, ChevronRight, CalendarX, CalendarDays, MessageSquareText, PackageCheck, ScanSearch, Trash2, type LucideIcon,
 } from "lucide-react";
 
 interface DashboardStats {
@@ -26,7 +26,7 @@ interface DashboardStats {
 
 interface DashboardClientProps {
   stats: DashboardStats;
-  todo: { draftDDTCount: number; pendingProposalsCount: number; pendingLoadNotesCount: number; missingAttendanceDays: number; agendaDue: number; feedbackNew: number };
+  todo: { unverifiedArticles: number; articleAnomalies: number; expiredTrash: number; draftDDTCount: number; pendingProposalsCount: number; pendingLoadNotesCount: number; missingAttendanceDays: number; agendaDue: number; feedbackNew: number };
 }
 
 // Saluto in base all'ora del giorno; di sera e di notte con una battuta
@@ -291,13 +291,18 @@ export const DashboardClient = memo(function DashboardClient({ stats, todo }: Da
                 {(userRole === "admin" || userRole === "operativo") && (
                   <TodoRow href="/agenda" icon={CalendarDays} text="Agenda: voci di oggi o da ricordare" count={todo.agendaDue} alert />
                 )}
-                {userRole === "admin" && (
-                  <TodoRow href="/notes" icon={MessageSquareText} text="Segnalazioni da leggere" count={todo.feedbackNew} alert />
-                )}
                 {(userRole === "admin" || userRole === "operativo") && (
                   <TodoRow href="/attendance" icon={CalendarX} text="Giorni con presenze da segnare" count={todo.missingAttendanceDays} alert />
                 )}
                 <TodoRow href="/proposals" icon={Hourglass} text="Offerte in attesa di risposta" count={todo.pendingProposalsCount} />
+                {userRole === "admin" && (
+                  <>
+                    <TodoRow href="/strumenti?v=articoli" icon={PackageCheck} text="Articoli da verificare" count={todo.unverifiedArticles} />
+                    <TodoRow href="/strumenti?v=articoli" icon={ScanSearch} text="Anomalie su lotti e riferimenti commessa" count={todo.articleAnomalies} alert />
+                    <TodoRow href="/strumenti?v=cestino" icon={Trash2} text="Cestino: elementi da eliminare (oltre 30 giorni)" count={todo.expiredTrash} />
+                    <TodoRow href="/notes" icon={MessageSquareText} text="Segnalazioni da leggere" count={todo.feedbackNew} alert />
+                  </>
+                )}
               </Card>
             </div>
           </div>

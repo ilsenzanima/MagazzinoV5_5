@@ -13,7 +13,7 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
       <div className="space-y-6 pb-16">
         <div className="flex flex-col space-y-6">
           <SidebarNav />
-          <div className="flex-1 max-w-4xl"><SettingsGuard>{children}</SettingsGuard></div>
+          <div className="flex-1"><SettingsGuard>{children}</SettingsGuard></div>
         </div>
       </div>
     </DashboardLayout>

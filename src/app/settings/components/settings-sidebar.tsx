@@ -8,7 +8,6 @@ import { useRouter } from "next/navigation";
 import {
   User,
   Bell,
-  Settings,
   Database,
   HardDrive,
   Info
@@ -16,11 +15,6 @@ import {
 import { useAuth } from "@/components/auth-provider";
 
 const sidebarNavItems = [
-  {
-    title: "Generale",
-    href: "/settings",
-    icon: Settings,
-  },
   {
     title: "Profilo",
     href: "/settings/profile",
@@ -89,7 +83,7 @@ export function SettingsGuard({ children }: { children: React.ReactNode }) {
   const blocked = !!userRole && !allowed;
 
   useEffect(() => {
-    if (blocked) router.replace("/settings");
+    if (blocked) router.replace("/settings/profile");
   }, [blocked, router]);
 
   return blocked ? null : <>{children}</>;
