@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button"
 import { notify } from "@/lib/notify"
 import { MAX_PHOTOS, PHOTO_TYPES, checkPhoto } from "@/lib/services/feedback-notes"
 
-// Scelta delle foto da allegare a una segnalazione (fino a 3, solo immagini, 5 MB l'una)
+// Scelta delle foto da allegare a una segnalazione (fino a 3, solo immagini, 5 MB ciascuna)
 export function AttachmentPicker({ files, onChange }: { files: File[]; onChange: (files: File[]) => void }) {
   const inputRef = useRef<HTMLInputElement>(null)
   const previews = useMemo(() => files.map(f => URL.createObjectURL(f)), [files])
@@ -43,7 +43,7 @@ export function AttachmentPicker({ files, onChange }: { files: File[]; onChange:
         )}
       </div>
       <input ref={inputRef} type="file" accept={PHOTO_TYPES.join(",")} multiple className="hidden" onChange={e => add(e.target.files)} />
-      <p className="text-xs text-slate-500">Facoltative: fino a {MAX_PHOTOS} foto (PNG, JPG o WebP, 5 MB l'una). Si cancellano da sole 30 giorni dopo che la segnalazione è risolta.</p>
+      <p className="text-xs text-slate-500">Facoltative: fino a {MAX_PHOTOS} foto (PNG, JPG o WebP, 5 MB ciascuna). Si cancellano da sole 30 giorni dopo che la segnalazione è risolta.</p>
     </div>
   )
 }
