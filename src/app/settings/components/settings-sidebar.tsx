@@ -10,7 +10,8 @@ import {
   Bell,
   Settings,
   Database,
-  HardDrive
+  HardDrive,
+  Info
 } from "lucide-react";
 import { useAuth } from "@/components/auth-provider";
 
@@ -34,6 +35,11 @@ const sidebarNavItems = [
     title: "Dati",
     href: "/settings/data",
     icon: Database,
+  },
+  {
+    title: "Versione",
+    href: "/settings/version",
+    icon: Info,
   },
   {
     title: "Backup",

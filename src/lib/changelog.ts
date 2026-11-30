@@ -12,11 +12,21 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "5.6.0",
+    date: "2026-11-30",
+    title: "Segnalazioni, Novità e pagina Versione",
+    items: [
+      "Nuova pagina Segnalazioni (la trovi nel menu): scrivi qui un errore, un consiglio o una proposta. L'amministratore la legge e la segna come letta o risolta, e tu vedi a che punto è la tua segnalazione.",
+      "Nuova scheda Novità nella dashboard: ti dice cosa è cambiato nel sito. La chiudi e riappare da sola solo quando esce una versione nuova.",
+      "Nuova pagina Impostazioni → Versione, con la versione attuale e l'elenco di tutte le novità.",
+    ],
+  },
+  {
     version: "5.5.1",
     date: "2026-11-29",
-    title: "Portale ospiti e documentazione delle commesse",
+    title: "Portale ospiti e documentazione finale delle commesse",
     items: [
-      "Portale ospiti e pagina della commessa: scaricando la documentazione completa vedi l'avanzamento (analisi dei documenti, poi file per file) e ricevi un avviso se qualche file è stato saltato.",
+      "Documentazione finale delle commesse (portale ospiti e pagina della commessa): scaricandola in un unico file (zip) vedi l'avanzamento e ricevi un avviso se qualche file è stato saltato.",
       "Portale ospiti: i file di Google Drive si aprono solo con link protetti, che scadono dopo 2 ore.",
     ],
   },

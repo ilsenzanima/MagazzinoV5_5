@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { X, Sparkles } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/components/auth-provider";
@@ -76,7 +77,8 @@ export function NovitaCard({ hidden = false }: { hidden?: boolean }) {
         ))}
       </div>
       <div className="flex items-center justify-between gap-2 border-t px-4 py-2.5">
-        <span className="text-xs text-slate-400">
+        <span className="flex items-center gap-3 text-xs text-slate-400">
+          <Link href="/settings/version" className="font-medium text-blue-600 hover:underline">Vedi tutte</Link>
           {realRole === "admin" && BUILD_SHA ? `codice ${BUILD_SHA}` : ""}
         </span>
         <Button size="sm" variant="outline" onClick={close}>Ho letto</Button>
