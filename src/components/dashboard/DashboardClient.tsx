@@ -13,7 +13,7 @@ import { NovitaCard } from "@/components/dashboard/NovitaCard";
 import { usePhone } from "@/components/layout/mobile-actions";
 import { formatCurrency } from "@/lib/utils/format";
 import {
-  Search, Loader2, Truck, ShoppingCart, Briefcase, FileText, AlertTriangle, FileEdit, Hourglass, ClipboardList, ChevronRight, CalendarX, CalendarDays, type LucideIcon,
+  Search, Loader2, Truck, ShoppingCart, Briefcase, FileText, AlertTriangle, FileEdit, Hourglass, ClipboardList, ChevronRight, CalendarX, CalendarDays, MessageSquareText, type LucideIcon,
 } from "lucide-react";
 
 interface DashboardStats {
@@ -26,7 +26,7 @@ interface DashboardStats {
 
 interface DashboardClientProps {
   stats: DashboardStats;
-  todo: { draftDDTCount: number; pendingProposalsCount: number; pendingLoadNotesCount: number; missingAttendanceDays: number; agendaDue: number };
+  todo: { draftDDTCount: number; pendingProposalsCount: number; pendingLoadNotesCount: number; missingAttendanceDays: number; agendaDue: number; feedbackNew: number };
 }
 
 // Saluto in base all'ora del giorno; di sera e di notte con una battuta
@@ -290,6 +290,9 @@ export const DashboardClient = memo(function DashboardClient({ stats, todo }: Da
                 <TodoRow href="/movements" icon={FileEdit} text="Bozze di DDT da completare" count={todo.draftDDTCount} alert />
                 {(userRole === "admin" || userRole === "operativo") && (
                   <TodoRow href="/agenda" icon={CalendarDays} text="Agenda: voci di oggi o da ricordare" count={todo.agendaDue} alert />
+                )}
+                {userRole === "admin" && (
+                  <TodoRow href="/notes" icon={MessageSquareText} text="Segnalazioni da leggere" count={todo.feedbackNew} alert />
                 )}
                 {(userRole === "admin" || userRole === "operativo") && (
                   <TodoRow href="/attendance" icon={CalendarX} text="Giorni con presenze da segnare" count={todo.missingAttendanceDays} alert />

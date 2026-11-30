@@ -4,7 +4,7 @@ import { NotificationPreferences } from './notification-preferences';
 import { costAnalysisApi, JobPriceAlertReason } from './cost-analysis';
 import { getAgendaDue, kindInfo, todayIso } from './agenda';
 
-export type AlertKind = 'out_of_stock' | 'low_stock' | 'course' | 'medical_exam' | 'job_price_missing' | 'backup' | 'agenda';
+export type AlertKind = 'out_of_stock' | 'low_stock' | 'course' | 'medical_exam' | 'job_price_missing' | 'backup' | 'agenda' | 'feedback';
 
 export interface AppAlert {
     id: string;
@@ -235,13 +235,36 @@ const getAgendaAlerts = async (): Promise<AppAlert[]> => {
     });
 };
 
+// Segnalazioni: l'admin vede quelle nuove di tutti, ogni altro utente vede quando una sua nota e' stata letta o risolta (ultimi 30 giorni)
+const getFeedbackAlerts = async (isAdmin: boolean, userId: string): Promise<AppAlert[]> => {
+    const snippet = (t: string | null, b: string) => {
+        const base = (t?.trim() || b).replace(/\s+/g, ' ');
+        return base.length > 70 ? `${base.slice(0, 70)}…` : base;
+    };
+    if (isAdmin) {
+        const { data, error } = await supabase.from('feedback_notes').select('id, title, body, created_at').eq('status', 'nuova').order('created_at', { ascending: false }).limit(20);
+        if (error) throw error;
+        return (data ?? []).map(r => ({
+            id: `feedback-new-${r.id}`, kind: 'feedback' as const, title: 'Nuova segnalazione', detail: snippet(r.title, r.body), href: '/notes', critical: false,
+        }));
+    }
+    const since = new Date(Date.now() - 30 * 86400000).toISOString();
+    const { data, error } = await supabase.from('feedback_notes').select('id, title, body, status').eq('author_id', userId).in('status', ['letta', 'risolta']).gte('status_changed_at', since).order('status_changed_at', { ascending: false }).limit(10);
+    if (error) throw error;
+    return (data ?? []).map(r => ({
+        id: `feedback-${r.status}-${r.id}`, kind: 'feedback' as const,
+        title: r.status === 'risolta' ? 'La tua segnalazione è stata risolta' : 'La tua segnalazione è stata letta',
+        detail: snippet(r.title, r.body), href: '/notes', critical: false,
+    }));
+};
+
 export const notificationsApi = {
     // Calcola gli avvisi attivi in base alle preferenze dell'utente.
     // Se una sorgente fallisce le altre vengono comunque mostrate, ma `complete`
     // è false: in quel caso l'elenco non va usato per dedurre che un avviso è risolto.
     getAlerts: async (
         prefs: NotificationPreferences,
-        options: { includeJobPrices?: boolean; includeBackup?: boolean; includeAgenda?: boolean } = {}
+        options: { includeJobPrices?: boolean; includeBackup?: boolean; includeAgenda?: boolean; feedback?: { isAdmin: boolean; userId: string } } = {}
     ): Promise<{ alerts: AppAlert[]; complete: boolean }> => {
         const results = await Promise.allSettled([
             getStockAlerts(prefs),
@@ -250,6 +273,7 @@ export const notificationsApi = {
             options.includeJobPrices && prefs.jobPriceMissing ? getJobPriceAlerts() : Promise.resolve([]),
             options.includeBackup ? getBackupAlerts() : Promise.resolve([]),
             options.includeAgenda ? getAgendaAlerts() : Promise.resolve([]),
+            options.feedback ? getFeedbackAlerts(options.feedback.isAdmin, options.feedback.userId) : Promise.resolve([]),
         ]);
         return {
             alerts: results.flatMap(r => (r.status === 'fulfilled' ? r.value : [])),
