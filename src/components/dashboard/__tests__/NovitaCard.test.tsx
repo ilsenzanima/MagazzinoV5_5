@@ -23,7 +23,7 @@ jest.mock("@/components/auth-provider", () => ({
 }));
 jest.mock("@/lib/changelog", () => {
   const actual = jest.requireActual("@/lib/changelog");
-  return { ...actual, APP_VERSION: "5.5.1" };
+  return { ...actual, APP_VERSION: "5.6.0" };
 });
 
 beforeEach(() => { jest.clearAllMocks(); lastSeen = null; selectError = null; });
@@ -32,17 +32,17 @@ describe("NovitaCard", () => {
   it("mostra le novita' a chi non ha mai chiuso la scheda", async () => {
     render(<NovitaCard />);
     expect(await screen.findByText("Novità")).toBeInTheDocument();
-    expect(screen.getByText(/Portale ospiti e documentazione/)).toBeInTheDocument();
+    expect(screen.getByText(/Segnalazioni, Novità e pagina Versione/)).toBeInTheDocument();
   });
 
   it("non si vede se l'utente ha gia' chiuso la versione attuale", async () => {
-    lastSeen = "5.5.1";
+    lastSeen = "5.6.0";
     const { container } = render(<NovitaCard />);
     await waitFor(() => expect(container).toBeEmptyDOMElement());
   });
 
   it("riappare se la versione chiusa e' piu' vecchia", async () => {
-    lastSeen = "5.5.0";
+    lastSeen = "5.5.1";
     render(<NovitaCard />);
     expect(await screen.findByText("Novità")).toBeInTheDocument();
   });
@@ -50,7 +50,7 @@ describe("NovitaCard", () => {
   it("alla chiusura salva la versione nel profilo e sparisce", async () => {
     render(<NovitaCard />);
     fireEvent.click(await screen.findByLabelText("Chiudi le novità"));
-    await waitFor(() => expect(update).toHaveBeenCalledWith({ last_seen_version: "5.5.1" }));
+    await waitFor(() => expect(update).toHaveBeenCalledWith({ last_seen_version: "5.6.0" }));
     expect(updateEq).toHaveBeenCalledWith("id", "u1");
     expect(screen.queryByText("Novità")).not.toBeInTheDocument();
   });
