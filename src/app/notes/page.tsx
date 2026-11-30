@@ -15,6 +15,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { useAuth } from "@/components/auth-provider"
 import { confirmDialog } from "@/components/ui/confirm-host"
 import { notify } from "@/lib/notify"
+import { AttachmentPicker } from "@/components/feedback/AttachmentPicker"
 import { FeedbackNote, FeedbackStatus, feedbackApi, statusInfo } from "@/lib/services/feedback-notes"
 
 const headCls = "text-xs font-semibold uppercase tracking-wide text-slate-600"
@@ -38,6 +39,7 @@ function NotesContent() {
   const [editingId, setEditingId] = useState<string | null>(null)
   const [title, setTitle] = useState("")
   const [body, setBody] = useState("")
+  const [files, setFiles] = useState<File[]>([])
   const [saving, setSaving] = useState(false)
 
   const load = useCallback(async () => {
@@ -64,19 +66,23 @@ function NotesContent() {
     [items, tab, q]
   )
 
-  const openCreate = () => { setEditingId(null); setTitle(""); setBody(""); setDialogOpen(true) }
+  const openCreate = () => { setEditingId(null); setTitle(""); setBody(""); setFiles([]); setDialogOpen(true) }
   const openEdit = (i: FeedbackNote) => { setEditingId(i.id); setTitle(i.title ?? ""); setBody(i.body); setDialogOpen(true) }
 
   const save = async () => {
     if (!body.trim()) { notify.error("Scrivi cosa vuoi segnalare"); return }
     setSaving(true)
     try {
+      let failed = 0
       if (editingId) await feedbackApi.update(editingId, { title, body })
-      else await feedbackApi.create({ title, body, sourcePath: THIS_PAGE })
+      else failed = await feedbackApi.create({ title, body, sourcePath: THIS_PAGE }, files)
       setDialogOpen(false)
       if (!editingId) setTab("nuova")
       await load()
-      if (!editingId) notify.success("Segnalazione inviata, grazie!")
+      if (!editingId) {
+        if (failed > 0) notify.warning(`Segnalazione inviata, ma ${failed} foto non sono state caricate`)
+        else notify.success("Segnalazione inviata, grazie!")
+      }
     } catch (e) {
       console.error(e)
       notify.error("Salvataggio non riuscito")
@@ -157,6 +163,16 @@ function NotesContent() {
                   <TableCell className="py-2 align-top">
                     {i.title && <div className="text-sm font-medium">{i.title}</div>}
                     <div className="whitespace-pre-wrap break-words text-sm text-slate-700">{i.body}</div>
+                    {i.photos.length > 0 && (
+                      <div className="mt-1.5 flex flex-wrap gap-1.5">
+                        {i.photos.map(ph => ph.url && (
+                          <a key={ph.id} href={ph.url} target="_blank" rel="noopener noreferrer" className="block h-14 w-14 overflow-hidden rounded-md border">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src={ph.url} alt="Foto allegata" className="h-full w-full object-cover" />
+                          </a>
+                        ))}
+                      </div>
+                    )}
                   </TableCell>
                   <TableCell className="hidden truncate py-2 align-top text-sm lg:table-cell">
                     {i.sourcePath && <Link href={i.sourcePath} className="text-blue-600 hover:underline">{i.sourcePath}</Link>}
@@ -212,6 +228,7 @@ function NotesContent() {
                 placeholder="Hai trovato un errore, hai un consiglio o una proposta? Scrivi come vuoi: più dettagli dai (cosa stavi facendo, cosa è successo), meglio è."
               />
             </div>
+            {!editingId && <AttachmentPicker files={files} onChange={setFiles} />}
             {!editingId && <p className="text-xs text-slate-500">La pagina da cui scrivi ({THIS_PAGE}) viene salvata in automatico.</p>}
           </div>
           <DialogFooter>

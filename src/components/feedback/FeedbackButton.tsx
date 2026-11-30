@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { AttachmentPicker } from "@/components/feedback/AttachmentPicker"
 import { notify } from "@/lib/notify"
 import { feedbackApi } from "@/lib/services/feedback-notes"
 
@@ -20,6 +21,7 @@ export function FeedbackButton() {
   const [open, setOpen] = useState(false)
   const [title, setTitle] = useState("")
   const [body, setBody] = useState("")
+  const [files, setFiles] = useState<File[]>([])
   const [saving, setSaving] = useState(false)
 
   if (HIDDEN_ON.some(p => pathname === p || pathname.startsWith(p + "/"))) return null
@@ -28,11 +30,13 @@ export function FeedbackButton() {
     if (!body.trim()) { notify.error("Scrivi cosa vuoi segnalare"); return }
     setSaving(true)
     try {
-      await feedbackApi.create({ title, body, sourcePath: pathname })
+      const failed = await feedbackApi.create({ title, body, sourcePath: pathname }, files)
       setOpen(false)
       setTitle("")
       setBody("")
-      notify.success("Segnalazione inviata, grazie!")
+      setFiles([])
+      if (failed > 0) notify.warning(`Segnalazione inviata, ma ${failed} foto non sono state caricate`)
+      else notify.success("Segnalazione inviata, grazie!")
     } catch (e) {
       console.error(e)
       notify.error("Invio non riuscito")
@@ -77,6 +81,7 @@ export function FeedbackButton() {
                 placeholder="Hai trovato un errore, hai un consiglio o una proposta? Scrivi come vuoi: più dettagli dai (cosa stavi facendo, cosa è successo), meglio è."
               />
             </div>
+            <AttachmentPicker files={files} onChange={setFiles} />
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setOpen(false)}>Annulla</Button>
