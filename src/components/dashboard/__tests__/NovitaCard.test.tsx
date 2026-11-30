@@ -32,7 +32,7 @@ describe("NovitaCard", () => {
   it("mostra le novita' a chi non ha mai chiuso la scheda", async () => {
     render(<NovitaCard />);
     expect(await screen.findByText("Novità")).toBeInTheDocument();
-    expect(screen.getByText(/Più sicurezza/)).toBeInTheDocument();
+    expect(screen.getByText(/Portale ospiti e documentazione/)).toBeInTheDocument();
   });
 
   it("non si vede se l'utente ha gia' chiuso la versione attuale", async () => {

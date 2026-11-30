@@ -14,11 +14,10 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "5.5.1",
     date: "2026-11-29",
-    title: "Più sicurezza e documenti più comodi",
+    title: "Portale ospiti e documentazione delle commesse",
     items: [
-      "Scaricando tutti i documenti in un unico file (zip) vedi l'avanzamento e ricevi un avviso se qualche file è stato saltato.",
-      "I link ai documenti condivisi con i clienti ora sono protetti e scadono dopo 2 ore.",
-      "Le pagine con molti dati si caricano più velocemente.",
+      "Portale ospiti e pagina della commessa: scaricando la documentazione completa vedi l'avanzamento (analisi dei documenti, poi file per file) e ricevi un avviso se qualche file è stato saltato.",
+      "Portale ospiti: i file di Google Drive si aprono solo con link protetti, che scadono dopo 2 ore.",
     ],
   },
 ];
