@@ -786,7 +786,7 @@ export default function SettingsInventoryPage() {
             <div>
                 <h3 className="text-lg font-medium">Impostazioni Elenchi</h3>
                 <p className="text-sm text-muted-foreground">
-                    Gestisci le liste predefinite per prodotti e magazzini. I fornitori si gestiscono dalla pagina Fornitori nel menu.
+                    Marche, tipologie, unità di misura e magazzini si gestiscono ora da Inventario (pulsante Elenchi). I fornitori si gestiscono dalla pagina Fornitori nel menu.
                 </p>
             </div>
             <Separator />
@@ -794,11 +794,7 @@ export default function SettingsInventoryPage() {
             <Tabs defaultValue="supplierGroups">
                 <TabsList className="flex-wrap h-auto gap-1">
                     <TabsTrigger value="supplierGroups">Fatturazione Condivisa</TabsTrigger>
-                    <TabsTrigger value="brands">Marche</TabsTrigger>
-                    <TabsTrigger value="types">Tipologie</TabsTrigger>
-                    <TabsTrigger value="units">Unità di Misura</TabsTrigger>
                     <TabsTrigger value="voceUnits">Unità Analisi Costi</TabsTrigger>
-                    <TabsTrigger value="warehouses">Magazzini</TabsTrigger>
                     <TabsTrigger value="docTypes">Documenti Offerte</TabsTrigger>
                     <TabsTrigger value="complianceDocTypes">Documenti Conformità</TabsTrigger>
                     <TabsTrigger value="jobDocTypes">Documenti Cantiere</TabsTrigger>
@@ -863,173 +859,8 @@ export default function SettingsInventoryPage() {
                     </Card>
                 </TabsContent>
 
-                <TabsContent value="brands" className="space-y-4 mt-4">
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>Gestione Marche</CardTitle>
-                            <CardDescription>Aggiungi o rimuovi le marche disponibili.</CardDescription>
-                        </CardHeader>
-                        <CardContent className="space-y-4">
-                            <div className="flex gap-2">
-                                <Input
-                                    placeholder="Nuova Marca..."
-                                    className="max-w-sm"
-                                    value={newBrandName}
-                                    onChange={(e) => setNewBrandName(e.target.value)}
-                                    onKeyDown={(e) => e.key === 'Enter' && handleAddBrand()}
-                                />
-                                <Button
-                                    size="icon"
-                                    className="bg-blue-600 hover:bg-blue-700"
-                                    onClick={handleAddBrand}
-                                    disabled={addingBrand || !newBrandName.trim()}
-                                >
-                                    {addingBrand ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
-                                </Button>
-                            </div>
-                            {loadingBrands ? (
-                                <div className="flex items-center gap-2 text-slate-500">
-                                    <Loader2 className="h-4 w-4 animate-spin" /> Caricamento marche...
-                                </div>
-                            ) : (
-                                <div className="flex flex-wrap gap-2">
-                                    {brands.map(brand => (
-                                        <Badge key={brand.id} variant="secondary" className="pl-3 pr-1 py-1 flex items-center gap-1 text-sm">
-                                            {brand.name}
-                                            <button
-                                                className="hover:bg-slate-200 rounded-full p-0.5 transition-colors"
-                                                onClick={() => openRename("brand", brand.id, brand.name)}
-                                            >
-                                                <Pencil className="h-3 w-3 text-slate-500" />
-                                            </button>
-                                            <button
-                                                className="hover:bg-slate-200 rounded-full p-0.5 transition-colors"
-                                                onClick={() => handleDeleteBrand(brand.id)}
-                                            >
-                                                <X className="h-3 w-3 text-slate-500" />
-                                            </button>
-                                        </Badge>
-                                    ))}
-                                    {brands.length === 0 && (
-                                        <p className="text-sm text-muted-foreground italic">Nessuna marca presente.</p>
-                                    )}
-                                </div>
-                            )}
-                        </CardContent>
-                    </Card>
-                </TabsContent>
 
-                <TabsContent value="types" className="space-y-4 mt-4">
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>Gestione Tipologie</CardTitle>
-                            <CardDescription>Categorie merceologiche dei prodotti.</CardDescription>
-                        </CardHeader>
-                        <CardContent className="space-y-4">
-                            <div className="flex gap-2">
-                                <Input
-                                    placeholder="Nuova Tipologia..."
-                                    className="max-w-sm"
-                                    value={newTypeName}
-                                    onChange={(e) => setNewTypeName(e.target.value)}
-                                    onKeyDown={(e) => e.key === 'Enter' && handleAddType()}
-                                />
-                                <Button
-                                    size="icon"
-                                    className="bg-blue-600 hover:bg-blue-700"
-                                    onClick={handleAddType}
-                                    disabled={addingType || !newTypeName.trim()}
-                                >
-                                    {addingType ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
-                                </Button>
-                            </div>
-                            {loadingTypes ? (
-                                <div className="flex items-center gap-2 text-slate-500">
-                                    <Loader2 className="h-4 w-4 animate-spin" /> Caricamento tipologie...
-                                </div>
-                            ) : (
-                                <div className="flex flex-wrap gap-2">
-                                    {types.map(type => (
-                                        <Badge key={type.id} variant="secondary" className="pl-3 pr-1 py-1 flex items-center gap-1 text-sm">
-                                            {type.name}
-                                            <button
-                                                className="hover:bg-slate-200 rounded-full p-0.5 transition-colors"
-                                                onClick={() => openRename("type", type.id, type.name)}
-                                            >
-                                                <Pencil className="h-3 w-3 text-slate-500" />
-                                            </button>
-                                            <button
-                                                className="hover:bg-slate-200 rounded-full p-0.5 transition-colors"
-                                                onClick={() => handleDeleteType(type.id)}
-                                            >
-                                                <X className="h-3 w-3 text-slate-500" />
-                                            </button>
-                                        </Badge>
-                                    ))}
-                                    {types.length === 0 && (
-                                        <p className="text-sm text-muted-foreground italic">Nessuna tipologia presente.</p>
-                                    )}
-                                </div>
-                            )}
-                        </CardContent>
-                    </Card>
-                </TabsContent>
 
-                <TabsContent value="units" className="space-y-4 mt-4">
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>Unità di Misura</CardTitle>
-                            <CardDescription>Unità di misura disponibili per i prodotti.</CardDescription>
-                        </CardHeader>
-                        <CardContent className="space-y-4">
-                            <div className="flex gap-2">
-                                <Input
-                                    placeholder="Nuova Unità..."
-                                    className="max-w-sm"
-                                    value={newUnitName}
-                                    onChange={(e) => setNewUnitName(e.target.value)}
-                                    onKeyDown={(e) => e.key === 'Enter' && handleAddUnit()}
-                                />
-                                <Button
-                                    size="icon"
-                                    className="bg-blue-600 hover:bg-blue-700"
-                                    onClick={handleAddUnit}
-                                    disabled={addingUnit || !newUnitName.trim()}
-                                >
-                                    {addingUnit ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
-                                </Button>
-                            </div>
-                            {loadingUnits ? (
-                                <div className="flex items-center gap-2 text-slate-500">
-                                    <Loader2 className="h-4 w-4 animate-spin" /> Caricamento unità...
-                                </div>
-                            ) : (
-                                <div className="flex flex-wrap gap-2">
-                                    {units.map(unit => (
-                                        <Badge key={unit.id} variant="outline" className="pl-3 pr-1 py-1 flex items-center gap-1 text-sm">
-                                            {unit.name}
-                                            <button
-                                                className="hover:bg-slate-100 rounded-full p-0.5 transition-colors"
-                                                onClick={() => openRename("unit", unit.id, unit.name)}
-                                            >
-                                                <Pencil className="h-3 w-3 text-slate-500" />
-                                            </button>
-                                            <button
-                                                className="hover:bg-slate-100 rounded-full p-0.5 transition-colors"
-                                                onClick={() => handleDeleteUnit(unit.id)}
-                                            >
-                                                <X className="h-3 w-3 text-slate-500" />
-                                            </button>
-                                        </Badge>
-                                    ))}
-                                    {units.length === 0 && (
-                                        <p className="text-sm text-muted-foreground italic">Nessuna unità presente.</p>
-                                    )}
-                                </div>
-                            )}
-                        </CardContent>
-                    </Card>
-                </TabsContent>
 
                 <TabsContent value="voceUnits" className="space-y-4 mt-4">
                     <Card>
@@ -1091,106 +922,6 @@ export default function SettingsInventoryPage() {
                     </Card>
                 </TabsContent>
 
-                <TabsContent value="warehouses" className="space-y-4 mt-4">
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>Gestione Magazzini</CardTitle>
-                            <CardDescription>Magazzini disponibili per presenze e bolle di consegna.</CardDescription>
-                        </CardHeader>
-                        <CardContent className="space-y-4">
-                            <div className="space-y-3">
-                                <div className="flex gap-2">
-                                    <Input
-                                        placeholder="Nome Magazzino..."
-                                        className="max-w-sm"
-                                        value={newWarehouseName}
-                                        onChange={(e) => setNewWarehouseName(e.target.value)}
-                                    />
-                                    <Input
-                                        placeholder="Indirizzo (opzionale)..."
-                                        className="flex-1"
-                                        value={newWarehouseAddress}
-                                        onChange={(e) => setNewWarehouseAddress(e.target.value)}
-                                    />
-                                </div>
-                                <div className="flex items-center gap-2">
-                                    <input
-                                        type="checkbox"
-                                        id="isPrimary"
-                                        checked={newWarehouseIsPrimary}
-                                        onChange={(e) => setNewWarehouseIsPrimary(e.target.checked)}
-                                        className="h-4 w-4 rounded border-gray-300"
-                                    />
-                                    <label htmlFor="isPrimary" className="text-sm text-muted-foreground">
-                                        Imposta come principale
-                                    </label>
-                                    <Button
-                                        size="sm"
-                                        className="ml-auto bg-blue-600 hover:bg-blue-700"
-                                        onClick={handleAddWarehouse}
-                                        disabled={addingWarehouse || !newWarehouseName.trim()}
-                                    >
-                                        {addingWarehouse ? <Loader2 className="h-4 w-4 animate-spin" /> : <><Plus className="h-4 w-4 mr-2" /> Aggiungi</>}
-                                    </Button>
-                                </div>
-                            </div>
-
-                            {loadingWarehouses ? (
-                                <div className="flex items-center gap-2 text-slate-500">
-                                    <Loader2 className="h-4 w-4 animate-spin" /> Caricamento magazzini...
-                                </div>
-                            ) : (
-                                <div className="space-y-2">
-                                    {warehouses.map(warehouse => (
-                                        <div key={warehouse.id} className="flex items-start justify-between p-3 border rounded-lg bg-white dark:bg-slate-800">
-                                            <div className="flex-1">
-                                                <div className="flex items-center gap-2">
-                                                    <span className="font-medium">{warehouse.name}</span>
-                                                    {warehouse.isPrimary && (
-                                                        <Badge variant="default" className="bg-blue-600">Principale</Badge>
-                                                    )}
-                                                </div>
-                                                {warehouse.address && (
-                                                    <p className="text-sm text-muted-foreground mt-1">{warehouse.address}</p>
-                                                )}
-                                            </div>
-                                            <div className="flex gap-2">
-                                                {!warehouse.isPrimary && (
-                                                    <Button
-                                                        variant="outline"
-                                                        size="sm"
-                                                        onClick={() => handleTogglePrimary(warehouse.id)}
-                                                    >
-                                                        Rendi principale
-                                                    </Button>
-                                                )}
-                                                <Button
-                                                    variant="ghost"
-                                                    size="sm"
-                                                    onClick={() => openRename("warehouse", warehouse.id, warehouse.name)}
-                                                    className="text-slate-600 hover:text-slate-800"
-                                                >
-                                                    <Pencil className="h-4 w-4" />
-                                                </Button>
-                                                <Button
-                                                    variant="ghost"
-                                                    size="sm"
-                                                    onClick={() => handleDeleteWarehouse(warehouse.id)}
-                                                    className="text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950"
-                                                >
-                                                    <Trash2 className="h-4 w-4" />
-                                                </Button>
-                                            </div>
-                                        </div>
-                                    ))}
-                                    {warehouses.length === 0 && (
-                                        <p className="text-sm text-muted-foreground italic">Nessun magazzino presente.</p>
-                                    )}
-                                </div>
-                            )}
-                        </CardContent>
-                    </Card>
-                </TabsContent>
 
                 <TabsContent value="docTypes" className="space-y-4 mt-4">
                     <Card>
