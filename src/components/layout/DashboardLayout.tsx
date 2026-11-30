@@ -47,6 +47,7 @@ import { createContext, useContext, useEffect, useState } from "react";
 import { MobileNavBar } from "./MobileNavBar";
 import { MobileActionsProvider } from "./mobile-actions";
 import { NotificationBell } from "./NotificationBell";
+import { FeedbackButton } from "@/components/feedback/FeedbackButton";
 import { inventoryApi } from "@/lib/services/inventory";
 import { useRailRequest } from "./RailSidebar";
 
@@ -484,6 +485,7 @@ export default function DashboardLayout({
         </main>
 
         <MobileNavBar />
+        <FeedbackButton />
       </div>
     </div>
     </MobileActionsProvider>

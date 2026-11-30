@@ -9,10 +9,11 @@ import { NotchTabs, NotchActions } from "@/components/ui/notch-tabs";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/components/auth-provider";
+import { NovitaCard } from "@/components/dashboard/NovitaCard";
 import { usePhone } from "@/components/layout/mobile-actions";
 import { formatCurrency } from "@/lib/utils/format";
 import {
-  Search, Loader2, Truck, ShoppingCart, Briefcase, FileText, AlertTriangle, FileEdit, Hourglass, ClipboardList, ChevronRight, CalendarX, CalendarDays, type LucideIcon,
+  Search, Loader2, Truck, ShoppingCart, Briefcase, FileText, AlertTriangle, FileEdit, Hourglass, ClipboardList, ChevronRight, CalendarX, CalendarDays, MessageSquareText, type LucideIcon,
 } from "lucide-react";
 
 interface DashboardStats {
@@ -25,7 +26,7 @@ interface DashboardStats {
 
 interface DashboardClientProps {
   stats: DashboardStats;
-  todo: { draftDDTCount: number; pendingProposalsCount: number; pendingLoadNotesCount: number; missingAttendanceDays: number; agendaDue: number };
+  todo: { draftDDTCount: number; pendingProposalsCount: number; pendingLoadNotesCount: number; missingAttendanceDays: number; agendaDue: number; feedbackNew: number };
 }
 
 // Saluto in base all'ora del giorno; di sera e di notte con una battuta
@@ -204,6 +205,9 @@ export const DashboardClient = memo(function DashboardClient({ stats, todo }: Da
             </NotchActions>
           )}
 
+          {/* Telefono: la colonna sinistra non c'e', la scheda Novita' sta sopra e si chiude con la X */}
+          {phone && <div className="mt-3"><NovitaCard /></div>}
+
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             {/* Sinistra: ricerca rapida (barra in evidenza, sotto si sceglie dove cercare) */}
             <div className="space-y-3 max-md:hidden">
@@ -259,6 +263,9 @@ export const DashboardClient = memo(function DashboardClient({ stats, todo }: Da
                   )}
                 </Card>
               )}
+
+              {/* Novita' del sito: non fissa (si chiude e riappare con la versione nuova), nascosta durante la ricerca */}
+              {!phone && <NovitaCard hidden={query.trim().length >= 2} />}
             </div>
 
             {/* Destra: azioni rapide e cose da fare */}
@@ -283,6 +290,9 @@ export const DashboardClient = memo(function DashboardClient({ stats, todo }: Da
                 <TodoRow href="/movements" icon={FileEdit} text="Bozze di DDT da completare" count={todo.draftDDTCount} alert />
                 {(userRole === "admin" || userRole === "operativo") && (
                   <TodoRow href="/agenda" icon={CalendarDays} text="Agenda: voci di oggi o da ricordare" count={todo.agendaDue} alert />
+                )}
+                {userRole === "admin" && (
+                  <TodoRow href="/notes" icon={MessageSquareText} text="Segnalazioni da leggere" count={todo.feedbackNew} alert />
                 )}
                 {(userRole === "admin" || userRole === "operativo") && (
                   <TodoRow href="/attendance" icon={CalendarX} text="Giorni con presenze da segnare" count={todo.missingAttendanceDays} alert />

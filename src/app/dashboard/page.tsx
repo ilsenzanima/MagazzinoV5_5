@@ -111,8 +111,18 @@ export default async function DashboardPage() {
     agendaDue = 0;
   }
 
+  // Segnalazioni nuove da leggere (l'admin le vede tutte; per gli altri utenti la riga non compare)
+  let feedbackNew = 0;
+  try {
+    const { count } = await supabase.from("feedback_notes").select("id", { count: "exact", head: true }).eq("status", "nuova");
+    feedbackNew = count ?? 0;
+  } catch {
+    feedbackNew = 0;
+  }
+
   const todo = {
     missingAttendanceDays,
+    feedbackNew,
     agendaDue,
     pendingLoadNotesCount: countOf(loadNotesResult),
     draftDDTCount: countOf(draftsCountResult),

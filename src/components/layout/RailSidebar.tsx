@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation"
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ComponentType } from "react"
 import {
   LayoutDashboard, Package, ClipboardList, BarChart3, Settings, ShoppingCart, Truck, Users, Building2, HardHat,
-  Calendar, CalendarDays, FileText, ShieldCheck, GanttChartSquare, UserCircle, LogOut, Wrench, Briefcase, Calculator,
+  Calendar, CalendarDays, FileText, ShieldCheck, GanttChartSquare, UserCircle, LogOut, Wrench, Briefcase, Calculator, MessageSquareText,
 } from "lucide-react"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
@@ -114,9 +114,10 @@ function RailSidebar() {
     ],
     ...(staff ? [[
       { key: "agenda", label: "Agenda", icon: CalendarDays, href: "/agenda", active: is("/agenda") },
+      { key: "notes", label: "Segnalazioni", icon: MessageSquareText, href: "/notes", active: is("/notes") },
       { key: "compliance", label: "Gestione conformità", icon: ShieldCheck, href: "/compliance", active: is("/compliance") },
       { key: "guest-sites", label: "Cantieri ospiti", icon: Building2, href: "/guest-sites", active: is("/guest-sites") },
-    ]] : []),
+    ]] : [[{ key: "notes", label: "Segnalazioni", icon: MessageSquareText, href: "/notes", active: is("/notes") }]]),
     [
       { key: "jobs", label: "Commesse", icon: Briefcase, href: "/jobs", active: is("/jobs") },
       { key: "anagrafiche", label: "Committenti e fornitori", icon: Users, href: "/anagrafiche", active: is("/anagrafiche", "/clients", "/suppliers") },
