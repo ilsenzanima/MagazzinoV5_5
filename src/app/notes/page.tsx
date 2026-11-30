@@ -124,8 +124,8 @@ function NotesContent() {
         onValueChange={v => setTab(v as FeedbackStatus)}
       >
         <NotchHelp wide title="Segnalazioni" lines={[isAdmin
-          ? "Qui arrivano le segnalazioni di tutti: errori, consigli, proposte. Leggile, segnalale come lette e poi come risolte."
-          : "Scrivi liberamente un errore che hai trovato, un consiglio o una proposta. Vedrai qui le tue segnalazioni e il loro stato: nuova, letta, risolta. Finché è «nuova» puoi correggerla o eliminarla."]} />
+          ? "Qui arrivano le segnalazioni di tutti: errori, consigli, proposte. Leggile, segnalale come lette e poi come risolte. Si scrivono da questa pagina oppure dal pulsante «Segnala» presente in ogni pagina del sito: in quel caso la nota ricorda da sola la pagina da cui è partita."
+          : "Scrivi liberamente un errore che hai trovato, un consiglio o una proposta, anche con qualche foto. Puoi farlo da questa pagina oppure dal pulsante «Segnala» che trovi in ogni pagina del sito: in quel caso la segnalazione ricorda da sola la pagina da cui l'hai scritta. Qui vedi le tue segnalazioni e il loro stato: nuova, letta, risolta. Finché è «nuova» puoi correggerla o eliminarla."]} />
         <NotchActions>
           <NotchSearch value={search} onChange={setSearch} placeholder="Cerca nel testo..." />
         </NotchActions>
