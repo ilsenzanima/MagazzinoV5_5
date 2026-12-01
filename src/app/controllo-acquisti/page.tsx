@@ -4,7 +4,8 @@ import { Fragment, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { AlertTriangle, Loader2, Package, RefreshCw, ShieldAlert, Users } from "lucide-react";
 import DashboardLayout from "@/components/layout/DashboardLayout";
-import { PageStrip, NotchHelp, NotchActions, NotchSearch, NotchButton } from "@/components/ui/notch-tabs";
+import { PageStrip, NotchHelp, NotchActions, NotchSearch } from "@/components/ui/notch-tabs";
+import { NotchActionsMenu } from "@/components/ui/notch-actions-menu";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -123,81 +124,36 @@ export function ControlloAcquistiContent({ embedded = false }: { embedded?: bool
                 <div className="space-y-4">
                     <PageStrip embedded={embedded} title="Controllo acquisti">
                         <NotchHelp wide title="Controllo acquisti" lines={["Per ogni articolo confronta i prezzi unitari dei lotti d'acquisto (solo acquisti veri, non ordini). Un lotto è anomalo se il prezzo si discosta dalla mediana degli altri lotti oltre la soglia. Spunta \"Controllato\" quando le differenze sono accettabili: verranno segnalati di nuovo solo i lotti inseriti dopo."]} />
-                        {!embedded && (
-                            <NotchActions>
-                                <NotchSearch value={search} onChange={setSearch} placeholder="Cerca articolo..." />
-                                <Select value={mode} onValueChange={(v: Mode) => setMode(v)}>
-                                    <SelectTrigger className={`${STRIP_SELECT} w-52`}><SelectValue /></SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="any">Tutte le segnalazioni</SelectItem>
-                                        <SelectItem value="price">Solo prezzi anomali</SelectItem>
-                                        <SelectItem value="pack">Solo quantità per confezione</SelectItem>
-                                        <SelectItem value="authors">Solo autori diversi</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                                <Select value={threshold} onValueChange={setThreshold}>
-                                    <SelectTrigger className={`${STRIP_SELECT} w-36`}><SelectValue /></SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="0.3">Soglia +30%</SelectItem>
-                                        <SelectItem value="0.5">Soglia +50%</SelectItem>
-                                        <SelectItem value="1">Soglia +100%</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                                <NotchButton type="button" onClick={() => setShowReviewed(v => !v)} className={showReviewed ? "ring-2 ring-blue-400" : undefined}>
-                                    Mostra anche i controllati
-                                </NotchButton>
-                                <NotchButton type="button" onClick={load} disabled={loading}>
-                                    {loading ? <Loader2 className="animate-spin" /> : <RefreshCw />} Ricarica
-                                </NotchButton>
-                                {!loading && !error && (
-                                    <span className="text-xs text-slate-300">{visible.length} da vedere su {items.length} articoli ({lots.length} righe)</span>
-                                )}
-                                </NotchActions>
-                        )}
+                        <NotchActions>
+                            <NotchSearch value={search} onChange={setSearch} placeholder="Cerca articolo..." />
+                            <Select value={mode} onValueChange={(v: Mode) => setMode(v)}>
+                                <SelectTrigger className={`${STRIP_SELECT} w-52`}><SelectValue /></SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="any">Tutte le segnalazioni</SelectItem>
+                                    <SelectItem value="price">Solo prezzi anomali</SelectItem>
+                                    <SelectItem value="pack">Solo quantità per confezione</SelectItem>
+                                    <SelectItem value="authors">Solo autori diversi</SelectItem>
+                                </SelectContent>
+                            </Select>
+                            <Select value={threshold} onValueChange={setThreshold}>
+                                <SelectTrigger className={`${STRIP_SELECT} w-36`}><SelectValue /></SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="0.3">Soglia +30%</SelectItem>
+                                    <SelectItem value="0.5">Soglia +50%</SelectItem>
+                                    <SelectItem value="1">Soglia +100%</SelectItem>
+                                </SelectContent>
+                            </Select>
+                            <NotchActionsMenu items={[
+                                { label: "Mostra anche i controllati", checked: showReviewed, onClick: () => setShowReviewed(v => !v) },
+                                { label: "Ricarica", icon: loading ? <Loader2 className="animate-spin" /> : <RefreshCw />, onClick: load, disabled: loading, separator: true },
+                            ]} />
+                        </NotchActions>
                     </PageStrip>
 
-                    {embedded && (
-                        <div className="space-y-2">
-                            <div className="flex flex-wrap items-center gap-3">
-                                {/* A sinistra: cerca e filtri */}
-                                <div className="relative w-64">
-                                    <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                                    <Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Cerca articolo..." className="bg-white pl-9" />
-                                </div>
-                                <Select value={mode} onValueChange={(v: Mode) => setMode(v)}>
-                                    <SelectTrigger className="w-56 bg-white"><SelectValue /></SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="any">Tutte le segnalazioni</SelectItem>
-                                        <SelectItem value="price">Solo prezzi anomali</SelectItem>
-                                        <SelectItem value="pack">Solo quantità per confezione</SelectItem>
-                                        <SelectItem value="authors">Solo autori diversi</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                                <Select value={threshold} onValueChange={setThreshold}>
-                                    <SelectTrigger className="w-36 bg-white"><SelectValue /></SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="0.3">Soglia +30%</SelectItem>
-                                        <SelectItem value="0.5">Soglia +50%</SelectItem>
-                                        <SelectItem value="1">Soglia +100%</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                                {/* A destra: azioni */}
-                                <div className="ml-auto flex items-center gap-4">
-                                    <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-700">
-                                        <Checkbox checked={showReviewed} onCheckedChange={v => setShowReviewed(v === true)} />
-                                        Mostra anche i controllati
-                                    </label>
-                                    <Button type="button" variant="outline" onClick={load} disabled={loading} className="gap-2">
-                                        {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />} Ricarica
-                                    </Button>
-                                </div>
-                            </div>
-                            {!loading && !error && (
-                                <p className="text-sm text-slate-600">
-                                    <span className="font-semibold">{visible.length} da vedere</span> su {items.length} articoli ({lots.length} righe)
-                                </p>
-                            )}
-                        </div>
+                    {!loading && !error && (
+                        <p className="text-sm text-slate-600">
+                            <span className="font-semibold">{visible.length} da vedere</span> su {items.length} articoli ({lots.length} righe)
+                        </p>
                     )}
 
                     {error && (

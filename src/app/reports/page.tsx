@@ -6,13 +6,14 @@ import DashboardLayout from "@/components/layout/DashboardLayout";
 import { NotchTabs } from "@/components/ui/notch-tabs";
 import { useAuth } from "@/components/auth-provider";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
-import { Package, Users, ClipboardList, QrCode, Loader2 } from "lucide-react";
+import { Package, Users, ClipboardList, QrCode, TrendingUp, Loader2 } from "lucide-react";
 import ArticlesReport from "@/components/reports/articles-report";
 import AttendanceReport from "@/components/reports/attendance-report";
 import InventoryReport from "@/components/reports/inventory-report";
 import QrPrintReport from "@/components/reports/qr-print-report";
+import { MovementsAnalysis } from "@/components/reports/movements-analysis";
 
-const REPORT_TABS = ["articles", "attendance", "inventory", "qr"];
+const REPORT_TABS = ["articles", "attendance", "inventory", "qr", "movements"];
 
 function ReportsContent() {
   const router = useRouter();
@@ -57,6 +58,7 @@ function ReportsContent() {
               { value: "attendance", label: "Presenze", icon: <Users /> },
               { value: "inventory", label: "Inventario", icon: <ClipboardList /> },
               { value: "qr", label: "QR / Codici", icon: <QrCode /> },
+              { value: "movements", label: "Spostamenti", icon: <TrendingUp /> },
             ]}
             value={activeTab}
             onValueChange={setActiveTab}
@@ -75,6 +77,10 @@ function ReportsContent() {
 
             <TabsContent value="qr" className="mt-6">
               <QrPrintReport />
+            </TabsContent>
+
+            <TabsContent value="movements" className="mt-6">
+              <MovementsAnalysis embedded />
             </TabsContent>
           </NotchTabs>
         </Tabs>
