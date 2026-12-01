@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { useAuth } from "@/components/auth-provider";
 import { NovitaCard } from "@/components/dashboard/NovitaCard";
 import { usePhone } from "@/components/layout/mobile-actions";
+import { countExpiredTrash } from "@/lib/services/trash";
 import { formatCurrency } from "@/lib/utils/format";
 import {
   Search, Loader2, Truck, ShoppingCart, Briefcase, FileText, AlertTriangle, FileEdit, Hourglass, ClipboardList, ChevronRight, CalendarX, CalendarDays, MessageSquareText, PackageCheck, ScanSearch, Trash2, type LucideIcon,
@@ -26,7 +27,7 @@ interface DashboardStats {
 
 interface DashboardClientProps {
   stats: DashboardStats;
-  todo: { unverifiedArticles: number; articleAnomalies: number; expiredTrash: number; draftDDTCount: number; pendingProposalsCount: number; pendingLoadNotesCount: number; missingAttendanceDays: number; agendaDue: number; feedbackNew: number };
+  todo: { draftDDTCount: number; pendingProposalsCount: number; pendingLoadNotesCount: number; missingAttendanceDays: number; agendaDue: number; feedbackNew: number };
 }
 
 // Saluto in base all'ora del giorno; di sera e di notte con una battuta
@@ -146,6 +147,21 @@ export const DashboardClient = memo(function DashboardClient({ stats, todo }: Da
   const phone = usePhone();
   const [query, setQuery] = useState("");
   const [scope, setScope] = useState("inventory");
+
+  // Controlli degli Strumenti admin: si caricano dopo, senza rallentare l'apertura della dashboard
+  const [adminTodo, setAdminTodo] = useState<{ unverified: number; anomalies: number; trash: number } | null>(null);
+  useEffect(() => {
+    if (userRole !== "admin") return;
+    let cancelled = false;
+    const count = async (q: PromiseLike<{ count: number | null }>) => { try { return (await q).count ?? 0; } catch { return 0; } };
+    Promise.all([
+      count(supabase.from("inventory").select("id", { count: "exact", head: true }).is("verified_at", null).is("deleted_at", null)),
+      count(supabase.from("negative_lot_movements").select("*", { count: "exact", head: true })),
+      count(supabase.from("orphaned_job_references").select("*", { count: "exact", head: true })),
+      countExpiredTrash(supabase).catch(() => 0),
+    ]).then(([unverified, neg, orph, trash]) => { if (!cancelled) setAdminTodo({ unverified, anomalies: neg + orph, trash }); });
+    return () => { cancelled = true; };
+  }, [userRole]);
 
   const [hits, setHits] = useState<SearchHit[]>([]);
   const [searching, setSearching] = useState(false);
@@ -295,11 +311,11 @@ export const DashboardClient = memo(function DashboardClient({ stats, todo }: Da
                   <TodoRow href="/attendance" icon={CalendarX} text="Giorni con presenze da segnare" count={todo.missingAttendanceDays} alert />
                 )}
                 <TodoRow href="/proposals" icon={Hourglass} text="Offerte in attesa di risposta" count={todo.pendingProposalsCount} />
-                {userRole === "admin" && (
+                {userRole === "admin" && adminTodo && (
                   <>
-                    <TodoRow href="/strumenti?v=articoli" icon={PackageCheck} text="Articoli da verificare" count={todo.unverifiedArticles} />
-                    <TodoRow href="/strumenti?v=articoli" icon={ScanSearch} text="Anomalie su lotti e riferimenti commessa" count={todo.articleAnomalies} alert />
-                    <TodoRow href="/strumenti?v=cestino" icon={Trash2} text="Cestino: elementi da eliminare (oltre 30 giorni)" count={todo.expiredTrash} />
+                    <TodoRow href="/strumenti?v=articoli" icon={PackageCheck} text="Articoli da verificare" count={adminTodo.unverified} />
+                    <TodoRow href="/strumenti?v=articoli" icon={ScanSearch} text="Anomalie su lotti e riferimenti commessa" count={adminTodo.anomalies} alert />
+                    <TodoRow href="/strumenti?v=cestino" icon={Trash2} text="Cestino: elementi da eliminare (oltre 30 giorni)" count={adminTodo.trash} />
                     <TodoRow href="/notes" icon={MessageSquareText} text="Segnalazioni da leggere" count={todo.feedbackNew} alert />
                   </>
                 )}

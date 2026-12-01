@@ -1,7 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { getMissingDays } from "@/lib/services/attendance-check";
 import { getAgendaDue } from "@/lib/services/agenda";
-import { countExpiredTrash } from "@/lib/services/trash";
 import { DashboardClient } from "@/components/dashboard/DashboardClient";
 
 type PurchaseRow = { purchase_items: { price: number | null; quantity: number | null }[] | null };
@@ -121,34 +120,7 @@ export default async function DashboardPage() {
     feedbackNew = 0;
   }
 
-  // Controlli degli Strumenti admin: solo per l'admin (stesse voci che hanno il pallino negli Strumenti)
-  let unverifiedArticles = 0;
-  let articleAnomalies = 0;
-  let expiredTrash = 0;
-  try {
-    const { data: { user } } = await supabase.auth.getUser();
-    const { data: me } = user ? await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle() : { data: null };
-    if (me?.role === "admin") {
-      const [unv, neg, orph, trash] = await Promise.allSettled([
-        supabase.from("inventory").select("id", { count: "exact", head: true }).is("verified_at", null).is("deleted_at", null),
-        supabase.from("negative_lot_movements").select("*", { count: "exact", head: true }),
-        supabase.from("orphaned_job_references").select("*", { count: "exact", head: true }),
-        countExpiredTrash(supabase),
-      ]);
-      unverifiedArticles = countOf(unv as PromiseSettledResult<{ count: number | null }>);
-      articleAnomalies =
-        countOf(neg as PromiseSettledResult<{ count: number | null }>) +
-        countOf(orph as PromiseSettledResult<{ count: number | null }>);
-      expiredTrash = trash.status === "fulfilled" ? trash.value : 0;
-    }
-  } catch {
-    // se un controllo non riesce, la riga resta a 0
-  }
-
   const todo = {
-    unverifiedArticles,
-    articleAnomalies,
-    expiredTrash,
     missingAttendanceDays,
     feedbackNew,
     agendaDue,

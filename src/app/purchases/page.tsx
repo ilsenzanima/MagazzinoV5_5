@@ -12,7 +12,8 @@ import {
 } from "lucide-react";
 import { PaginationControls } from "@/components/ui/pagination-controls";
 import { KindBadge } from "@/components/purchases/KindBadge";
-import { NotchTabs, NotchSearch } from "@/components/ui/notch-tabs";
+import { ListsLink } from "@/components/lists/ListsLink";
+import { NotchTabs, NotchSearch, NotchActions } from "@/components/ui/notch-tabs";
 import { FloatingAddButton } from "@/components/ui/floating-add-button";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -214,6 +215,7 @@ function PurchasesPageContent() {
         className="mb-4"
       >
         <NotchSearch value={searchTerm} onChange={setSearchTerm} placeholder="Cerca per numero, fornitore, commessa, articolo... (virgola = OR)" />
+        {canSeeAmounts && <NotchActions><ListsLink href="/invoices/elenchi" label="Elenchi: fatturazione condivisa" /></NotchActions>}
 
         {/* Telefono: fornitore, nel pannello Cerca */}
         <PhoneSearchPortal title="Acquisti">
@@ -224,6 +226,7 @@ function PurchasesPageContent() {
             placeholder="Fornitore"
             searchPlaceholder="Scrivi per cercare fornitore..."
           />
+          {canSeeAmounts && <ListsLink href="/invoices/elenchi" label="Elenchi: fatturazione condivisa" />}
         </PhoneSearchPortal>
 
 
