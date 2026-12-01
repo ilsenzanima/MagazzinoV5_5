@@ -1,7 +1,7 @@
 import { costAnalysisVoceUnitsApi, type CostAnalysisVoceUnit } from '@/lib/services/cost-analysis-voce-units'
 
 // Unità di misura opzionali delle voci non di magazzino dell'analisi costi (generiche, trasporto, posa).
-// L'elenco si gestisce da Impostazioni → Elenchi. Servono solo a rendere leggibile la voce («€/ora» sul prezzo,
+// L'elenco si gestisce dalla pagina Analisi costi (pulsante Elenchi). Servono solo a rendere leggibile la voce («€/ora» sul prezzo,
 // «ore» sulla quantità) e non cambiano i calcoli. Senza unità la voce è «solo euro».
 // Sulla riga si salva il nome dell'unità: se poi viene tolta dall'elenco, le righe già fatte restano leggibili.
 

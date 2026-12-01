@@ -5,6 +5,7 @@ import DashboardLayout from "@/components/layout/DashboardLayout";
 import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ListPageHeader } from "@/components/ui/list-page-header";
+import { ListsLink } from "@/components/lists/ListsLink";
 import { FloatingAddButton } from "@/components/ui/floating-add-button";
 import { Loader2, FileText, Calendar, User, Paperclip } from "lucide-react";
 import { PaginationControls } from "@/components/ui/pagination-controls";
@@ -77,6 +78,7 @@ function InvoicesContent() {
         strip
         title="Gestione Fatturazione"
         search={{ id: "invoices-search", label: "Cerca fattura", value: searchTerm, onChange: setSearchTerm, placeholder: "Cerca per numero fattura..." }}
+        searchActions={(userRole === 'admin' || userRole === 'operativo') && <ListsLink href="/invoices/elenchi" label="Elenchi: fatturazione condivisa" />}
       />
 
       {(userRole === 'admin' || userRole === 'operativo') && (

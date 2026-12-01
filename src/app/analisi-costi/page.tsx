@@ -15,6 +15,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { ListPageHeader } from "@/components/ui/list-page-header";
+import { ListsLink } from "@/components/lists/ListsLink";
 import { FloatingAddButton } from "@/components/ui/floating-add-button";
 import { PaginationControls } from "@/components/ui/pagination-controls";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -274,6 +275,7 @@ export default function AnalisiCostiArchivePage() {
           onChange: v => { setSearch(v); setPage(1); },
           placeholder: isTpl ? "Cerca un modello per nome o nota..." : "Cerca per nome, commessa, offerta, committente...",
         }}
+        searchActions={<ListsLink href="/analisi-costi/elenchi" label="Elenchi: unità analisi costi" />}
       />
 
       <div className="mb-3 empty:hidden">

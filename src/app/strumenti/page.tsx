@@ -8,10 +8,11 @@ import { ArticoliControlli } from "@/components/admin/ArticoliControlli"
 import { VariantiConfezioni } from "@/components/admin/VariantiConfezioni"
 import { AcquistiSpostamenti } from "@/components/admin/AcquistiSpostamenti"
 import { UtentiOperai } from "@/components/admin/UtentiOperai"
-import { PackageCheck, ListChecks, ScanSearch, Users, Trash2 } from "lucide-react"
+import { PackageCheck, ListChecks, ScanSearch, Users, Trash2, HardDrive } from "lucide-react"
 import { SectionsPage } from "@/components/layout/SectionsPage"
 import { useAuth } from "@/components/auth-provider"
 import CestinoPage from "../cestino/page"
+import { BackupTool } from "@/components/admin/BackupTool"
 
 // Voci raggruppate per argomento; le vecchie voci (?v=anomalie, ?v=confezioni...) portano alla voce che le contiene
 export default function StrumentiAdminPage() {
@@ -39,6 +40,7 @@ export default function StrumentiAdminPage() {
         { key: "acquisti", aliases: ["controllo-acquisti", "spostamenti"], label: "Acquisti e spostamenti", icon: <ScanSearch className={icon} />, hidden: !admin, render: () => <AcquistiSpostamenti /> },
         { key: "utenti", aliases: ["nuovo-utente", "presenze-operai"], label: "Utenti e operai", icon: <Users className={icon} />, hidden: !admin, render: () => <UtentiOperai /> },
         { key: "cestino", label: "Cestino", dot: expiredTrash > 0, icon: <Trash2 className={icon} />, hidden: !admin, render: () => <CestinoPage /> },
+        { key: "backup", label: "Backup", icon: <HardDrive className={icon} />, hidden: !admin, render: () => <BackupTool /> },
       ]}
     />
   )
