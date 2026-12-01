@@ -46,7 +46,7 @@ export default function AnomaliePage() {
             setOrphanedJobs(await inventoryApi.getOrphanedJobReferences());
         } catch (error) {
             console.error("Failed to load orphaned job references", error);
-            notify.error("Errore nel caricamento delle righe su commesse nel cestino");
+            notify.error("Errore nel caricamento delle materiali orfani di commesse");
         } finally {
             setLoadingOrphanedJobs(false);
         }
@@ -78,7 +78,7 @@ export default function AnomaliePage() {
                         title="Anomalie"
                         items={[
                             { value: "lotti-negativi", label: negativeLots.length > 0 ? `Lotti negativi (${negativeLots.length})` : "Lotti negativi", icon: <AlertTriangle /> },
-                            { value: "commesse-eliminate", label: orphanedJobs.length > 0 ? `Su commessa nel cestino (${orphanedJobs.length})` : "Su commessa nel cestino", icon: <ShieldCheck /> },
+                            { value: "commesse-eliminate", label: orphanedJobs.length > 0 ? `Materiali orfani di commesse (${orphanedJobs.length})` : "Materiali orfani di commesse", icon: <ShieldCheck /> },
                         ]}
                         value={tab}
                         onValueChange={setTab}

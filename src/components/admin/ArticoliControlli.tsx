@@ -20,7 +20,7 @@ const KIND_LABEL: Record<Kind, string> = {
   nuovi: "Nuovo articolo",
   "fuori-lotto": "Fuori lotto",
   "lotti-negativi": "Lotto negativo",
-  "commesse-eliminate": "Su commessa nel cestino",
+  "commesse-eliminate": "Materiali orfani di commesse",
 }
 const KINDS = Object.keys(KIND_LABEL) as Kind[]
 
@@ -28,7 +28,7 @@ const HELP = [
   "Nuovo articolo: appena creato, in attesa di verifica. Controlla i dati (in particolare il coefficiente) e spunta quando è tutto corretto.",
   "Fuori lotto: lo stock a magazzino non è tutto coperto da lotti d'acquisto residui, di solito per un movimento agganciato al lotto sbagliato.",
   "Lotto negativo: riga di bolla collegata a un lotto d'acquisto la cui quantità residua è scesa sotto zero. Apri la bolla e correggi il lotto.",
-  "Su commessa nel cestino: acquisto o bolla ancora collegato a una commessa spostata nel cestino. Da controllare prima di eliminarla per sempre.",
+  "Materiali orfani di commesse: acquisto o bolla ancora collegato a una commessa spostata nel cestino. Da controllare prima di eliminarla per sempre.",
 ]
 
 interface Row {
@@ -93,7 +93,7 @@ export function ArticoliControlli() {
     if (a.status === "fulfilled") setItems(a.value as UnverifiedItem[]); else notify.error("Errore nel caricamento degli articoli da controllare")
     if (b.status === "fulfilled") setUntracked(b.value); else notify.error("Errore nel caricamento degli articoli fuori lotto")
     if (c.status === "fulfilled") setNegative(c.value); else notify.error("Errore nel caricamento dei lotti negativi")
-    if (d.status === "fulfilled") setOrphaned(d.value); else notify.error("Errore nel caricamento delle righe su commesse nel cestino")
+    if (d.status === "fulfilled") setOrphaned(d.value); else notify.error("Errore nel caricamento delle materiali orfani di commesse")
     setLoading(false)
   }, [])
 
