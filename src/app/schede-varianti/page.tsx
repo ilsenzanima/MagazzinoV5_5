@@ -2,7 +2,8 @@
 
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { confirmDialog } from "@/components/ui/confirm-host";
-import { ArrowDown, ArrowUp, Check, Loader2, Plus, ShieldAlert, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, ChevronDown, Layers, Loader2, Plus, ShieldAlert, Trash2 } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import DashboardLayout from "@/components/layout/DashboardLayout";
 import { PageStrip, NotchHelp, NotchActions, NotchButton } from "@/components/ui/notch-tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -196,8 +197,26 @@ export function SchedeVariantiContent({ embedded = false }: { embedded?: boolean
                             "I sottotipi non sono nuove tipologie: servono solo a scegliere quali campi chiedere (es. nelle Porte: porta, telaio, maniglione).",
                         ]}
                     />
+                    <NotchActions>
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <NotchButton type="button" disabled={loading} className="max-w-[16rem]">
+                                    {loading ? <Loader2 className="animate-spin" /> : <Layers />}
+                                    <span className="truncate">{selected ? selected.name : "Scegli tipologia"}</span>
+                                    <ChevronDown />
+                                </NotchButton>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end" className="max-h-[70vh] w-64 overflow-y-auto">
+                                {types.map(t => (
+                                    <DropdownMenuItem key={t.id} onClick={() => select(t)} className="gap-2">
+                                        <span className="flex-1 truncate">{t.name}</span>
+                                        {t.variantTemplate ? <Check className="h-4 w-4 text-emerald-600" /> : <span className="text-slate-300">—</span>}
+                                    </DropdownMenuItem>
+                                ))}
+                            </DropdownMenuContent>
+                        </DropdownMenu>
                     {selected && (
-                        <NotchActions>
+                        <>
                             <NotchButton type="button" onClick={() => save(false)} disabled={saving || !dirty}>
                                 {saving ? <Loader2 className="animate-spin" /> : <Check />} Salva scheda
                             </NotchButton>
@@ -207,37 +226,15 @@ export function SchedeVariantiContent({ embedded = false }: { embedded?: boolean
                                 </NotchButton>
                             )}
                             {dirty && <span className="text-xs text-amber-300">Modifiche non salvate</span>}
-                        </NotchActions>
+                        </>
                     )}
+                    </NotchActions>
                 </PageStrip>
 
-                <div className="grid gap-4 lg:grid-cols-[260px_1fr]">
-                    {/* Elenco tipologie */}
-                    <div className="h-fit max-h-[75vh] overflow-y-auto rounded-xl border bg-card shadow-sm">
-                        <Table className="border-collapse [&_td]:px-2 [&_th]:px-2">
-                            <TableHeader className="sticky top-0 z-10">
-                                <TableRow className="bg-slate-100 hover:bg-slate-100 dark:bg-muted">
-                                    <TableHead className={TH}>Tipologia</TableHead>
-                                    <TableHead className={`w-16 ${TH}`}>Scheda</TableHead>
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {loading ? (
-                                    <TableRow><TableCell colSpan={2} className="py-6 text-center"><Loader2 className="mx-auto h-4 w-4 animate-spin" /></TableCell></TableRow>
-                                ) : types.map(t => (
-                                    <TableRow key={t.id} onClick={() => select(t)}
-                                        className={`cursor-pointer ${selectedId === t.id ? "bg-blue-50 font-medium text-blue-700 hover:bg-blue-50 dark:bg-blue-950/30" : ""}`}>
-                                        <TableCell className="truncate py-1.5">{t.name}</TableCell>
-                                        <TableCell className="py-1.5">{t.variantTemplate ? <Check className="h-4 w-4 text-emerald-600" /> : <span className="text-slate-300">—</span>}</TableCell>
-                                    </TableRow>
-                                ))}
-                            </TableBody>
-                        </Table>
-                    </div>
-
+                <div>
                     {/* Editor */}
                     {!selected ? (
-                        <Card><CardContent className="p-8 text-center text-sm text-slate-500">Seleziona una tipologia per vedere o creare la sua scheda.</CardContent></Card>
+                        <Card><CardContent className="p-8 text-center text-sm text-slate-500">Scegli una tipologia dal menu in alto a destra per vedere o creare la sua scheda.</CardContent></Card>
                     ) : (
                         <div className="space-y-4">
                             <Card>

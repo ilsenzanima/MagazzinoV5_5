@@ -38,6 +38,7 @@ export default function VersionPage() {
             </div>
             <div className="min-w-0">
               <h4 className="text-sm font-medium text-slate-800 dark:text-slate-100">{n.title}</h4>
+              {n.intro && <p className="mt-1 text-[13px] leading-snug text-slate-600 dark:text-slate-300">{n.intro}</p>}
               <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[13px] leading-snug text-slate-600 dark:text-slate-300">
                 {n.items.map((it) => <li key={it}>{it}</li>)}
               </ul>

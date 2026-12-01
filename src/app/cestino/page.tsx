@@ -4,15 +4,16 @@ import { notify } from "@/lib/notify";
 import DashboardLayout from "@/components/layout/DashboardLayout";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent } from "@/components/ui/tabs";
-import { NotchTabs, NotchActions, NotchButton, NotchHelp } from "@/components/ui/notch-tabs";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { FloatingAddButton } from "@/components/ui/floating-add-button";
+import { NotchTabs, NotchHelp } from "@/components/ui/notch-tabs";
 import {
   Trash2, RotateCcw, Loader2, ShoppingCart, Receipt, ClipboardList,
-  Users, Building2, Package, Briefcase, HardHat, ShieldAlert, X
+  Users, Building2, Package, Briefcase, HardHat, Flame, X
 } from "lucide-react";
 import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
 import { useEffect, useState, useCallback, Suspense } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/components/auth-provider";
 import { purchasesApi } from "@/lib/services/purchases";
 import { invoicesApi } from "@/lib/services/invoices";
@@ -47,36 +48,40 @@ interface TrashItem {
   deletedByName?: string | null;
 }
 
-interface TrashTableProps {
-  items: TrashItem[];
-  loading: boolean;
-  onRestore: (id: string) => Promise<void>;
-  onHardDelete: (id: string) => Promise<void>;
-  emptyMessage: string;
+interface TrashRow extends TrashItem {
+  section: SectionKey;
 }
 
-function TrashTable({ items, loading, onRestore, onHardDelete, emptyMessage }: TrashTableProps) {
-  const [restoring, setRestoring] = useState<string | null>(null);
-  const [hardDeleting, setHardDeleting] = useState<string | null>(null);
-  const [confirmId, setConfirmId] = useState<string | null>(null);
+interface TrashTableProps {
+  rows: TrashRow[];
+  loading: boolean;
+  onRestore: (section: SectionKey, id: string) => Promise<void>;
+  onHardDelete: (section: SectionKey, id: string) => Promise<void>;
+}
 
-  const handleRestore = async (id: string) => {
-    setRestoring(id);
+// Una sola tabella per tutti i tipi: la colonna «Tipo» prende il posto delle vecchie schede
+function TrashTable({ rows, loading, onRestore, onHardDelete }: TrashTableProps) {
+  const [busy, setBusy] = useState<string | null>(null);
+  const [confirm, setConfirm] = useState<TrashRow | null>(null);
+
+  const handleRestore = async (row: TrashRow) => {
+    setBusy(row.section + row.id);
     try {
-      await onRestore(id);
+      await onRestore(row.section, row.id);
     } finally {
-      setRestoring(null);
+      setBusy(null);
     }
   };
 
   const handleHardDelete = async () => {
-    if (!confirmId) return;
-    setHardDeleting(confirmId);
-    setConfirmId(null);
+    if (!confirm) return;
+    const row = confirm;
+    setBusy(row.section + row.id);
+    setConfirm(null);
     try {
-      await onHardDelete(confirmId);
+      await onHardDelete(row.section, row.id);
     } finally {
-      setHardDeleting(null);
+      setBusy(null);
     }
   };
 
@@ -89,79 +94,81 @@ function TrashTable({ items, loading, onRestore, onHardDelete, emptyMessage }: T
     );
   }
 
-  if (items.length === 0) {
+  if (rows.length === 0) {
     return (
       <div className="text-center py-16 text-slate-400">
         <Trash2 className="h-10 w-10 mx-auto mb-3 opacity-20" />
-        <p className="text-sm">{emptyMessage}</p>
+        <p className="text-sm">Il cestino è vuoto</p>
       </div>
     );
   }
 
+  const head = "text-xs font-semibold uppercase tracking-wide text-slate-600";
   return (
-    <div className="divide-y divide-slate-100 dark:divide-slate-800">
-      {items.map((item) => {
-        const days = daysUntilDeletion(item.deletedAt);
-        return (
-          <div key={item.id} className="flex items-center justify-between py-3 px-1 gap-4">
-            <div className="min-w-0 flex-1">
-              <p className="font-medium text-slate-800 dark:text-slate-200 truncate">{item.label}</p>
-              {item.sublabel && (
-                <p className="text-sm text-slate-500 dark:text-slate-400 truncate">{item.sublabel}</p>
-              )}
-              <div className="flex items-center gap-3 mt-1 flex-wrap">
-                <span className="text-xs text-slate-400">
-                  Eliminato il {formatDate(item.deletedAt)}
-                  {item.deletedByName ? ` da ${item.deletedByName}` : ""}
-                </span>
-                <Badge
-                  variant={days <= 3 ? "destructive" : days <= 7 ? "secondary" : "outline"}
-                  className="text-xs"
-                >
-                  {days === 0 ? "Eliminazione definitiva oggi" : `${days} giorni al definitivo`}
-                </Badge>
-              </div>
-            </div>
-            <div className="flex items-center gap-2 shrink-0">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => handleRestore(item.id)}
-                disabled={restoring === item.id || hardDeleting === item.id}
-                className="gap-1.5"
-              >
-                {restoring === item.id ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <RotateCcw className="h-3.5 w-3.5" />
-                )}
-                Ripristina
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setConfirmId(item.id)}
-                disabled={restoring === item.id || hardDeleting === item.id}
-                className="gap-1.5 text-red-600 border-red-200 hover:bg-red-50"
-              >
-                {hardDeleting === item.id ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <X className="h-3.5 w-3.5" />
-                )}
-                Elimina
-              </Button>
-            </div>
-          </div>
-        );
-      })}
+    <div className="overflow-hidden rounded-xl border bg-card shadow-sm">
+      <Table className="table-fixed border-collapse [&_td]:px-2 [&_th]:px-2">
+        <TableHeader>
+          <TableRow className="bg-slate-100 hover:bg-slate-100 dark:bg-muted">
+            <TableHead className={`w-40 ${head}`}>Tipo</TableHead>
+            <TableHead className={head}>Elemento</TableHead>
+            <TableHead className={`hidden w-56 md:table-cell ${head}`}>Eliminato</TableHead>
+            <TableHead className={`hidden w-44 lg:table-cell ${head}`}>Scadenza</TableHead>
+            <TableHead className="w-48" />
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {rows.map((row) => {
+            const days = daysUntilDeletion(row.deletedAt);
+            const Icon = SECTION_ICONS[row.section];
+            const working = busy === row.section + row.id;
+            return (
+              <TableRow key={row.section + row.id}>
+                <TableCell>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700 dark:bg-muted dark:text-slate-200">
+                    <Icon className="h-3.5 w-3.5" />
+                    {SINGULAR_LABELS[row.section]}
+                  </span>
+                </TableCell>
+                <TableCell>
+                  <p className="truncate text-sm font-medium text-slate-800 dark:text-slate-200">{row.label}</p>
+                  {row.sublabel && <p className="truncate text-xs text-slate-500 dark:text-slate-400">{row.sublabel}</p>}
+                </TableCell>
+                <TableCell className="hidden text-xs text-slate-500 md:table-cell">
+                  {formatDate(row.deletedAt)}
+                  {row.deletedByName ? <span className="block truncate">da {row.deletedByName}</span> : null}
+                </TableCell>
+                <TableCell className="hidden lg:table-cell">
+                  <Badge variant={days <= 3 ? "destructive" : days <= 7 ? "secondary" : "outline"} className="text-xs">
+                    {days === 0 ? "Scaduto: da eliminare" : `${days} giorni`}
+                  </Badge>
+                </TableCell>
+                <TableCell>
+                  <div className="flex items-center justify-end gap-2">
+                    <Button variant="outline" size="sm" onClick={() => handleRestore(row)} disabled={working} className="gap-1.5">
+                      {working ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RotateCcw className="h-3.5 w-3.5" />}
+                      Ripristina
+                    </Button>
+                    <Button
+                      variant="outline" size="sm" onClick={() => setConfirm(row)} disabled={working}
+                      className="gap-1.5 text-red-600 border-red-200 hover:bg-red-50"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                      Elimina
+                    </Button>
+                  </div>
+                </TableCell>
+              </TableRow>
+            );
+          })}
+        </TableBody>
+      </Table>
 
       <ConfirmDeleteDialog
-        open={!!confirmId}
-        onOpenChange={(open) => { if (!open) setConfirmId(null); }}
+        open={!!confirm}
+        onOpenChange={(open) => { if (!open) setConfirm(null); }}
         title="Elimina definitivamente"
         description={`Questo elemento verrà eliminato in modo permanente e non potrà essere ripristinato. I file allegati verranno rimossi dallo storage. Azione irreversibile.`}
-        loading={!!hardDeleting}
+        loading={false}
         onConfirm={handleHardDelete}
       />
     </div>
@@ -183,6 +190,32 @@ const SECTION_LABELS: Record<SectionKey, string> = {
   "guest-sites": "Cantieri ospiti",
 };
 
+const SINGULAR_LABELS: Record<SectionKey, string> = {
+  purchases: "Acquisto",
+  invoices: "Fattura",
+  "load-notes": "Nota carico",
+  clients: "Cliente",
+  suppliers: "Fornitore",
+  inventory: "Articolo",
+  jobs: "Commessa",
+  workers: "Operaio",
+  proposals: "Proposta",
+  "guest-sites": "Cantiere ospite",
+};
+
+const SECTION_ICONS: Record<SectionKey, typeof Trash2> = {
+  purchases: ShoppingCart,
+  invoices: Receipt,
+  "load-notes": ClipboardList,
+  clients: Users,
+  suppliers: Building2,
+  inventory: Package,
+  jobs: Briefcase,
+  workers: HardHat,
+  proposals: FileText,
+  "guest-sites": Building2,
+};
+
 interface SectionState {
   items: TrashItem[];
   loading: boolean;
@@ -192,26 +225,8 @@ const ALL_KEYS: SectionKey[] = ["purchases", "invoices", "load-notes", "clients"
 
 function CestinoContent() {
   const { userRole } = useAuth();
-  const router = useRouter();
-  const searchParams = useSearchParams();
 
-  const initialTab = searchParams.get("tab");
-  const [activeTab, setActiveTab] = useState<SectionKey>(
-    initialTab && initialTab in SECTION_LABELS ? (initialTab as SectionKey) : "purchases"
-  );
-
-  // Keep the URL in sync with the active section tab so browser back/forward
-  // restores the exact view instead of resetting it.
-  useEffect(() => {
-    const params = new URLSearchParams();
-    // Dentro Strumenti admin resta su quella pagina e mantiene la sezione scelta (?v=)
-    const here = typeof window !== "undefined" ? window.location.pathname : "/cestino";
-    const section = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("v") : null;
-    if (section) params.set("v", section);
-    if (activeTab !== "purchases") params.set("tab", activeTab);
-    const query = params.toString();
-    router.replace(query ? `${here}?${query}` : here, { scroll: false });
-  }, [activeTab, router]);
+  const [typeFilter, setTypeFilter] = useState<"all" | SectionKey>("all");
 
   const [sections, setSections] = useState<Record<SectionKey, SectionState>>(() => ({
     purchases: { items: [], loading: false },
@@ -361,12 +376,6 @@ function CestinoContent() {
     }
   }
 
-  const makeRestorer = (key: SectionKey, restoreFn: (id: string) => Promise<void>) =>
-    async (id: string) => {
-      await restoreFn(id);
-      await loadSection(key);
-    };
-
   const makeHardDeleter = (key: SectionKey) =>
     async (id: string) => {
       const res = await fetch('/api/hard-delete', {
@@ -392,158 +401,74 @@ function CestinoContent() {
     );
   }
 
-  const tabs = [
-    { key: "purchases" as SectionKey, label: "Acquisti", icon: ShoppingCart },
-    { key: "invoices" as SectionKey, label: "Fatture", icon: Receipt },
-    { key: "load-notes" as SectionKey, label: "Note Carico", icon: ClipboardList },
-    { key: "clients" as SectionKey, label: "Clienti", icon: Users },
-    { key: "suppliers" as SectionKey, label: "Fornitori", icon: Building2 },
-    { key: "inventory" as SectionKey, label: "Inventario", icon: Package },
-    { key: "jobs" as SectionKey, label: "Commesse", icon: Briefcase },
-    { key: "workers" as SectionKey, label: "Operai", icon: HardHat },
-    { key: "proposals" as SectionKey, label: "Proposte", icon: FileText },
-    { key: "guest-sites" as SectionKey, label: "Cantieri ospiti", icon: Building2 },
-  ];
+  const restorers: Record<SectionKey, (id: string) => Promise<void>> = {
+    purchases: purchasesApi.restore,
+    invoices: invoicesApi.restore,
+    "load-notes": loadNotesService.restore,
+    clients: clientsApi.restore,
+    suppliers: suppliersApi.restore,
+    inventory: inventoryApi.restore,
+    jobs: jobsApi.restore,
+    workers: workersApi.restore,
+    proposals: clientProposalsApi.restore,
+    "guest-sites": guestSitesApi.restore,
+  };
 
-  const totalCount = Object.values(sections).reduce((sum, s) => sum + s.items.length, 0);
+  const allRows: TrashRow[] = ALL_KEYS.flatMap(key => sections[key].items.map(item => ({ ...item, section: key })))
+    .sort((x, y) => new Date(y.deletedAt).getTime() - new Date(x.deletedAt).getTime());
+  const rows = typeFilter === "all" ? allRows : allRows.filter(r => r.section === typeFilter);
+  const totalCount = allRows.length;
+  const anyLoading = ALL_KEYS.some(k => sections[k].loading) && totalCount === 0;
+  const hasExpired = allRows.some(r => daysUntilDeletion(r.deletedAt) === 0);
 
   return (
     <DashboardLayout>
-      <div className="w-full space-y-6">
-        <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as SectionKey)}>
-          <NotchTabs
-            title={
-              <span className="flex items-center gap-2">
-                Cestino
-                {totalCount > 0 && <span className="rounded-full bg-slate-600 px-2 py-0.5 text-[11px] font-medium normal-case tracking-normal">{totalCount} elementi</span>}
-              </span>
-            }
-            items={tabs.map(({ key, label, icon: Icon }) => ({
-              value: key,
-              label: sections[key].items.length > 0 ? `${label} (${sections[key].items.length})` : label,
-              icon: <Icon />,
-              // Pallino rosso se ci sono elementi nel cestino da piu' di 30 giorni
-              dot: sections[key].items.some(i => daysUntilDeletion(i.deletedAt) === 0),
-            }))}
-            value={activeTab}
-            onValueChange={(v) => setActiveTab(v as SectionKey)}
-          >
-            <NotchHelp
-              title="Come funziona il cestino"
-              lines={["Gli elementi vengono eliminati definitivamente dopo 30 giorni. Solo gli admin possono ripristinarli."]}
-            />
-            <NotchActions>
-              {purgeResult && <span className="text-xs text-slate-300">{purgeResult}</span>}
-              <NotchButton
-                type="button" onClick={() => setConfirmPurge(true)} disabled={purging}
-                className="border-red-700 bg-red-600 text-white hover:bg-red-700 hover:text-white [&_svg]:text-white"
-              >
-                {purging ? <Loader2 className="animate-spin" /> : <ShieldAlert />} Purga elementi scaduti
-              </NotchButton>
-            </NotchActions>
-          </NotchTabs>
+      <div className="w-full space-y-4 pb-4">
+        <NotchTabs
+          title={
+            <span className="flex items-center gap-2">
+              Cestino
+              {totalCount > 0 && <span className="rounded-full bg-slate-600 px-2 py-0.5 text-[11px] font-medium normal-case tracking-normal">{totalCount} elementi</span>}
+            </span>
+          }
+          items={[]}
+          value=""
+          onValueChange={() => {}}
+        >
+          <NotchHelp
+            title="Come funziona il cestino"
+            lines={["Gli elementi vengono eliminati definitivamente dopo 30 giorni. Solo gli admin possono ripristinarli."]}
+          />
+        </NotchTabs>
 
-          <TabsContent value="purchases" className="mt-4">
-            <TrashTable
-              items={sections.purchases.items}
-              loading={sections.purchases.loading}
-              onRestore={makeRestorer("purchases", purchasesApi.restore)}
-              onHardDelete={makeHardDeleter("purchases")}
-              emptyMessage="Nessun acquisto nel cestino"
-            />
-          </TabsContent>
+        <div className="flex flex-wrap items-center gap-3">
+          <Select value={typeFilter} onValueChange={(v) => setTypeFilter(v as "all" | SectionKey)}>
+            <SelectTrigger className="w-56 bg-white"><SelectValue placeholder="Tutti i tipi" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Tutti i tipi ({totalCount})</SelectItem>
+              {ALL_KEYS.map(k => (
+                <SelectItem key={k} value={k}>{SECTION_LABELS[k]} ({sections[k].items.length})</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          {hasExpired && <span className="text-xs font-medium text-red-600">Ci sono elementi scaduti: usa il pulsante rosso per eliminarli.</span>}
+          {purgeResult && <span className="text-xs text-slate-600">{purgeResult}</span>}
+        </div>
 
-          <TabsContent value="invoices" className="mt-4">
-            <TrashTable
-              items={sections.invoices.items}
-              loading={sections.invoices.loading}
-              onRestore={makeRestorer("invoices", invoicesApi.restore)}
-              onHardDelete={makeHardDeleter("invoices")}
-              emptyMessage="Nessuna fattura nel cestino"
-            />
-          </TabsContent>
-
-          <TabsContent value="load-notes" className="mt-4">
-            <TrashTable
-              items={sections["load-notes"].items}
-              loading={sections["load-notes"].loading}
-              onRestore={makeRestorer("load-notes", loadNotesService.restore)}
-              onHardDelete={makeHardDeleter("load-notes")}
-              emptyMessage="Nessuna nota di carico nel cestino"
-            />
-          </TabsContent>
-
-          <TabsContent value="clients" className="mt-4">
-            <TrashTable
-              items={sections.clients.items}
-              loading={sections.clients.loading}
-              onRestore={makeRestorer("clients", clientsApi.restore)}
-              onHardDelete={makeHardDeleter("clients")}
-              emptyMessage="Nessun cliente nel cestino"
-            />
-          </TabsContent>
-
-          <TabsContent value="suppliers" className="mt-4">
-            <TrashTable
-              items={sections.suppliers.items}
-              loading={sections.suppliers.loading}
-              onRestore={makeRestorer("suppliers", suppliersApi.restore)}
-              onHardDelete={makeHardDeleter("suppliers")}
-              emptyMessage="Nessun fornitore nel cestino"
-            />
-          </TabsContent>
-
-          <TabsContent value="inventory" className="mt-4">
-            <TrashTable
-              items={sections.inventory.items}
-              loading={sections.inventory.loading}
-              onRestore={makeRestorer("inventory", inventoryApi.restore)}
-              onHardDelete={makeHardDeleter("inventory")}
-              emptyMessage="Nessun articolo nel cestino"
-            />
-          </TabsContent>
-
-          <TabsContent value="jobs" className="mt-4">
-            <TrashTable
-              items={sections.jobs.items}
-              loading={sections.jobs.loading}
-              onRestore={makeRestorer("jobs", jobsApi.restore)}
-              onHardDelete={makeHardDeleter("jobs")}
-              emptyMessage="Nessuna commessa nel cestino"
-            />
-          </TabsContent>
-
-          <TabsContent value="workers" className="mt-4">
-            <TrashTable
-              items={sections.workers.items}
-              loading={sections.workers.loading}
-              onRestore={makeRestorer("workers", workersApi.restore)}
-              onHardDelete={makeHardDeleter("workers")}
-              emptyMessage="Nessun operaio nel cestino"
-            />
-          </TabsContent>
-
-          <TabsContent value="proposals" className="mt-4">
-            <TrashTable
-              items={sections.proposals.items}
-              loading={sections.proposals.loading}
-              onRestore={makeRestorer("proposals", clientProposalsApi.restore)}
-              onHardDelete={makeHardDeleter("proposals")}
-              emptyMessage="Nessuna proposta nel cestino"
-            />
-          </TabsContent>
-
-          <TabsContent value="guest-sites" className="mt-4">
-            <TrashTable
-              items={sections["guest-sites"].items}
-              loading={sections["guest-sites"].loading}
-              onRestore={makeRestorer("guest-sites", guestSitesApi.restore)}
-              onHardDelete={makeHardDeleter("guest-sites")}
-              emptyMessage="Nessun cantiere ospite nel cestino"
-            />
-          </TabsContent>
-        </Tabs>
+        <TrashTable
+          rows={rows}
+          loading={anyLoading}
+          onRestore={async (section, id) => { await restorers[section](id); await loadSection(section); }}
+          onHardDelete={(section, id) => makeHardDeleter(section)(id)}
+        />
       </div>
+
+      <FloatingAddButton
+        variant="danger"
+        icon={purging ? <Loader2 className="h-7 w-7 animate-spin" /> : <Flame className="h-7 w-7" />}
+        label="Purga elementi scaduti"
+        onClick={() => setConfirmPurge(true)}
+      />
 
       <ConfirmDeleteDialog
         open={confirmPurge}

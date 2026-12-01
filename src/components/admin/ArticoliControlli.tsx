@@ -2,25 +2,46 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react"
 import Link from "next/link"
-import { AlertTriangle, ExternalLink, Loader2, PackageSearch, ShieldCheck, TrendingDown, Trash } from "lucide-react"
+import { AlertTriangle, ExternalLink, Loader2, ShieldCheck } from "lucide-react"
 import { NotchTabs, NotchActions, NotchHelp, NotchSearch } from "@/components/ui/notch-tabs"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { useAuth } from "@/components/auth-provider"
-import { useSubTab } from "@/hooks/useSubTab"
 import { inventoryApi, UntrackedStockItem, NegativeLotMovement, OrphanedJobReference } from "@/lib/services/inventory"
 import { InventoryItem } from "@/lib/types"
 import { notify } from "@/lib/notify"
 
 type UnverifiedItem = InventoryItem & { createdAt: string }
 
-const TABS = ["nuovi", "fuori-lotto", "lotti-negativi", "commesse-eliminate"]
+type Kind = "nuovi" | "fuori-lotto" | "lotti-negativi" | "commesse-eliminate"
 
-const HELP: Record<string, string> = {
-  nuovi: "Nuovi articoli in attesa di verifica, dal più recente. Controlla i dati (in particolare il coefficiente) e spunta quando è tutto corretto; clicca sull'articolo per aprirne la scheda e correggerlo.",
-  "fuori-lotto": "Articoli il cui stock a magazzino non è interamente coperto da lotti d'acquisto residui, di solito per un movimento agganciato al lotto sbagliato o un acquisto modificato dopo essere già stato in parte scaricato. Clicca sull'articolo per aprire la scheda (si apre già sul tab Lotti) e correggere.",
-  "lotti-negativi": "Righe di bolle collegate a un lotto d'acquisto la cui quantità residua è scesa sotto zero, di solito perché agganciate per errore al lotto di un acquisto fatto direttamente per un'altra commessa. Apri la bolla e correggi il collegamento al lotto (tab Lotti nella scheda articolo).",
-  "commesse-eliminate": "Acquisti o bolle ancora collegati a una commessa che è stata spostata nel cestino: riferimenti «orfani» da controllare prima di eliminare definitivamente la commessa.",
+const KIND_LABEL: Record<Kind, string> = {
+  nuovi: "Nuovo articolo",
+  "fuori-lotto": "Fuori lotto",
+  "lotti-negativi": "Lotto negativo",
+  "commesse-eliminate": "Materiali orfani di commesse",
+}
+const KINDS = Object.keys(KIND_LABEL) as Kind[]
+
+const HELP = [
+  "Nuovo articolo: appena creato, in attesa di verifica. Controlla i dati (in particolare il coefficiente) e spunta quando è tutto corretto.",
+  "Fuori lotto: lo stock a magazzino non è tutto coperto da lotti d'acquisto residui, di solito per un movimento agganciato al lotto sbagliato.",
+  "Lotto negativo: riga di bolla collegata a un lotto d'acquisto la cui quantità residua è scesa sotto zero. Apri la bolla e correggi il lotto.",
+  "Materiali orfani di commesse: acquisto o bolla ancora collegato a una commessa spostata nel cestino. Da controllare prima di eliminarla per sempre.",
+]
+
+interface Row {
+  key: string
+  kind: Kind
+  code: string
+  title: string
+  sub?: string
+  detail: string
+  detailTone?: string
+  date?: string
+  href: string
+  itemId?: string
 }
 
 const headCls = "text-xs font-semibold uppercase tracking-wide text-slate-600"
@@ -30,10 +51,6 @@ function formatDate(iso: string, withTime = false): string {
   return new Date(iso).toLocaleDateString("it-IT", {
     day: "2-digit", month: "short", year: "numeric", ...(withTime ? { hour: "2-digit", minute: "2-digit" } : {}),
   })
-}
-
-function Shell({ children }: { children: React.ReactNode }) {
-  return <div className="overflow-hidden rounded-xl border bg-card shadow-sm">{children}</div>
 }
 
 function Empty({ loading, icon: Icon, text }: { loading: boolean; icon: typeof ShieldCheck; text: string }) {
@@ -52,10 +69,10 @@ const openLink = (href: string) => (
   </Link>
 )
 
-// Controllo articoli + Anomalie: un'unica voce con le quattro schede
+// Controllo articoli + Anomalie: un'unica tabella, la colonna «Tipo» prende il posto delle vecchie schede
 export function ArticoliControlli() {
   const { userRole } = useAuth()
-  const [tab, setTab] = useSubTab(TABS, "nuovi")
+  const [kind, setKind] = useState<"all" | Kind>("all")
   const [search, setSearch] = useState("")
 
   const [items, setItems] = useState<UnverifiedItem[]>([])
@@ -76,7 +93,7 @@ export function ArticoliControlli() {
     if (a.status === "fulfilled") setItems(a.value as UnverifiedItem[]); else notify.error("Errore nel caricamento degli articoli da controllare")
     if (b.status === "fulfilled") setUntracked(b.value); else notify.error("Errore nel caricamento degli articoli fuori lotto")
     if (c.status === "fulfilled") setNegative(c.value); else notify.error("Errore nel caricamento dei lotti negativi")
-    if (d.status === "fulfilled") setOrphaned(d.value); else notify.error("Errore nel caricamento delle commesse eliminate")
+    if (d.status === "fulfilled") setOrphaned(d.value); else notify.error("Errore nel caricamento delle materiali orfani di commesse")
     setLoading(false)
   }, [])
 
@@ -96,167 +113,92 @@ export function ArticoliControlli() {
     }
   }
 
-  const q = search.trim().toLowerCase()
-  const match = (...vals: (string | number | null | undefined)[]) => !q || vals.some(v => String(v ?? "").toLowerCase().includes(q))
+  const allRows = useMemo<Row[]>(() => [
+    ...items.map((i): Row => ({
+      key: `n-${i.id}`, kind: "nuovi", code: i.code, title: i.name, sub: i.model || undefined,
+      detail: [i.brand, i.type].filter(Boolean).join(" · "), date: i.createdAt, href: `/inventory/${i.id}`, itemId: i.id,
+    })),
+    ...untracked.map((i): Row => ({
+      key: `f-${i.itemId}`, kind: "fuori-lotto", code: i.code, title: i.name, sub: i.model || undefined,
+      detail: `Fuori lotto ${i.untrackedQuantity} ${i.unit} su ${i.totalQuantity} ${i.unit}`, detailTone: "text-orange-600", href: `/inventory/${i.itemId}`,
+    })),
+    ...negative.map((r): Row => ({
+      key: `l-${r.purchaseItemId}-${r.deliveryNoteItemId}`, kind: "lotti-negativi", code: r.code, title: r.name,
+      detail: `Residuo ${r.remainingQuantity} ${r.unit} · lotto ${r.purchaseRef} · bolla ${r.deliveryNoteNumber}`, detailTone: "text-red-600",
+      date: r.deliveryNoteDate, href: `/movements/${r.deliveryNoteId}/edit`,
+    })),
+    ...orphaned.map((r): Row => ({
+      key: `c-${r.sourceType}-${r.sourceId}`, kind: "commesse-eliminate", code: r.jobCode, title: r.reference,
+      sub: r.sourceType === "purchase" ? "Acquisto" : "Bolla",
+      detail: `Commessa ${r.jobCode} nel cestino`, date: r.referenceDate,
+      href: r.sourceType === "purchase" ? `/purchases/${r.sourceId}` : `/movements/${r.sourceId}/edit`,
+    })),
+  ], [items, untracked, negative, orphaned])
 
-  const fItems = useMemo(() => items.filter(i => match(i.code, i.name, i.model, i.brand, i.type)), [items, q]) // eslint-disable-line react-hooks/exhaustive-deps
-  const fUntracked = useMemo(() => untracked.filter(i => match(i.code, i.name, i.model, i.brand)), [untracked, q]) // eslint-disable-line react-hooks/exhaustive-deps
-  const fNegative = useMemo(() => negative.filter(i => match(i.code, i.name, i.purchaseRef, i.deliveryNoteNumber)), [negative, q]) // eslint-disable-line react-hooks/exhaustive-deps
-  const fOrphaned = useMemo(() => orphaned.filter(i => match(i.reference, i.jobCode)), [orphaned, q]) // eslint-disable-line react-hooks/exhaustive-deps
+  const counts: Record<Kind, number> = { nuovi: items.length, "fuori-lotto": untracked.length, "lotti-negativi": negative.length, "commesse-eliminate": orphaned.length }
+  const q = search.trim().toLowerCase()
+  const rows = allRows.filter(r => (kind === "all" || r.kind === kind) && (!q || [r.code, r.title, r.sub, r.detail].some(v => (v ?? "").toLowerCase().includes(q))))
 
   if (userRole !== "admin") {
     return <div className="py-24 text-center text-slate-500"><ShieldCheck className="mx-auto mb-4 h-12 w-12 opacity-20" />Accesso riservato agli amministratori.</div>
   }
 
-  const count = (n: number, label: string) => (n > 0 ? `${label} (${n})` : label)
-
   return (
     <div className="space-y-4">
-      <NotchTabs
-        title="Controllo articoli"
-        tabWidth={190}
-        items={[
-          { value: "nuovi", label: count(items.length, "Nuovi articoli"), icon: <ShieldCheck />, dot: items.length > 0 },
-          { value: "fuori-lotto", label: count(untracked.length, "Fuori lotto"), icon: <PackageSearch /> },
-          { value: "lotti-negativi", label: count(negative.length, "Lotti negativi"), icon: <TrendingDown />, dot: negative.length > 0 },
-          { value: "commesse-eliminate", label: count(orphaned.length, "Commesse eliminate"), icon: <Trash />, dot: orphaned.length > 0 },
-        ]}
-        value={tab}
-        onValueChange={key => { setSearch(""); setTab(key) }}
-      >
-        <NotchHelp wide title="Controllo articoli" lines={[HELP[tab]]} />
+      <NotchTabs title="Controllo articoli">
+        <NotchHelp wide title="Controllo articoli" lines={HELP} />
         <NotchActions>
           <NotchSearch value={search} onChange={setSearch} placeholder="Cerca codice, articolo, riferimento..." />
         </NotchActions>
       </NotchTabs>
 
-      {tab === "nuovi" && (
-        <Shell>
-          <Table className="table-fixed border-collapse [&_td]:px-2 [&_th]:px-2">
-            <TableHeader>
-              <TableRow className={headRow}>
-                <TableHead className={`w-12 ${headCls}`} />
-                <TableHead className={`w-32 ${headCls}`}>Codice</TableHead>
-                <TableHead className={headCls}>Articolo</TableHead>
-                <TableHead className={`hidden w-48 md:table-cell ${headCls}`}>Marca / tipo</TableHead>
-                <TableHead className={`hidden w-24 text-right lg:table-cell ${headCls}`}>Coeff.</TableHead>
-                <TableHead className={`hidden w-20 lg:table-cell ${headCls}`}>Unità</TableHead>
-                <TableHead className={`hidden w-40 md:table-cell ${headCls}`}>Creato il</TableHead>
-                <TableHead className={`w-24 ${headCls}`} />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {fItems.length === 0 ? <Empty loading={loading} icon={ShieldCheck} text="Nessun articolo da controllare" /> : fItems.map(item => (
-                <TableRow key={item.id}>
-                  <TableCell className="py-2">
-                    <Checkbox checked={false} disabled={verifying === item.id} onCheckedChange={() => handleVerify(item.id)} className="h-5 w-5" aria-label={`Segna come verificato: ${item.name}`} />
-                  </TableCell>
-                  <TableCell className="py-2 font-mono text-xs text-slate-500">{item.code}</TableCell>
-                  <TableCell className="truncate py-2 font-medium">{item.name}{item.model && <span className="ml-1 text-xs font-normal text-slate-500">({item.model})</span>}</TableCell>
-                  <TableCell className="hidden truncate py-2 text-sm text-slate-600 md:table-cell">{[item.brand, item.type].filter(Boolean).join(" · ")}</TableCell>
-                  <TableCell className="hidden py-2 text-right text-sm lg:table-cell">{item.coefficient}</TableCell>
-                  <TableCell className="hidden py-2 text-sm lg:table-cell">{item.unit}</TableCell>
-                  <TableCell className="hidden py-2 text-xs text-slate-500 md:table-cell">{formatDate(item.createdAt, true)}</TableCell>
-                  <TableCell className="py-2 text-right">{openLink(`/inventory/${item.id}`)}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </Shell>
-      )}
+      <div className="flex flex-wrap items-center gap-3">
+        <Select value={kind} onValueChange={v => setKind(v as "all" | Kind)}>
+          <SelectTrigger className="w-64 bg-white"><SelectValue placeholder="Tutti i tipi" /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Tutti i tipi ({allRows.length})</SelectItem>
+            {KINDS.map(k => <SelectItem key={k} value={k}>{KIND_LABEL[k]} ({counts[k]})</SelectItem>)}
+          </SelectContent>
+        </Select>
+        {!loading && <span className="text-sm text-slate-600">{rows.length} mostrati su {allRows.length}</span>}
+      </div>
 
-      {tab === "fuori-lotto" && (
-        <Shell>
-          <Table className="table-fixed border-collapse [&_td]:px-2 [&_th]:px-2">
-            <TableHeader>
-              <TableRow className={headRow}>
-                <TableHead className={`w-32 ${headCls}`}>Codice</TableHead>
-                <TableHead className={headCls}>Articolo</TableHead>
-                <TableHead className={`hidden w-40 md:table-cell ${headCls}`}>Marca</TableHead>
-                <TableHead className={`w-28 text-right ${headCls}`}>A lotto</TableHead>
-                <TableHead className={`w-28 text-right ${headCls}`}>Totale</TableHead>
-                <TableHead className={`w-36 text-right ${headCls}`}>Fuori lotto</TableHead>
-                <TableHead className={`w-24 ${headCls}`} />
+      <div className="overflow-hidden rounded-xl border bg-card shadow-sm">
+        <Table className="table-fixed border-collapse [&_td]:px-2 [&_th]:px-2">
+          <TableHeader>
+            <TableRow className={headRow}>
+              <TableHead className={`w-44 ${headCls}`}>Tipo</TableHead>
+              <TableHead className={`w-32 ${headCls}`}>Codice</TableHead>
+              <TableHead className={headCls}>Articolo / riferimento</TableHead>
+              <TableHead className={`hidden md:table-cell ${headCls}`}>Dettaglio</TableHead>
+              <TableHead className={`hidden w-32 lg:table-cell ${headCls}`}>Data</TableHead>
+              <TableHead className={`w-36 ${headCls}`} />
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {rows.length === 0 ? <Empty loading={loading} icon={ShieldCheck} text="Nessuna anomalia rilevata" /> : rows.map(r => (
+              <TableRow key={r.key}>
+                <TableCell className="py-2 text-sm">
+                  <span className="inline-flex items-center gap-1.5">
+                    {r.kind === "nuovi" ? <ShieldCheck className="h-4 w-4 text-blue-600" /> : <AlertTriangle className="h-4 w-4 text-amber-600" />}
+                    {KIND_LABEL[r.kind]}
+                  </span>
+                </TableCell>
+                <TableCell className="truncate py-2 font-mono text-xs text-slate-500">{r.code}</TableCell>
+                <TableCell className="truncate py-2 font-medium">{r.title}{r.sub && <span className="ml-1 text-xs font-normal text-slate-500">({r.sub})</span>}</TableCell>
+                <TableCell className={`hidden truncate py-2 text-sm md:table-cell ${r.detailTone ?? "text-slate-600"}`}>{r.detail}</TableCell>
+                <TableCell className="hidden py-2 text-xs text-slate-500 lg:table-cell">{r.date ? formatDate(r.date, r.kind === "nuovi") : ""}</TableCell>
+                <TableCell className="py-2">
+                  <div className="flex items-center justify-end gap-3">
+                    {r.itemId && <Checkbox checked={false} disabled={verifying === r.itemId} onCheckedChange={() => handleVerify(r.itemId!)} className="h-5 w-5" aria-label={`Segna come verificato: ${r.title}`} title="Segna come verificato" />}
+                    {openLink(r.href)}
+                  </div>
+                </TableCell>
               </TableRow>
-            </TableHeader>
-            <TableBody>
-              {fUntracked.length === 0 ? <Empty loading={loading} icon={PackageSearch} text="Nessun articolo fuori lotto" /> : fUntracked.map(item => (
-                <TableRow key={item.itemId}>
-                  <TableCell className="py-2 font-mono text-xs text-slate-500">{item.code}</TableCell>
-                  <TableCell className="truncate py-2 font-medium">{item.name}{item.model && <span className="ml-1 text-xs font-normal text-slate-500">({item.model})</span>}</TableCell>
-                  <TableCell className="hidden truncate py-2 text-sm text-slate-600 md:table-cell">{item.brand}</TableCell>
-                  <TableCell className="py-2 text-right text-sm text-slate-500">{item.trackedQuantity}</TableCell>
-                  <TableCell className="py-2 text-right text-sm font-semibold">{item.totalQuantity} {item.unit}</TableCell>
-                  <TableCell className="py-2 text-right text-sm font-medium text-orange-600">{item.untrackedQuantity} {item.unit}</TableCell>
-                  <TableCell className="py-2 text-right">{openLink(`/inventory/${item.itemId}`)}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </Shell>
-      )}
-
-      {tab === "lotti-negativi" && (
-        <Shell>
-          <Table className="table-fixed border-collapse [&_td]:px-2 [&_th]:px-2">
-            <TableHeader>
-              <TableRow className={headRow}>
-                <TableHead className={`w-32 ${headCls}`}>Codice</TableHead>
-                <TableHead className={headCls}>Articolo</TableHead>
-                <TableHead className={`hidden w-56 md:table-cell ${headCls}`}>Lotto acquisto</TableHead>
-                <TableHead className={`w-36 text-right ${headCls}`}>Residuo</TableHead>
-                <TableHead className={`hidden w-48 lg:table-cell ${headCls}`}>Bolla</TableHead>
-                <TableHead className={`w-24 ${headCls}`} />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {fNegative.length === 0 ? <Empty loading={loading} icon={ShieldCheck} text="Nessuna anomalia rilevata" /> : fNegative.map(row => (
-                <TableRow key={`${row.purchaseItemId}-${row.deliveryNoteItemId}`}>
-                  <TableCell className="py-2 font-mono text-xs text-slate-500">{row.code}</TableCell>
-                  <TableCell className="truncate py-2 font-medium">{row.name}</TableCell>
-                  <TableCell className="hidden truncate py-2 text-sm text-slate-600 md:table-cell">{row.purchaseRef} · {formatDate(row.purchaseDate)}</TableCell>
-                  <TableCell className="py-2 text-right text-sm font-semibold text-red-600">
-                    {row.remainingQuantity} {row.unit}{row.remainingPieces != null ? ` (${row.remainingPieces} pz)` : ""}
-                  </TableCell>
-                  <TableCell className="hidden truncate py-2 text-sm text-slate-600 lg:table-cell">
-                    Bolla {row.deliveryNoteNumber} · {formatDate(row.deliveryNoteDate)} · {row.itemQuantity} {row.unit}
-                  </TableCell>
-                  <TableCell className="py-2 text-right">{openLink(`/movements/${row.deliveryNoteId}/edit`)}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </Shell>
-      )}
-
-      {tab === "commesse-eliminate" && (
-        <Shell>
-          <Table className="table-fixed border-collapse [&_td]:px-2 [&_th]:px-2">
-            <TableHeader>
-              <TableRow className={headRow}>
-                <TableHead className={`w-28 ${headCls}`}>Tipo</TableHead>
-                <TableHead className={headCls}>Riferimento</TableHead>
-                <TableHead className={`hidden w-36 md:table-cell ${headCls}`}>Data</TableHead>
-                <TableHead className={`w-48 ${headCls}`}>Commessa eliminata</TableHead>
-                <TableHead className={`w-24 ${headCls}`} />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {fOrphaned.length === 0 ? <Empty loading={loading} icon={AlertTriangle} text="Nessuna anomalia rilevata" /> : fOrphaned.map(row => (
-                <TableRow key={`${row.sourceType}-${row.sourceId}`}>
-                  <TableCell className="py-2 text-sm">{row.sourceType === "purchase" ? "Acquisto" : "Bolla"}</TableCell>
-                  <TableCell className="truncate py-2 font-medium">{row.reference}</TableCell>
-                  <TableCell className="hidden py-2 text-sm text-slate-600 md:table-cell">{formatDate(row.referenceDate)}</TableCell>
-                  <TableCell className="py-2 font-mono text-sm">{row.jobCode}</TableCell>
-                  <TableCell className="py-2 text-right">
-                    {openLink(row.sourceType === "purchase" ? `/purchases/${row.sourceId}` : `/movements/${row.sourceId}/edit`)}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </Shell>
-      )}
+            ))}
+          </TableBody>
+        </Table>
+      </div>
     </div>
   )
 }

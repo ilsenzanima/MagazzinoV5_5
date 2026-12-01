@@ -4,12 +4,15 @@ import { Fragment, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { AlertTriangle, Loader2, Package, RefreshCw, ShieldAlert, Users } from "lucide-react";
 import DashboardLayout from "@/components/layout/DashboardLayout";
-import { PageStrip, NotchHelp, NotchActions, NotchSearch, NotchButton } from "@/components/ui/notch-tabs";
+import { PageStrip, NotchHelp, NotchActions, NotchSearch } from "@/components/ui/notch-tabs";
+import { NotchActionsMenu } from "@/components/ui/notch-actions-menu";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Search } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useAuth } from "@/components/auth-provider";
 import { notify } from "@/lib/notify";
@@ -140,17 +143,18 @@ export function ControlloAcquistiContent({ embedded = false }: { embedded?: bool
                                     <SelectItem value="1">Soglia +100%</SelectItem>
                                 </SelectContent>
                             </Select>
-                            <NotchButton type="button" onClick={() => setShowReviewed(v => !v)} className={showReviewed ? "ring-2 ring-blue-400" : undefined}>
-                                Mostra anche i controllati
-                            </NotchButton>
-                            <NotchButton type="button" onClick={load} disabled={loading}>
-                                {loading ? <Loader2 className="animate-spin" /> : <RefreshCw />} Ricarica
-                            </NotchButton>
-                            {!loading && !error && (
-                                <span className="text-xs text-slate-300">{visible.length} da vedere su {items.length} articoli ({lots.length} righe)</span>
-                            )}
+                            <NotchActionsMenu items={[
+                                { label: "Mostra anche i controllati", checked: showReviewed, onClick: () => setShowReviewed(v => !v) },
+                                { label: "Ricarica", icon: loading ? <Loader2 className="animate-spin" /> : <RefreshCw />, onClick: load, disabled: loading, separator: true },
+                            ]} />
                         </NotchActions>
                     </PageStrip>
+
+                    {!loading && !error && (
+                        <p className="text-sm text-slate-600">
+                            <span className="font-semibold">{visible.length} da vedere</span> su {items.length} articoli ({lots.length} righe)
+                        </p>
+                    )}
 
                     {error && (
                         <Alert variant="destructive">

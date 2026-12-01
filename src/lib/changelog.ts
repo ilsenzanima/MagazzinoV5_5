@@ -7,6 +7,7 @@ export interface ChangelogEntry {
   version: string; // es. "5.5.1"
   date: string; // AAAA-MM-GG
   title: string;
+  intro?: string; // frase prima dell'elenco puntato
   items: string[]; // frasi corte, in italiano semplice
 }
 
@@ -14,9 +15,14 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "5.6.1",
     date: "2026-12-01",
-    title: "Gli elenchi sono nelle pagine giuste",
+    title: "Spostamento Elenchi e Impostazioni pagine",
+    intro: "Gli elenchi e le impostazioni preimpostate che prima stavano in Impostazioni → Dati sono stati spostati nelle rispettive pagine per una gestione migliore di queste ultime:",
     items: [
-      "Gli elenchi che prima stavano in Impostazioni → Dati si trovano ora nelle pagine a cui servono, con il pulsante Elenchi in alto: Marche, Tipologie, Unità di misura e Magazzini in Inventario; Fatturazione condivisa in Acquisti; i tipi di documento in Commesse e Offerte; i documenti di conformità in Gestione conformità; le unità dell'analisi costi in Analisi costi.",
+      "Marche, Tipologie, Unità di misura e Magazzini ora li ritrovi in Inventario (pulsante Elenchi)",
+      "Fatturazione condivisa ora la ritrovi in Acquisti (Fatture)",
+      "I tipi di documento ora li ritrovi in Commesse e Offerte",
+      "I documenti di conformità ora li ritrovi in Gestione conformità",
+      "Le unità dell'analisi costi ora le ritrovi in Archivio analisi costi",
     ],
   },
   {
