@@ -46,7 +46,7 @@ export default function AnomaliePage() {
             setOrphanedJobs(await inventoryApi.getOrphanedJobReferences());
         } catch (error) {
             console.error("Failed to load orphaned job references", error);
-            notify.error("Errore nel caricamento delle commesse eliminate");
+            notify.error("Errore nel caricamento delle righe su commesse nel cestino");
         } finally {
             setLoadingOrphanedJobs(false);
         }
@@ -78,7 +78,7 @@ export default function AnomaliePage() {
                         title="Anomalie"
                         items={[
                             { value: "lotti-negativi", label: negativeLots.length > 0 ? `Lotti negativi (${negativeLots.length})` : "Lotti negativi", icon: <AlertTriangle /> },
-                            { value: "commesse-eliminate", label: orphanedJobs.length > 0 ? `Commesse eliminate (${orphanedJobs.length})` : "Commesse eliminate", icon: <ShieldCheck /> },
+                            { value: "commesse-eliminate", label: orphanedJobs.length > 0 ? `Su commessa nel cestino (${orphanedJobs.length})` : "Su commessa nel cestino", icon: <ShieldCheck /> },
                         ]}
                         value={tab}
                         onValueChange={setTab}
@@ -164,7 +164,7 @@ export default function AnomaliePage() {
                                                     </span>
                                                 </div>
                                                 <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                                                    {formatDate(row.referenceDate)} · commessa eliminata:{" "}
+                                                    {formatDate(row.referenceDate)} · commessa nel cestino:{" "}
                                                     <span className="font-mono">{row.jobCode}</span>
                                                 </div>
                                             </div>
