@@ -17,7 +17,6 @@ export const CHANGELOG: ChangelogEntry[] = [
     title: "Gli elenchi sono nelle pagine giuste",
     items: [
       "Gli elenchi che prima stavano in Impostazioni → Dati si trovano ora nelle pagine a cui servono, con il pulsante Elenchi in alto: Marche, Tipologie, Unità di misura e Magazzini in Inventario; Fatturazione condivisa in Acquisti; i tipi di documento in Commesse e Offerte; i documenti di conformità in Gestione conformità; le unità dell'analisi costi in Analisi costi.",
-      "Nella dashboard la scheda «Da fare» è più completa, e le pagine di Impostazioni usano tutta la larghezza.",
     ],
   },
   {

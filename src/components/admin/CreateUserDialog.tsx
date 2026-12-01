@@ -1,17 +1,17 @@
 "use client"
 
 import { useState } from "react"
-import { AlertCircle, CheckCircle2, Loader2, UserPlus } from "lucide-react"
+import { AlertCircle, Loader2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Alert, AlertDescription } from "@/components/ui/alert"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { MIN_PASSWORD_LENGTH } from "@/lib/password-policy"
 
 // Creazione di un nuovo utente da parte di un admin (la registrazione libera non esiste piu')
-export function CreateUserForm() {
+export function CreateUserDialog({ open, onOpenChange, onCreated }: { open: boolean; onOpenChange: (open: boolean) => void; onCreated: (email: string) => void }) {
   const [email, setEmail] = useState("")
   const [fullName, setFullName] = useState("")
   const [password, setPassword] = useState("")
@@ -19,16 +19,12 @@ export function CreateUserForm() {
   const [role, setRole] = useState<"user" | "operativo" | "admin">("user")
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [created, setCreated] = useState<string | null>(null)
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError(null)
-    setCreated(null)
-
     if (password.length < MIN_PASSWORD_LENGTH) return setError(`La password deve essere di almeno ${MIN_PASSWORD_LENGTH} caratteri`)
     if (password !== confirmPassword) return setError("Le password non coincidono")
-
     try {
       setLoading(true)
       const res = await fetch("/api/admin/create-user", {
@@ -38,31 +34,27 @@ export function CreateUserForm() {
       })
       const json = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(json.error || "Errore durante la creazione dell'utente")
-      setCreated(email.trim().toLowerCase())
+      const created = email.trim().toLowerCase()
       setEmail(""); setFullName(""); setPassword(""); setConfirmPassword(""); setRole("user")
-    } catch (err: any) {
-      setError(err.message || "Errore durante la creazione dell'utente")
+      onOpenChange(false)
+      onCreated(created)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Errore durante la creazione dell'utente")
     } finally {
       setLoading(false)
     }
   }
 
   return (
-    <Card className="max-w-xl">
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2"><UserPlus className="h-5 w-5" /> Nuovo utente</CardTitle>
-        <CardDescription>
-          Crea un account per un collaboratore. L&apos;account è attivo subito, senza email di conferma: comunica tu la password iniziale alla persona.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Nuovo utente</DialogTitle>
+          <DialogDescription>
+            L&apos;account è attivo subito, senza email di conferma: comunica tu la password iniziale alla persona.
+          </DialogDescription>
+        </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
-          {created && (
-            <Alert className="border-green-200 bg-green-50 text-green-800 dark:bg-green-950/30 dark:text-green-300">
-              <CheckCircle2 className="h-4 w-4" />
-              <AlertDescription>Utente <strong>{created}</strong> creato. Puoi cambiarne il ruolo in Impostazioni › Gestione utenti.</AlertDescription>
-            </Alert>
-          )}
           {error && (
             <Alert variant="destructive">
               <AlertCircle className="h-4 w-4" />
@@ -91,18 +83,21 @@ export function CreateUserForm() {
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="nu-pw">Password iniziale</Label>
-              <Input id="nu-pw" type="password" placeholder={`Minimo ${MIN_PASSWORD_LENGTH} caratteri`} value={password} onChange={e => setPassword(e.target.value)} required />
+              <Input id="nu-pw" type="password" autoComplete="new-password" placeholder={`Minimo ${MIN_PASSWORD_LENGTH} caratteri`} value={password} onChange={e => setPassword(e.target.value)} required />
             </div>
             <div className="space-y-2">
               <Label htmlFor="nu-pw2">Conferma password</Label>
-              <Input id="nu-pw2" type="password" placeholder="Ripeti la password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} required />
+              <Input id="nu-pw2" type="password" autoComplete="new-password" placeholder="Ripeti la password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} required />
             </div>
           </div>
-          <Button className="w-full bg-blue-600 hover:bg-blue-700" type="submit" disabled={loading}>
-            {loading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Creazione in corso...</> : "Crea utente"}
-          </Button>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Annulla</Button>
+            <Button className="bg-blue-600 hover:bg-blue-700" type="submit" disabled={loading}>
+              {loading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Creazione…</> : "Crea utente"}
+            </Button>
+          </DialogFooter>
         </form>
-      </CardContent>
-    </Card>
+      </DialogContent>
+    </Dialog>
   )
 }

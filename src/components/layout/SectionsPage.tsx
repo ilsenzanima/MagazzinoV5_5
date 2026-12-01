@@ -3,7 +3,7 @@
 import { Suspense, type ReactNode } from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import DashboardLayout from "./DashboardLayout"
-import { NotchTabs, NestedStripCtx } from "@/components/ui/notch-tabs"
+import { NotchTabs, NotchActions, NestedStripCtx } from "@/components/ui/notch-tabs"
 
 export interface SectionDef {
   key: string
@@ -17,7 +17,7 @@ export interface SectionDef {
   dot?: boolean
 }
 
-function Inner({ title, sections, merge }: { title: string; sections: SectionDef[]; merge?: boolean }) {
+function Inner({ title, sections, merge, actions }: { title: string; sections: SectionDef[]; merge?: boolean; actions?: ReactNode }) {
   const router = useRouter()
   const pathname = usePathname()
   const params = useSearchParams()
@@ -34,6 +34,7 @@ function Inner({ title, sections, merge }: { title: string; sections: SectionDef
           value={current?.key ?? ""}
           onValueChange={key => router.replace(`${pathname}?v=${key}`)}
         >
+          {actions && <NotchActions>{actions}</NotchActions>}
           {/* merge: la pagina sotto non ha una striscia sua, mette ricerca e pulsanti nella striscia di sopra */}
           {merge && <div key={current?.key}>{current?.render()}</div>}
         </NotchTabs>
@@ -48,7 +49,7 @@ function Inner({ title, sections, merge }: { title: string; sections: SectionDef
 }
 
 // Pagina che raccoglie più pagine: un menu a tendina per passare dall'una all'altra, la scelta resta nell'indirizzo (?v=)
-export function SectionsPage(props: { title: string; sections: SectionDef[]; merge?: boolean }) {
+export function SectionsPage(props: { title: string; sections: SectionDef[]; merge?: boolean; actions?: ReactNode }) {
   return (
     <Suspense fallback={null}>
       <Inner {...props} />

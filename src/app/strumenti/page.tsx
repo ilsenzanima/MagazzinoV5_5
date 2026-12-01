@@ -12,6 +12,7 @@ import { PackageCheck, ListChecks, ScanSearch, Users, Trash2, HardDrive } from "
 import { SectionsPage } from "@/components/layout/SectionsPage"
 import { useAuth } from "@/components/auth-provider"
 import CestinoPage from "../cestino/page"
+import { AdminStatusPills } from "@/components/admin/AdminStatusPills"
 import { BackupTool } from "@/components/admin/BackupTool"
 
 // Voci raggruppate per argomento; le vecchie voci (?v=anomalie, ?v=confezioni...) portano alla voce che le contiene
@@ -34,6 +35,7 @@ export default function StrumentiAdminPage() {
   return (
     <SectionsPage
       title="Strumenti admin"
+      actions={admin ? <AdminStatusPills /> : undefined}
       sections={[
         { key: "articoli", aliases: ["controllo-articoli", "anomalie"], label: "Controllo articoli", dot: articleAlerts > 0, icon: <PackageCheck className={icon} />, hidden: !admin, render: () => <ArticoliControlli /> },
         { key: "varianti", aliases: ["schede-varianti", "confezioni"], label: "Varianti e confezioni", icon: <ListChecks className={icon} />, hidden: !admin, render: () => <VariantiConfezioni /> },
