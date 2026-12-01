@@ -128,6 +128,9 @@ export function BackupTool() {
     const [storedBackups, setStoredBackups] = useState<StoredBackup[]>([]);
     const [loadingStoredBackups, setLoadingStoredBackups] = useState(true);
     const [downloadingBackup, setDownloadingBackup] = useState<string | null>(null);
+    // Backup scelto nel menu: se non ne hai scelto uno, resta selezionato il più recente (l'elenco è già in ordine)
+    const [selectedStoredName, setSelectedStoredName] = useState<string>("");
+    const selectedStored = storedBackups.some(b => b.name === selectedStoredName) ? selectedStoredName : (storedBackups[0]?.name ?? "");
 
     useEffect(() => {
         if (isAdmin) loadStoredBackups();
@@ -395,46 +398,37 @@ export function BackupTool() {
                                 Nessun backup automatico trovato.
                             </p>
                         ) : (
-                            <div className="space-y-2 max-h-64 overflow-y-auto">
-                                {storedBackups.map((backup) => (
-                                    <div
-                                        key={backup.name}
-                                        className="flex items-center justify-between p-3 border rounded-lg bg-card hover:bg-accent/50 transition-colors"
-                                    >
-                                        <div className="flex items-center gap-3">
-                                            <Clock className="h-4 w-4 text-muted-foreground" />
-                                            <div>
-                                                <p className="font-medium text-sm">
-                                                    {backup.date.toLocaleDateString('it-IT', {
-                                                        weekday: 'long',
-                                                        year: 'numeric',
-                                                        month: 'long',
-                                                        day: 'numeric'
-                                                    })}
-                                                </p>
-                                                <p className="text-xs text-muted-foreground">
-                                                    {backup.date.toLocaleTimeString('it-IT', {
-                                                        hour: '2-digit',
-                                                        minute: '2-digit'
-                                                    })}
-                                                </p>
-                                            </div>
-                                        </div>
-                                        <Button
-                                            variant="outline"
-                                            size="sm"
-                                            onClick={() => downloadStoredBackup(backup)}
-                                            disabled={downloadingBackup === backup.name}
-                                        >
-                                            {downloadingBackup === backup.name ? (
-                                                <Loader2 className="h-4 w-4 animate-spin" />
-                                            ) : (
-                                                <Download className="h-4 w-4" />
-                                            )}
-                                            <span className="ml-2">Scarica</span>
-                                        </Button>
-                                    </div>
-                                ))}
+                            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                                <Select value={selectedStored} onValueChange={setSelectedStoredName}>
+                                    <SelectTrigger className="w-full sm:w-96">
+                                        <SelectValue placeholder="Scegli un backup" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {storedBackups.map((backup, i) => (
+                                            <SelectItem key={backup.name} value={backup.name}>
+                                                {backup.date.toLocaleDateString('it-IT', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
+                                                {' alle '}
+                                                {backup.date.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}
+                                                {i === 0 ? ' (più recente)' : ''}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                                <Button
+                                    variant="outline"
+                                    onClick={() => {
+                                        const b = storedBackups.find(x => x.name === selectedStored);
+                                        if (b) downloadStoredBackup(b);
+                                    }}
+                                    disabled={!selectedStored || downloadingBackup === selectedStored}
+                                >
+                                    {downloadingBackup === selectedStored ? (
+                                        <Loader2 className="h-4 w-4 animate-spin" />
+                                    ) : (
+                                        <Download className="h-4 w-4" />
+                                    )}
+                                    <span className="ml-2">Scarica</span>
+                                </Button>
                             </div>
                         )}
                     </CardContent>
