@@ -43,6 +43,7 @@ const FR = 14 // raggio del raccordo tra barra e tacca
 const CR = 16 // raggio degli angoli della barra
 const SPAN = Math.sqrt((R + FR) ** 2 - (FR - CY) ** 2) // distanza orizzontale centro tacca → inizio raccordo
 const TAB_W = 170 // larghezza massima di ogni voce
+const MIN_TAB = 120 // larghezza minima di una voce quando si stringono per far stare il titolo nella fascia
 const SIDE_MIN = 250 // spazio minimo a lato dei tab per titolo e pulsanti dentro la striscia
 
 // Contorno della barra con la tacca centrata in x e i raccordi morbidi
@@ -217,7 +218,11 @@ export function NotchTabs({ items = [], value = "", onValueChange, title, classN
   const raf = useRef(0)
   const idx = Math.max(0, items.findIndex(i => i.value === value))
 
-  const tw = Math.min(items.length * tabWidth, width)
+  // Su schermo largo le voci si stringono (fino a MIN_TAB) pur di lasciare ai lati lo spazio per titolo e pulsanti:
+  // così la fascia scura è a tutta larghezza e include il titolo, invece di restare una barra solo al centro
+  const fullW = items.length * tabWidth
+  const roomForTabs = width - 2 * SIDE_MIN
+  const tw = Math.min(width, !compact && roomForTabs >= items.length * MIN_TAB ? Math.min(fullW, roomForTabs) : fullW)
   const sideRoom = (width - tw) / 2
   const inline = !compact && sideRoom >= SIDE_MIN
   const barW = inline ? width : tw

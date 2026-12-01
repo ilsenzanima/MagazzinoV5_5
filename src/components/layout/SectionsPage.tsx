@@ -30,7 +30,6 @@ function Inner({ title, sections, merge }: { title: string; sections: SectionDef
       <div className="space-y-4">
         <NotchTabs
           title={title}
-          compact={!merge}
           items={visible.length > 1 ? visible.map(s => ({ value: s.key, label: s.label, icon: s.icon, dot: s.dot })) : []}
           value={current?.key ?? ""}
           onValueChange={key => router.replace(`${pathname}?v=${key}`)}
