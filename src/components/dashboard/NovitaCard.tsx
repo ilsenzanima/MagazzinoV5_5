@@ -70,6 +70,7 @@ export function NovitaCard({ hidden = false }: { hidden?: boolean }) {
                 v{n.version} · {new Date(`${n.date}T12:00:00`).toLocaleDateString("it-IT", { day: "numeric", month: "short", year: "numeric" })}
               </span>
             </div>
+            {n.intro && <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-300">{n.intro}</p>}
             <ul className="mt-1.5 list-disc space-y-1 pl-5 text-sm text-slate-600 dark:text-slate-300">
               {n.items.map((it) => <li key={it}>{it}</li>)}
             </ul>
