@@ -41,10 +41,39 @@ const PUSH_MESSAGES: Record<string, string> = {
   unsupported: "Questo browser non supporta le notifiche sul telefono.",
   "needs-install": "Su iPhone e iPad le notifiche funzionano solo dall'app installata: apri il sito in Safari, tocca Condividi e scegli «Aggiungi a Home», poi apri l'app dalla Home e torna qui.",
   denied: "Le notifiche sono bloccate per questo sito: riattivale dalle impostazioni del browser o del telefono.",
-  "not-configured": "Le notifiche sul telefono non sono ancora attivate sul server.",
+  "not-configured": "Le notifiche sul telefono non sono ancora attivate su questa versione del sito (mancano le chiavi di sistema). Se stai usando un'anteprima di prova, le chiavi di solito ci sono solo nel sito vero.",
 };
 
+interface PushServerStatus { publicKey: boolean; privateKey: boolean; subject: boolean; cronSecret: boolean; devices: number }
+
+// Solo per l'admin: cosa c'e' e cosa manca sul server perche' le notifiche funzionino
+function PushServerChecks() {
+  const [status, setStatus] = useState<PushServerStatus | null>(null);
+  useEffect(() => {
+    fetch("/api/push/status").then(r => (r.ok ? r.json() : null)).then(setStatus).catch(() => setStatus(null));
+  }, []);
+  if (!status) return null;
+  const rows: [string, boolean, string][] = [
+    ["Chiave pubblica (NEXT_PUBLIC_VAPID_PUBLIC_KEY)", status.publicKey, "serve per attivare il telefono"],
+    ["Chiave privata (VAPID_PRIVATE_KEY)", status.privateKey, "serve per inviare"],
+    ["Indirizzo di contatto (VAPID_SUBJECT)", status.subject, "facoltativo, es. mailto:tuaemail"],
+    ["Riepilogo del mattino (CRON_SECRET)", status.cronSecret, "serve per l'invio delle 6:00"],
+  ];
+  return (
+    <div className="space-y-1 rounded-md border bg-slate-50 p-3 text-xs dark:bg-slate-900">
+      <p className="font-medium">Controllo del server (solo admin)</p>
+      {rows.map(([label, ok, note]) => (
+        <p key={label} className={ok ? "text-emerald-700 dark:text-emerald-400" : "text-amber-700 dark:text-amber-400"}>
+          {ok ? "✓" : "✗"} {label} <span className="text-muted-foreground">· {ok ? "presente" : `manca, ${note}`}</span>
+        </p>
+      ))}
+      <p className="text-muted-foreground">Telefoni e computer registrati: {status.devices}</p>
+    </div>
+  );
+}
+
 function PushCard() {
+  const { userRole } = useAuth();
   const [state, setState] = useState<PushState | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -97,6 +126,7 @@ function PushCard() {
         ) : (
           <p className="text-sm text-muted-foreground">{PUSH_MESSAGES[state]}</p>
         )}
+        {userRole === "admin" && <PushServerChecks />}
       </CardContent>
     </Card>
   );

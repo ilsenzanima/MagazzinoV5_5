@@ -19,8 +19,7 @@ import {
   ArrowUp,
   ArrowDown,
   ArrowUpDown,
-  Wrench
-} from "lucide-react";
+  Wrench } from "lucide-react";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { checkDateInfo } from "@/lib/utils/equipment-check";
 import { FloatingAddButton } from "@/components/ui/floating-add-button";
@@ -31,6 +30,7 @@ const PAGE_SIZE = 50;
 import { PaginationControls } from "@/components/ui/pagination-controls";
 import { ListPageHeader } from "@/components/ui/list-page-header";
 import Link from "next/link";
+import { ListsLink } from "@/components/lists/ListsLink";
 import { useRouter, useSearchParams } from "next/navigation";
 import { InventoryItem } from "@/lib/mock-data";
 import { inventoryApi, itemTypesApi, ItemType } from "@/lib/api";
@@ -554,6 +554,7 @@ export default function InventoryClient({ initialItems, initialTotal, initialTyp
           <Button variant="outline" size="icon" className="shrink-0 border-slate-300 bg-white text-blue-600 shadow-sm hover:bg-slate-100 hover:text-blue-700" onClick={() => setIsScanning(true)} title="Scansiona Barcode/QR" aria-label="Scansiona Barcode/QR">
             <ScanLine className="h-4 w-4" />
           </Button>
+          {(userRole === 'admin' || userRole === 'operativo') && <ListsLink href="/inventory/elenchi" label="Elenchi: marche, tipologie, unità, magazzini" />}
           </>
         }
       >

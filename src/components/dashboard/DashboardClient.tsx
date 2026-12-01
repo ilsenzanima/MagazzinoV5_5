@@ -11,9 +11,10 @@ import { Input } from "@/components/ui/input";
 import { useAuth } from "@/components/auth-provider";
 import { NovitaCard } from "@/components/dashboard/NovitaCard";
 import { usePhone } from "@/components/layout/mobile-actions";
+import { countExpiredTrash } from "@/lib/services/trash";
 import { formatCurrency } from "@/lib/utils/format";
 import {
-  Search, Loader2, Truck, ShoppingCart, Briefcase, FileText, AlertTriangle, FileEdit, Hourglass, ClipboardList, ChevronRight, CalendarX, CalendarDays, MessageSquareText, type LucideIcon,
+  Search, Loader2, Truck, ShoppingCart, Briefcase, FileText, AlertTriangle, FileEdit, Hourglass, ClipboardList, ChevronRight, CalendarX, CalendarDays, MessageSquareText, PackageCheck, ScanSearch, Trash2, type LucideIcon,
 } from "lucide-react";
 
 interface DashboardStats {
@@ -146,6 +147,21 @@ export const DashboardClient = memo(function DashboardClient({ stats, todo }: Da
   const phone = usePhone();
   const [query, setQuery] = useState("");
   const [scope, setScope] = useState("inventory");
+
+  // Controlli degli Strumenti admin: si caricano dopo, senza rallentare l'apertura della dashboard
+  const [adminTodo, setAdminTodo] = useState<{ unverified: number; anomalies: number; trash: number } | null>(null);
+  useEffect(() => {
+    if (userRole !== "admin") return;
+    let cancelled = false;
+    const count = async (q: PromiseLike<{ count: number | null }>) => { try { return (await q).count ?? 0; } catch { return 0; } };
+    Promise.all([
+      count(supabase.from("inventory").select("id", { count: "exact", head: true }).is("verified_at", null).is("deleted_at", null)),
+      count(supabase.from("negative_lot_movements").select("*", { count: "exact", head: true })),
+      count(supabase.from("orphaned_job_references").select("*", { count: "exact", head: true })),
+      countExpiredTrash(supabase).catch(() => 0),
+    ]).then(([unverified, neg, orph, trash]) => { if (!cancelled) setAdminTodo({ unverified, anomalies: neg + orph, trash }); });
+    return () => { cancelled = true; };
+  }, [userRole]);
 
   const [hits, setHits] = useState<SearchHit[]>([]);
   const [searching, setSearching] = useState(false);
@@ -291,13 +307,18 @@ export const DashboardClient = memo(function DashboardClient({ stats, todo }: Da
                 {(userRole === "admin" || userRole === "operativo") && (
                   <TodoRow href="/agenda" icon={CalendarDays} text="Agenda: voci di oggi o da ricordare" count={todo.agendaDue} alert />
                 )}
-                {userRole === "admin" && (
-                  <TodoRow href="/notes" icon={MessageSquareText} text="Segnalazioni da leggere" count={todo.feedbackNew} alert />
-                )}
                 {(userRole === "admin" || userRole === "operativo") && (
                   <TodoRow href="/attendance" icon={CalendarX} text="Giorni con presenze da segnare" count={todo.missingAttendanceDays} alert />
                 )}
                 <TodoRow href="/proposals" icon={Hourglass} text="Offerte in attesa di risposta" count={todo.pendingProposalsCount} />
+                {userRole === "admin" && adminTodo && (
+                  <>
+                    <TodoRow href="/strumenti?v=articoli" icon={PackageCheck} text="Articoli da verificare" count={adminTodo.unverified} />
+                    <TodoRow href="/strumenti?v=articoli" icon={ScanSearch} text="Anomalie su lotti e riferimenti commessa" count={adminTodo.anomalies} alert />
+                    <TodoRow href="/strumenti?v=cestino" icon={Trash2} text="Cestino: elementi da eliminare (oltre 30 giorni)" count={adminTodo.trash} />
+                    <TodoRow href="/notes" icon={MessageSquareText} text="Segnalazioni da leggere" count={todo.feedbackNew} alert />
+                  </>
+                )}
               </Card>
             </div>
           </div>

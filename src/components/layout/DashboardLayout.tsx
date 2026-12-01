@@ -480,7 +480,7 @@ export default function DashboardLayout({
         simulatedRole ? "pt-10" : ""
       )}>
 
-        <main className="flex-1 p-2 lg:p-8 lg:pt-[66px] overflow-y-auto overflow-x-hidden min-w-0 scrollbar-hide">
+        <main className="flex-1 p-2 lg:p-8 lg:pb-28 lg:pt-[66px] overflow-y-auto overflow-x-hidden min-w-0 scrollbar-hide">
           {children}
         </main>
 

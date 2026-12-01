@@ -8,6 +8,7 @@ import { Briefcase, Calendar, Building, MapPin, Plus, Loader2, ArrowUp, ArrowDow
 import { Badge } from "@/components/ui/badge";
 import { JobOnSiteToggle } from "@/components/jobs/JobOnSiteToggle";
 import { ListPageHeader } from "@/components/ui/list-page-header";
+import { ListsLink } from "@/components/lists/ListsLink";
 import { FloatingAddButton } from "@/components/ui/floating-add-button";
 import { PaginationControls } from "@/components/ui/pagination-controls";
 import { SearchableSelect } from "@/components/ui/searchable-select";
@@ -282,11 +283,16 @@ export default function JobsContent({ initialJobs, initialTotal }: JobsContentPr
           </Link>
         )}
         search={{ id: "jobs-search", label: "Cerca commessa", value: searchTerm, onChange: setSearchTerm, placeholder: "Cerca Commessa (Codice, Nome, CIG, CUP, Indirizzo...)" }}
-        searchActions={anyFilterActive && (
-          <Button variant="ghost" className="shrink-0 text-xs text-slate-600 md:text-slate-200 md:hover:bg-slate-700 md:hover:text-white" onClick={resetFilters}>
-            Azzera filtri
-          </Button>
-        )}
+        searchActions={
+          <>
+            {anyFilterActive && (
+              <Button variant="ghost" className="shrink-0 text-xs text-slate-600 md:text-slate-200 md:hover:bg-slate-700 md:hover:text-white" onClick={resetFilters}>
+                Azzera filtri
+              </Button>
+            )}
+            {canEdit && <ListsLink href="/jobs/elenchi" label="Elenchi: tipi di documento" />}
+          </>
+        }
       >
         {/* Telefono: stato, tipo e committente */}
         <div className="grid grid-cols-2 gap-2 md:hidden">

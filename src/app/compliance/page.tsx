@@ -56,6 +56,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useAuth } from "@/components/auth-provider";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ListPageHeader } from "@/components/ui/list-page-header";
+import { ListsLink } from "@/components/lists/ListsLink";
 import { FloatingAddButton } from "@/components/ui/floating-add-button";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -567,6 +568,7 @@ function ComplianceContent() {
                                 Azzera filtri
                             </Button>
                         )}
+                        <ListsLink href="/compliance/elenchi" label="Elenchi: documenti conformità" />
                     </>
                 }
             >

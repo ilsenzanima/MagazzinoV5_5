@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation"
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ComponentType } from "react"
 import {
   LayoutDashboard, Package, ClipboardList, BarChart3, Settings, ShoppingCart, Truck, Users, Building2, HardHat,
-  Calendar, CalendarDays, FileText, ShieldCheck, GanttChartSquare, UserCircle, LogOut, Wrench, Briefcase, Calculator, MessageSquareText,
+  Calendar, CalendarDays, FileText, ShieldCheck, GanttChartSquare, LogOut, Wrench, Briefcase, Calculator, MessageSquareText,
 } from "lucide-react"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
@@ -403,7 +403,6 @@ function TopBar() {
                 <span className="block truncate text-xs capitalize text-muted-foreground">{user.email} · {userRole || "User"}</span>
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
-              <DropdownMenuItem asChild><Link href="/settings/profile"><UserCircle className="mr-2 h-4 w-4" />Vai al profilo</Link></DropdownMenuItem>
               <DropdownMenuItem asChild><Link href="/settings"><Settings className="mr-2 h-4 w-4" />Impostazioni</Link></DropdownMenuItem>
               {userRole === "admin" && (
                 <DropdownMenuItem asChild>

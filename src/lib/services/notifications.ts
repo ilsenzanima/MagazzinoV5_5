@@ -187,7 +187,7 @@ const getBackupAlerts = async (): Promise<AppAlert[]> => {
     const when = new Date(lastRun.timestamp);
     const day = format(when, 'dd/MM/yyyy');
     const ageDays = differenceInCalendarDays(new Date(), when);
-    const href = '/settings/backup';
+    const href = '/strumenti?v=backup';
 
     if (!lastRun.ok) {
         const detail = lastRun.failedTables?.length

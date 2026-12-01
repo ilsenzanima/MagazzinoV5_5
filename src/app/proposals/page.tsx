@@ -22,6 +22,7 @@ import { DuplicateProposalsNotice } from "@/components/proposals/DuplicatePropos
 import { NewClientDialog } from "@/components/clients/NewClientDialog";
 import { parseSiteAddress } from "@/lib/utils/site-address";
 import { ListPageHeader } from "@/components/ui/list-page-header";
+import { ListsLink } from "@/components/lists/ListsLink";
 import { FloatingAddButton } from "@/components/ui/floating-add-button";
 import { PaginationControls } from "@/components/ui/pagination-controls";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -320,11 +321,16 @@ function ProposalsPageContent() {
           </Button>
         )}
         search={{ id: "proposals-search", label: "Cerca offerte", value: search, onChange: (v) => { setSearch(v); setPage(1); }, placeholder: "Cerca per titolo, committente, città, descrizione..." }}
-        searchActions={anyFilterActive && (
-          <Button variant="ghost" className="shrink-0 text-xs text-slate-600 md:text-slate-200 md:hover:bg-slate-700 md:hover:text-white" onClick={resetFilters}>
-            Azzera filtri
-          </Button>
-        )}
+        searchActions={
+          <>
+            {anyFilterActive && (
+              <Button variant="ghost" className="shrink-0 text-xs text-slate-600 md:text-slate-200 md:hover:bg-slate-700 md:hover:text-white" onClick={resetFilters}>
+                Azzera filtri
+              </Button>
+            )}
+            {canEdit && <ListsLink href="/jobs/elenchi" label="Elenchi: tipi di documento" />}
+          </>
+        }
       >
         {/* Telefono: stato, anno e committente */}
         <div className="grid grid-cols-2 gap-2 md:hidden">
