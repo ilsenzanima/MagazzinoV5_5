@@ -1,9 +1,10 @@
 "use client"
 
 import type { ReactNode } from "react"
-import { ChevronDown } from "lucide-react"
+import { Check, ChevronDown, Square } from "lucide-react"
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { NotchButton } from "@/components/ui/notch-tabs"
+import { usePhone } from "@/components/layout/mobile-actions"
 
 export interface ActionItem {
   label: string
@@ -17,7 +18,21 @@ export interface ActionItem {
 }
 
 // Pulsante «Azioni» nella barra scura: raccoglie in un solo menu i pulsanti della pagina
+// Su telefono niente menu dentro il menu: ogni voce diventa un pulsante nel pannello «Azioni» della barra in basso
 export function NotchActionsMenu({ items }: { items: ActionItem[] }) {
+  const phone = usePhone()
+  if (phone) {
+    return (
+      <>
+        {items.map(it => (
+          <NotchButton key={it.label} type="button" onClick={it.onClick} disabled={it.disabled}>
+            {it.checked !== undefined ? (it.checked ? <Check /> : <Square />) : it.icon}
+            {it.label}
+          </NotchButton>
+        ))}
+      </>
+    )
+  }
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
