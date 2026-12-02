@@ -434,8 +434,8 @@ export default function ProposalDetailPage() {
                 <div className="mb-3 flex items-center justify-between gap-2">
                     <Link href={`/clients/${clientId}?tab=proposte`}>
                         <Button variant="ghost" size="sm" className="px-2 text-slate-500 hover:text-slate-900 md:px-4">
-                            <ArrowLeft className="h-4 w-4 md:mr-2" />
-                            <span className="hidden md:inline">Torna al committente</span>
+                            <ArrowLeft className="h-4 w-4 mr-1 md:mr-2" />
+                            <span className="md:hidden">Committente</span><span className="hidden md:inline">Torna al committente</span>
                         </Button>
                     </Link>
                     <div className="min-w-0 flex-1 px-2 text-center">
@@ -457,7 +457,7 @@ export default function ProposalDetailPage() {
                                 <DropdownMenuTrigger asChild>
                                     <Button variant="outline" size="sm" className="gap-2 px-2 md:px-3" aria-label="Azioni dell'offerta">
                                         <Menu className="h-4 w-4" />
-                                        <span className="hidden md:inline">Azioni</span>
+                                        <span>Azioni</span>
                                     </Button>
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent align="end" className="min-w-56">
