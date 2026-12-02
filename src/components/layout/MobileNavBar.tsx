@@ -84,7 +84,7 @@ export function MobileNavBar() {
             const kids = Array.from(actionsSlot.children) as HTMLElement[];
             kids.forEach((k, i) => {
                 k.style.setProperty("--i", String(i));
-                const btn = k.matches("button") ? k : k.querySelector("button");
+                const btn = k.matches("button, a") ? k : k.querySelector("button, a");
                 if (!btn) return;
                 // Pulsante con la sola icona: gli si dà un nome da mostrare accanto
                 const label = btn.getAttribute("aria-label") || btn.getAttribute("title") || "";

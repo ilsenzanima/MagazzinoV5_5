@@ -619,8 +619,8 @@ export default function JobDetailsPage() {
                     <div className="mb-3 flex items-center justify-between gap-2">
                         <Link href="/jobs">
                             <Button variant="ghost" size="sm" className="text-slate-500 hover:text-slate-900 px-2 md:px-4">
-                                <ArrowLeft className="h-4 w-4 md:mr-2" />
-                                <span className="hidden md:inline">Torna alle Commesse</span>
+                                <ArrowLeft className="h-4 w-4 mr-1 md:mr-2" />
+                                <span className="md:hidden">Commesse</span><span className="hidden md:inline">Torna alle Commesse</span>
                             </Button>
                         </Link>
                         <h1 className="min-w-0 flex-1 truncate px-2 text-center text-sm font-semibold text-slate-800 dark:text-slate-100 md:text-lg">
