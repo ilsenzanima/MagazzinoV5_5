@@ -15,6 +15,7 @@ import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@
 import { toast } from "sonner";
 import { loadNotesService } from "@/lib/services/load-notes";
 import { NoteLineDialog, NoteLineResult } from "@/components/load-notes/NoteLineDialog";
+import { applyNoteLine } from "@/lib/utils/note-lines";
 import { JobSelectorDialog } from "@/components/jobs/JobSelectorDialog";
 import { inventoryApi, jobsApi, InventoryItem, Job } from "@/lib/api";
 import { FieldTip } from "@/components/ui/field-tip";
@@ -170,23 +171,24 @@ export default function EditLoadNotePage() {
     // Riga confermata dal modale (materiale, pezzi e quantità)
     const handleLineConfirm = ({ item, pieces, quantity }: NoteLineResult, next: boolean) => {
         if (!openItemSelectorForRowId) return;
-        setLines(prev => {
-            const updated = prev.map(line => {
-                if (line.tempId !== openItemSelectorForRowId) return line;
-                return {
-                    ...line,
-                    itemId: item.id,
-                    itemName: item.name,
-                    itemModel: item.model,
-                    itemCode: item.code,
-                    coefficient: item.coefficient ? Number(item.coefficient) : 1,
-                    unit: item.unit || 'PZ',
-                    pieces,
-                    quantity,
-                };
-            });
-            return ensureTrailingEmpty(updated);
-        });
+        // Materiale già nella nota: la quantità si somma alla riga esistente (niente doppioni)
+        const { lines: applied, merged } = applyNoteLine(
+            lines, openItemSelectorForRowId, item.id,
+            line => ({
+                ...line,
+                itemId: item.id,
+                itemName: item.name,
+                itemModel: item.model,
+                itemCode: item.code,
+                coefficient: item.coefficient ? Number(item.coefficient) : 1,
+                unit: item.unit || 'PZ',
+                pieces,
+                quantity,
+            }),
+            pieces, quantity,
+        );
+        setLines(ensureTrailingEmpty(applied));
+        if (merged) toast.info(`"${item.name}" era già nella nota: quantità sommata alla riga esistente.`);
         setOpenItemSelectorForRowId(null);
         setIsItemSelectorOpen(false);
         if (next) setContinueAfterAdd(true);
