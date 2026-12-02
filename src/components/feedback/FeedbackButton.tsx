@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { AttachmentPicker } from "@/components/feedback/AttachmentPicker"
 import { notify } from "@/lib/notify"
 import { feedbackApi } from "@/lib/services/feedback-notes"
+import { useMobileActions } from "@/components/layout/mobile-actions"
 
 // Pagine dove il pulsante non serve: la scheda Segnalazioni ha già il suo «+» e le stampe devono restare pulite
 const HIDDEN_ON = ["/notes", "/print"]
@@ -24,7 +25,12 @@ export function FeedbackButton() {
   const [files, setFiles] = useState<File[]>([])
   const [saving, setSaving] = useState(false)
 
-  if (HIDDEN_ON.some(p => pathname === p || pathname.startsWith(p + "/"))) return null
+  const hidden = HIDDEN_ON.some(p => pathname === p || pathname.startsWith(p + "/"))
+
+  // Su telefono «Segnala» sta dentro il pulsante Azioni della barra in basso (non più il pulsante fisso sulla pagina)
+  useMobileActions(hidden ? [] : [{ label: "Segnala", icon: <MessageSquarePlus className="h-5 w-5" />, onClick: () => setOpen(true) }])
+
+  if (hidden) return null
 
   const send = async () => {
     if (!body.trim()) { notify.error("Scrivi cosa vuoi segnalare"); return }
@@ -47,13 +53,13 @@ export function FeedbackButton() {
 
   return (
     <>
-      {/* In basso a sinistra, accanto al menu: non copre il «+» in basso a destra né la barra del telefono */}
+      {/* Solo da computer (da lg in su), in basso a sinistra accanto al menu. Su telefono si apre dal menu Azioni */}
       <button
         type="button"
         onClick={() => setOpen(true)}
         aria-label="Segnala un problema o un'idea"
         title="Segnala un problema o un'idea"
-        className="fixed bottom-24 left-3 z-20 flex h-9 items-center gap-1.5 rounded-full border border-slate-300 bg-white/90 px-3 text-xs font-medium text-slate-600 shadow-md backdrop-blur transition hover:bg-white hover:text-slate-900 active:scale-95 lg:bottom-4 lg:left-24 print:hidden"
+        className="fixed bottom-4 left-24 z-20 hidden h-9 items-center gap-1.5 rounded-full border border-slate-300 bg-white/90 px-3 text-xs font-medium text-slate-600 shadow-md backdrop-blur transition hover:bg-white hover:text-slate-900 active:scale-95 lg:flex print:hidden"
       >
         <MessageSquarePlus className="h-4 w-4" />
         Segnala
