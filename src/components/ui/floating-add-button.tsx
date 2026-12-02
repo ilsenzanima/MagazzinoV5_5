@@ -33,8 +33,8 @@ export function FloatingAddButton({ href, onClick, label, actions, icon, variant
     // Su telefono e tablet il pulsante non c'e': le sue azioni stanno nel pannello «Azioni» della barra in basso
     useMobileActions(
         actions && actions.length > 0
-            ? actions.map(a => ({ label: a.label, href: a.href, onClick: a.onClick, icon }))
-            : [{ label: label ?? "Nuovo", href, onClick, icon }]
+            ? actions.map(a => ({ label: a.label, href: a.href, onClick: a.onClick, icon, danger: variant === "danger" }))
+            : [{ label: label ?? "Nuovo", href, onClick, icon, danger: variant === "danger" }]
     );
     if (actions && actions.length > 0) {
         return <FloatingAddMenu actions={actions} icon={icon} variant={variant} />;
@@ -72,7 +72,7 @@ function FloatingAddMenu({ actions, icon, variant }: { actions: FloatingAddActio
                             </>
                         );
                         return (
-                            <li key={a.label} className="dial-item" style={{ "--i": i } as CSSProperties}>
+                            <li key={a.label} className="dial-item" data-dial-danger={variant === "danger" ? "" : undefined} style={{ "--i": i } as CSSProperties}>
                                 {a.href ? (
                                     <Link href={a.href} onClick={() => setOpen(false)} className="dial-pill">{inner}</Link>
                                 ) : (

@@ -154,7 +154,7 @@ export function ArticoliControlli() {
 
       <div className="flex flex-wrap items-center gap-3">
         <Select value={kind} onValueChange={v => setKind(v as "all" | Kind)}>
-          <SelectTrigger className="w-64 bg-white"><SelectValue placeholder="Tutti i tipi" /></SelectTrigger>
+          <SelectTrigger className="w-full bg-white sm:w-64"><SelectValue placeholder="Tutti i tipi" /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">Tutti i tipi ({allRows.length})</SelectItem>
             {KINDS.map(k => <SelectItem key={k} value={k}>{KIND_LABEL[k]} ({counts[k]})</SelectItem>)}
@@ -163,7 +163,38 @@ export function ArticoliControlli() {
         {!loading && <span className="text-sm text-slate-600">{rows.length} mostrati su {allRows.length}</span>}
       </div>
 
-      <div className="overflow-hidden rounded-xl border bg-card shadow-sm">
+      {/* Schede: telefono */}
+      <div className="space-y-3 md:hidden">
+        {rows.length === 0 ? (
+          <div className="py-14 text-center text-slate-400 dark:text-slate-500">
+            {loading ? <Loader2 className="mx-auto h-6 w-6 animate-spin" /> : (<><ShieldCheck className="mx-auto mb-2 h-10 w-10 opacity-20" />Nessuna anomalia rilevata</>)}
+          </div>
+        ) : rows.map(r => (
+          <div key={r.key} className="rounded-xl border bg-card p-4 shadow-sm">
+            <div className="flex items-start justify-between gap-3">
+              <span className="inline-flex min-w-0 items-center gap-1.5 text-sm font-medium">
+                {r.kind === "nuovi" ? <ShieldCheck className="h-4 w-4 shrink-0 text-blue-600" /> : <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />}
+                <span className="truncate">{KIND_LABEL[r.kind]}</span>
+              </span>
+              {r.date && <span className="shrink-0 text-xs text-slate-500">{formatDate(r.date, r.kind === "nuovi")}</span>}
+            </div>
+            <p className="mt-2 break-words font-semibold">{r.title}{r.sub && <span className="ml-1 text-xs font-normal text-slate-500">({r.sub})</span>}</p>
+            <p className="font-mono text-xs text-slate-500">{r.code}</p>
+            {r.detail && <p className={`mt-1 break-words text-sm ${r.detailTone ?? "text-slate-600"}`}>{r.detail}</p>}
+            <div className="mt-3 flex items-center justify-between gap-3 border-t pt-3">
+              {r.itemId ? (
+                <label className="flex items-center gap-2 text-sm">
+                  <Checkbox checked={false} disabled={verifying === r.itemId} onCheckedChange={() => handleVerify(r.itemId!)} className="h-5 w-5" />
+                  Segna come verificato
+                </label>
+              ) : <span />}
+              {openLink(r.href)}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="hidden overflow-hidden rounded-xl border bg-card shadow-sm md:block">
         <Table className="table-fixed border-collapse [&_td]:px-2 [&_th]:px-2">
           <TableHeader>
             <TableRow className={headRow}>

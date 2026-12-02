@@ -112,6 +112,43 @@ export function ControlloAcquistiContent({ embedded = false }: { embedded?: bool
         }
     };
 
+    const renderHeader = (item: (typeof visible)[number]) => (
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                <span className="font-semibold">{item.itemName}</span>
+                {item.itemUnit && <span className="text-xs text-muted-foreground">({item.itemUnit})</span>}
+                {item.hasPriceAnomaly && (
+                    <Badge variant="destructive" className="gap-1"><AlertTriangle className="h-3 w-3" />Prezzo anomalo</Badge>
+                )}
+                {item.hasPackIssue && (
+                    <Badge variant="destructive" className="gap-1"><Package className="h-3 w-3" />Confezione</Badge>
+                )}
+                {item.hasMultipleAuthors && (
+                    <Badge variant="secondary" className="gap-1"><Users className="h-3 w-3" />Autori diversi</Badge>
+                )}
+                <span className="text-xs text-muted-foreground">
+                    Mediana {item.medianPrice !== null ? formatCurrency(item.medianPrice) : "-"} · inserito da {item.authors.map(a => `${a.name} (${a.count})`).join(", ")}
+                </span>
+                <label className="flex items-center gap-2 text-sm">
+                    <Checkbox checked={!!item.reviewedAt} onCheckedChange={v => toggleReviewed(item.itemId, v === true)} />
+                    Controllato
+                    {item.reviewedAt && <span className="text-xs text-muted-foreground">il {new Date(item.reviewedAt).toLocaleDateString("it-IT")}</span>}
+                </label>
+                <label className="flex items-center gap-2 text-sm">
+                    Q.tà per confezione
+                    <Input
+                        className="h-7 w-20 bg-white"
+                        inputMode="decimal"
+                        placeholder="es. 18"
+                        value={packDrafts[item.itemId] ?? (item.packQuantity !== null ? String(item.packQuantity) : "")}
+                        onChange={e => setPackDrafts(p => ({ ...p, [item.itemId]: e.target.value }))}
+                        onBlur={() => savePack(item.itemId, item.packQuantity)}
+                        onKeyDown={e => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }}
+                    />
+                    <span className="text-xs text-muted-foreground">{item.itemUnit ?? ""}</span>
+                </label>
+            </div>
+    );
+
     return (
         <DashboardLayout>
             {!isAdmin ? (
@@ -163,7 +200,46 @@ export function ControlloAcquistiContent({ embedded = false }: { embedded?: bool
                         </Alert>
                     )}
 
-                    <div className="overflow-x-auto rounded-xl border bg-card shadow-sm">
+                    {/* Schede: telefono */}
+                    <div className="space-y-4 md:hidden">
+                        {!loading && visible.length === 0 && <p className="py-8 text-center text-muted-foreground">Nessuna segnalazione</p>}
+                        {visible.map(item => (
+                            <div key={item.itemId} className={`overflow-hidden rounded-xl border bg-card shadow-sm ${item.reviewedAt && !hasFlags(item) ? "opacity-70" : ""}`}>
+                                <div className="bg-slate-50 p-3 dark:bg-muted/40">{renderHeader(item)}</div>
+                                <div className="divide-y">
+                                    {item.lots.map((l, i) => (
+                                        <div key={`${l.purchaseId}-${i}`} className={`space-y-1 p-3 text-sm ${l.ignored ? "opacity-60" : l.isNew && (l.priceAnomaly || l.packPriceSuspect) ? "bg-red-50 dark:bg-red-950/30" : ""}`}>
+                                            <div className="flex items-center justify-between gap-3">
+                                                <span className="text-xs text-muted-foreground">{l.date ?? "-"}</span>
+                                                <Link href={`/purchases/${l.purchaseId}`} className="font-medium text-blue-600 hover:underline">{l.deliveryNoteNumber || "apri"}</Link>
+                                            </div>
+                                            <p className="break-words">{l.supplierName ?? "-"}</p>
+                                            <p className={`text-xs ${l.differentAuthor ? "font-semibold text-amber-700" : "text-muted-foreground"}`}>Inserito da {l.createdByName ?? "Sconosciuto"}</p>
+                                            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+                                                <span>{l.quantity !== null ? formatNumber(l.quantity) : "-"} × <span className="font-medium">{formatCurrency(l.price)}</span></span>
+                                                <span className="text-xs">Scarto {l.deviation === null ? "-" : `${l.deviation > 0 ? "+" : ""}${formatNumber(l.deviation * 100, { maximumFractionDigits: 0 })}%`}</span>
+                                            </div>
+                                            <div className="flex items-center justify-between gap-3">
+                                                <label className="flex items-center gap-2 text-xs">
+                                                    <Checkbox checked={l.excluded} onCheckedChange={v => toggleExcluded(l.purchaseItemId, v === true)} />
+                                                    Non calcolare
+                                                </label>
+                                                <span className="text-right text-xs text-muted-foreground">
+                                                    {l.ignored === 'excluded' && "escluso dal prezzo di riferimento"}
+                                                    {l.ignored === 'zero' && "quantità 0: non conteggiato"}
+                                                    {l.packPriceSuspect && "sembra il prezzo della confezione"}
+                                                    {l.qtyNotMultiple && !l.packPriceSuspect && "quantità non multipla della confezione"}
+                                                    {!l.isNew && !l.ignored && " già controllato"}
+                                                </span>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+
+                    <div className="hidden overflow-x-auto rounded-xl border bg-card shadow-sm md:block">
                         <Table className="min-w-[860px] border-collapse [&_td]:px-2 [&_th]:px-2">
                             <TableHeader>
                                 <TableRow className="bg-slate-100 hover:bg-slate-100 dark:bg-muted">
@@ -183,40 +259,7 @@ export function ControlloAcquistiContent({ embedded = false }: { embedded?: bool
                                     <Fragment key={item.itemId}>
                                         <TableRow className={`border-t-2 bg-slate-50 hover:bg-slate-50 dark:bg-muted/40 ${item.reviewedAt && !hasFlags(item) ? "opacity-70" : ""}`}>
                                             <TableCell colSpan={9} className="py-2">
-                                                <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                                                    <span className="font-semibold">{item.itemName}</span>
-                                                    {item.itemUnit && <span className="text-xs text-muted-foreground">({item.itemUnit})</span>}
-                                                    {item.hasPriceAnomaly && (
-                                                        <Badge variant="destructive" className="gap-1"><AlertTriangle className="h-3 w-3" />Prezzo anomalo</Badge>
-                                                    )}
-                                                    {item.hasPackIssue && (
-                                                        <Badge variant="destructive" className="gap-1"><Package className="h-3 w-3" />Confezione</Badge>
-                                                    )}
-                                                    {item.hasMultipleAuthors && (
-                                                        <Badge variant="secondary" className="gap-1"><Users className="h-3 w-3" />Autori diversi</Badge>
-                                                    )}
-                                                    <span className="text-xs text-muted-foreground">
-                                                        Mediana {item.medianPrice !== null ? formatCurrency(item.medianPrice) : "-"} · inserito da {item.authors.map(a => `${a.name} (${a.count})`).join(", ")}
-                                                    </span>
-                                                    <label className="flex items-center gap-2 text-sm">
-                                                        <Checkbox checked={!!item.reviewedAt} onCheckedChange={v => toggleReviewed(item.itemId, v === true)} />
-                                                        Controllato
-                                                        {item.reviewedAt && <span className="text-xs text-muted-foreground">il {new Date(item.reviewedAt).toLocaleDateString("it-IT")}</span>}
-                                                    </label>
-                                                    <label className="flex items-center gap-2 text-sm">
-                                                        Q.tà per confezione
-                                                        <Input
-                                                            className="h-7 w-20 bg-white"
-                                                            inputMode="decimal"
-                                                            placeholder="es. 18"
-                                                            value={packDrafts[item.itemId] ?? (item.packQuantity !== null ? String(item.packQuantity) : "")}
-                                                            onChange={e => setPackDrafts(p => ({ ...p, [item.itemId]: e.target.value }))}
-                                                            onBlur={() => savePack(item.itemId, item.packQuantity)}
-                                                            onKeyDown={e => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }}
-                                                        />
-                                                        <span className="text-xs text-muted-foreground">{item.itemUnit ?? ""}</span>
-                                                    </label>
-                                                </div>
+                                                {renderHeader(item)}
                                             </TableCell>
                                         </TableRow>
                                         {item.lots.map((l, i) => (

@@ -10,6 +10,8 @@ export interface MobileAction {
   href?: string
   onClick?: () => void
   icon?: ReactNode
+  // Azione pericolosa: l'icona nel menu è rossa
+  danger?: boolean
 }
 
 // La ricerca della pagina corrente (barra di ricerca e filtri): su telefono vive nel pannello «Cerca»
@@ -78,7 +80,7 @@ export function useMobileActions(list: Omit<MobileAction, "id">[]) {
   const baseId = useId()
   const latest = useRef(list)
   latest.current = list
-  const signature = list.map(a => `${a.label}|${a.href ?? ""}`).join("§")
+  const signature = list.map(a => `${a.label}|${a.href ?? ""}|${a.danger ? 1 : 0}`).join("§")
 
   useEffect(() => {
     if (!register) return
@@ -88,6 +90,7 @@ export function useMobileActions(list: Omit<MobileAction, "id">[]) {
         label: a.label,
         href: a.href,
         icon: a.icon,
+        danger: a.danger,
         onClick: () => latest.current[i]?.onClick?.(),
       })
     )
