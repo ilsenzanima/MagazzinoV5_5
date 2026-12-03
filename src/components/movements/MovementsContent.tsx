@@ -293,20 +293,12 @@ export default function MovementsContent({ initialMovements, initialTotalItems }
         strip
         title="Movimentazione Merce"
         actions={canEdit && (
-          <>
-            <Link href="/movements/new" className="w-full sm:w-auto md:hidden">
-              <Button className="bg-blue-600 hover:bg-blue-700 w-full sm:w-auto">
-                <Plus className="mr-2 h-4 w-4" />
-                Nuova Bolla
-              </Button>
-            </Link>
-            <Link href="/movements/reso" className="w-full sm:w-auto">
-              <Button variant="outline" className="w-full sm:w-auto">
-                <Undo2 className="mr-2 h-4 w-4" />
-                Reso al fornitore
-              </Button>
-            </Link>
-          </>
+          <Link href="/movements/new" className="w-full sm:w-auto md:hidden">
+            <Button className="bg-blue-600 hover:bg-blue-700 w-full sm:w-auto">
+              <Plus className="mr-2 h-4 w-4" />
+              Nuova Bolla
+            </Button>
+          </Link>
         )}
         search={{ id: "movements-search", label: "Cerca movimenti", value: searchTerm, onChange: setSearchTerm, placeholder: "Cerca per bolla, commessa, causale, articolo, note... (virgola = OR)" }}
         searchActions={
@@ -517,7 +509,12 @@ export default function MovementsContent({ initialMovements, initialTotalItems }
       )}
 
       {/* Pulsante «nuova bolla» sempre visibile (PC) */}
-      {canEdit && <FloatingAddButton href="/movements/new" label="Nuova bolla" />}
+      {canEdit && (
+        <FloatingAddButton actions={[
+          { href: "/movements/new", label: "Nuova bolla" },
+          { href: "/movements/reso", label: "Reso al fornitore" },
+        ]} />
+      )}
     </>
   );
 }

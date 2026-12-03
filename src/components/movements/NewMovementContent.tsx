@@ -14,8 +14,10 @@ import {
     Repeat,
     Trash2,
     FileClock,
+    Undo2,
 } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { InventoryItem, Job, DeliveryNote } from "@/lib/types";
 import { useAuth } from "@/components/auth-provider";
 import { useMovementForm } from "@/hooks/useMovementForm";
@@ -40,6 +42,7 @@ export default function NewMovementContent({
     draftId,
 }: NewMovementContentProps) {
     const { userRole } = useAuth();
+    const router = useRouter();
     const form = useMovementForm({ initialInventory, initialJobs, initialNote, draftId });
 
     if (userRole === "user") {
@@ -70,6 +73,10 @@ export default function NewMovementContent({
         { value: "sale", label: "Vendita", icon: <ShoppingBag />, bubbleClass: "bg-blue-600" },
         { value: "waste", label: "Eccedenze", icon: <Recycle />, bubbleClass: "bg-violet-600" },
         { value: "transfer", label: "Trasferimento", icon: <Repeat />, bubbleClass: "bg-teal-600" },
+        // Il reso al fornitore ha una pagina sua: la scheda apre quella (non per bolle già emesse o bozze)
+        ...(!form.isEditing && !form.draftId
+            ? [{ value: "return", label: "Reso fornitore", icon: <Undo2 />, bubbleClass: "bg-rose-600" }]
+            : []),
     ];
     const submitLabel = form.draftId ? "Crea bolla" : "Salva";
 
@@ -84,7 +91,10 @@ export default function NewMovementContent({
                 }
                 items={tabs}
                 value={form.activeTab}
-                onValueChange={(v) => form.setActiveTab(v as any)}
+                onValueChange={(v) => {
+                    if (v === "return") { router.push("/movements/reso"); return; }
+                    form.setActiveTab(v as any);
+                }}
                 tabWidth={130}
             >
                 <NotchHelp
