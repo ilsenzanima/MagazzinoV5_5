@@ -28,7 +28,7 @@ export function FeedbackButton() {
   const hidden = HIDDEN_ON.some(p => pathname === p || pathname.startsWith(p + "/"))
 
   // Su telefono «Segnala» sta dentro il pulsante Azioni della barra in basso (non più il pulsante fisso sulla pagina)
-  useMobileActions(hidden ? [] : [{ label: "Segnala", icon: <MessageSquarePlus className="h-5 w-5" />, onClick: () => setOpen(true) }])
+  useMobileActions(hidden ? [] : [{ label: "Segnala", icon: <MessageSquarePlus className="h-5 w-5" />, warn: true, onClick: () => setOpen(true) }])
 
   if (hidden) return null
 
@@ -61,7 +61,7 @@ export function FeedbackButton() {
         title="Segnala un problema o un'idea"
         className="fixed bottom-4 left-24 z-20 hidden h-9 items-center gap-1.5 rounded-full border border-slate-300 bg-white/90 px-3 text-xs font-medium text-slate-600 shadow-md backdrop-blur transition hover:bg-white hover:text-slate-900 active:scale-95 lg:flex print:hidden"
       >
-        <MessageSquarePlus className="h-4 w-4" />
+        <MessageSquarePlus className="h-4 w-4 text-amber-500" />
         Segnala
       </button>
 

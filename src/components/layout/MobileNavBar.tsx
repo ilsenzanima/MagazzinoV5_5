@@ -145,8 +145,8 @@ export function MobileNavBar() {
     const shownRecents = recents.filter(p => p !== current && items.some(i => i.href === p)).slice(0, 4);
 
     // Menu flottante: solo le azioni della pagina
-    const dial: { key: string; label: string; href?: string; onClick?: () => void; icon: ReactNode; danger?: boolean; page: boolean }[] = [
-        ...pageActions.map(a => ({ key: a.id, label: a.label, href: a.href, onClick: a.onClick, icon: a.icon ?? <Zap className="h-5 w-5" />, danger: a.danger, page: true })),
+    const dial: { key: string; label: string; href?: string; onClick?: () => void; icon: ReactNode; danger?: boolean; warn?: boolean; page: boolean }[] = [
+        ...pageActions.map(a => ({ key: a.id, label: a.label, href: a.href, onClick: a.onClick, icon: a.icon ?? <Zap className="h-5 w-5" />, danger: a.danger, warn: a.warn, page: true })),
     ];
 
     const navP = usePresence(navOpen);
@@ -178,7 +178,7 @@ export function MobileNavBar() {
                                 </>
                             );
                             return (
-                                <li key={a.key} className="dial-item" data-dial-danger={a.danger || DANGER_WORDS.test(a.label) ? "" : undefined} data-dial-save={!a.danger && !DANGER_WORDS.test(a.label) && SAVE_WORDS.test(a.label) ? "" : undefined} style={{ "--i": slotCount + i } as React.CSSProperties}>
+                                <li key={a.key} className="dial-item" data-dial-warn={a.warn ? "" : undefined} data-dial-danger={a.danger || DANGER_WORDS.test(a.label) ? "" : undefined} data-dial-save={!a.danger && !DANGER_WORDS.test(a.label) && SAVE_WORDS.test(a.label) ? "" : undefined} style={{ "--i": slotCount + i } as React.CSSProperties}>
                                     {a.href ? (
                                         <Link href={a.href} prefetch={false} onClick={() => setDialOpen(false)} className="dial-pill">{inner}</Link>
                                     ) : (
