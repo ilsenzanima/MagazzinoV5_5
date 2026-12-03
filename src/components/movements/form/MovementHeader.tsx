@@ -133,7 +133,7 @@ export function MovementHeader({
                     <Input
                         value={causal}
                         onChange={e => setCausal(e.target.value)}
-                        placeholder="Es. Rifornimento cantiere, Reso, Vendita..."
+                        placeholder="Es. Rifornimento cantiere, Rientro, Vendita..."
                     />
                 </div>
 

@@ -183,7 +183,7 @@ export function MoveToNoteDialog({ open, onOpenChange, items, onMoved }: Props) 
                                 <Label>Tipo</Label>
                                 <div className="flex gap-1">
                                     <Button type="button" size="sm" variant={noteType === "uscita" ? "default" : "outline"} onClick={() => setNoteType("uscita")}>Uscita</Button>
-                                    <Button type="button" size="sm" variant={noteType === "reso" ? "default" : "outline"} onClick={() => setNoteType("reso")}>Reso</Button>
+                                    <Button type="button" size="sm" variant={noteType === "reso" ? "default" : "outline"} onClick={() => setNoteType("reso")}>Rientro</Button>
                                 </div>
                             </div>
                         </div>

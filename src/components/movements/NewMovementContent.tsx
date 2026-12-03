@@ -69,7 +69,7 @@ export default function NewMovementContent({
 
     const tabs = [
         { value: "exit", label: "Uscita", icon: <ArrowUpRight />, bubbleClass: "bg-amber-500" },
-        { value: "entry", label: "Entrata / Reso", icon: <ArrowDownRight />, bubbleClass: "bg-green-600" },
+        { value: "entry", label: "Entrata", icon: <ArrowDownRight />, bubbleClass: "bg-green-600" },
         { value: "sale", label: "Vendita", icon: <ShoppingBag />, bubbleClass: "bg-blue-600" },
         { value: "waste", label: "Eccedenze", icon: <Recycle />, bubbleClass: "bg-violet-600" },
         { value: "transfer", label: "Trasferimento", icon: <Repeat />, bubbleClass: "bg-teal-600" },
@@ -101,7 +101,7 @@ export default function NewMovementContent({
                     title="Tipi di movimento"
                     lines={[
                         "Uscita: materiale che esce dal magazzino verso un cantiere o una destinazione esterna, scalando lo stock.",
-                        "Entrata / Reso: ingressi normali e resi da cantiere, lo stock disponibile aumenta.",
+                        "Entrata: ingressi normali e rientri da cantiere verso il magazzino, lo stock disponibile aumenta. (Il reso al fornitore ha la sua scheda.)",
                         "Vendita: come un'uscita, ma il materiale è ceduto a un cliente.",
                         "Eccedenze: materiale di scarto registrato in peso (kg), sempre fittizio, con nota legale sul deposito temporaneo.",
                         "Trasferimento: allinea uno spostamento tra magazzini; righe sempre fittizie, lo stock non cambia.",

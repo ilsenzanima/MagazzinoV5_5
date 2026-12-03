@@ -22,6 +22,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       "Il luogo di partenza si compila da solo; se il materiale è in più sedi ti chiede da quale parte rendi. La destinazione è l'indirizzo del fornitore (se manca, lo inserisci lì).",
       "Ogni reso ha numero, motivo e stato (da spedire, spedito, nota di credito ricevuta) e si può stampare.",
       "La bolla d'acquisto con un reso non si cancella e quantità e pezzi delle righe rese non si modificano, finché esiste la bolla di reso.",
+      "Per non fare confusione, nelle bolle interne verso il magazzino la scheda «Entrata / Reso» ora si chiama «Entrata», e i «Reso» da cantiere sono diventati «Rientro».",
     ],
   },
   {

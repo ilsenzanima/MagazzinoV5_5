@@ -1063,7 +1063,7 @@ export function useMovementForm({ initialInventory, initialJobs, initialNote, dr
                     const qty = parseFloat(line.quantity);
                     if (!isNaN(qty) && qty > batch.remainingQty) {
                         notify.warning(
-                            `Quantità eccessiva per il reso di "${line.itemName}". In carico: ${batch.remainingQty}`
+                            `Quantità eccessiva per il rientro di "${line.itemName}". In carico: ${batch.remainingQty}`
                         );
                         return;
                     }

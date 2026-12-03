@@ -39,7 +39,7 @@ const itemSummary = (n: LoadNote) =>
 function TypeBadge({ type }: { type: LoadNote["noteType"] }) {
     return type === "reso" ? (
         <span className="inline-flex items-center gap-1.5 rounded-md bg-green-100 px-2 py-0.5 text-xs font-medium text-green-700">
-            <ArrowDownRight className="h-3.5 w-3.5" />Reso
+            <ArrowDownRight className="h-3.5 w-3.5" />Rientro
         </span>
     ) : (
         <span className="inline-flex items-center gap-1.5 rounded-md bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-700">

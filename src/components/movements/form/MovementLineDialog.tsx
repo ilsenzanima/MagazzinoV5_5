@@ -139,7 +139,7 @@ export function MovementLineDialog({
             >
                 <DialogHeader>
                     <DialogTitle>
-                        {isReturnFromJob ? "Reso da cantiere" : isWaste ? "Eccedenza" : isTransfer ? "Trasferimento" : activeTab === "sale" ? "Vendita" : activeTab === "entry" ? "Entrata" : "Uscita"}
+                        {isReturnFromJob ? "Rientro da cantiere" : isWaste ? "Eccedenza" : isTransfer ? "Trasferimento" : activeTab === "sale" ? "Vendita" : activeTab === "entry" ? "Entrata" : "Uscita"}
                     </DialogTitle>
                     <DialogDescription>Passo 2 di 2: {isWaste ? "peso" : "lotto e quantità"}</DialogDescription>
                     <Stepper steps={["Materiale", isWaste ? "Peso" : "Lotto e quantità"]} current={1} />
@@ -270,7 +270,7 @@ export function MovementLineDialog({
                                         </>
                                     ) : (
                                         <p className="text-xs">
-                                            Anche sommando tutti i lotti mancano {plan.missing} {unit}. {isReturnFromJob ? "Riduci la quantità del reso." : isTransfer ? "Riduci la quantità del trasferimento." : "Usa «Fittizio» per la parte restante."}
+                                            Anche sommando tutti i lotti mancano {plan.missing} {unit}. {isReturnFromJob ? "Riduci la quantità del rientro." : isTransfer ? "Riduci la quantità del trasferimento." : "Usa «Fittizio» per la parte restante."}
                                         </p>
                                     )}
                                 </div>
