@@ -15,6 +15,8 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { FloatingAddButton } from "@/components/ui/floating-add-button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { RowActionsButton } from "@/components/ui/row-actions"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { REQUIRED_DAILY_HOURS } from "@/lib/services/attendance-check"
 import { CreateUserDialog } from "@/components/admin/CreateUserDialog"
@@ -156,7 +158,52 @@ export function UtentiOperai() {
         </div>
       )}
 
-      <div className="overflow-hidden rounded-xl border bg-card shadow-sm">
+      {/* Schede: telefono */}
+      <div className="space-y-3 md:hidden">
+        {loading ? (
+          <div className="py-10 text-center"><Loader2 className="mx-auto h-6 w-6 animate-spin text-slate-400" /></div>
+        ) : rows.map(({ key, profile: p, worker: w }) => (
+          <div key={key} className="rounded-xl border bg-card p-4 shadow-sm">
+            <div className="flex items-start gap-3">
+              <Avatar className="h-9 w-9 shrink-0"><AvatarFallback>{(p ? profileName(p) : workerName(w!)).charAt(0).toUpperCase()}</AvatarFallback></Avatar>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-semibold">{p ? profileName(p) : <span className="capitalize">{workerName(w!)}</span>}</p>
+                <p className="truncate text-xs text-muted-foreground">{p ? p.email : "Nessun utente collegato"}</p>
+              </div>
+              {p && <Badge variant={p.role === "admin" ? "default" : "secondary"} className="shrink-0">{p.role}</Badge>}
+              {(p || (linkAvailable && freeUsers.length > 0)) && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild><RowActionsButton /></DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-52">
+                    {p ? (
+                      <>
+                        <DropdownMenuItem onClick={() => openEdit(p)} className="gap-2"><Pencil className="h-4 w-4" />Modifica</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => removeUser(p)} disabled={p.role === "admin"} className="gap-2 text-red-600 focus:text-red-600"><Trash2 className="h-4 w-4" />Elimina utente</DropdownMenuItem>
+                      </>
+                    ) : (
+                      <DropdownMenuItem onClick={() => { setLinkingWorker(w!); setLinkUser("") }} className="gap-2"><Link2 className="h-4 w-4" />Collega a un utente</DropdownMenuItem>
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
+            </div>
+            {w && (
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t pt-3 text-sm">
+                <span className="flex min-w-0 items-center gap-1.5 capitalize">
+                  {p && <Link2 className="h-3.5 w-3.5 shrink-0 text-blue-600" aria-label="Collegato all'utente" />}
+                  <span className="truncate">{workerName(w)}</span>
+                </span>
+                <label className="flex items-center gap-2 text-xs text-muted-foreground">
+                  Conta presenze
+                  <Switch checked={w.attendance_check} onCheckedChange={v => toggleCheck(w, v)} />
+                </label>
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+
+      <div className="hidden overflow-hidden rounded-xl border bg-card shadow-sm md:block">
         <Table className="table-fixed border-collapse [&_td]:px-2 [&_th]:px-2">
           <TableHeader>
             <TableRow className="bg-slate-100 hover:bg-slate-100 dark:bg-muted">

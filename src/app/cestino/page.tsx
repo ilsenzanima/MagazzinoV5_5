@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { RowActionsButton } from "@/components/ui/row-actions";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { FloatingAddButton } from "@/components/ui/floating-add-button";
 import { NotchTabs, NotchHelp } from "@/components/ui/notch-tabs";
 import {
@@ -105,7 +107,42 @@ function TrashTable({ rows, loading, onRestore, onHardDelete }: TrashTableProps)
 
   const head = "text-xs font-semibold uppercase tracking-wide text-slate-600";
   return (
-    <div className="overflow-hidden rounded-xl border bg-card shadow-sm">
+    <div>
+      {/* Schede: telefono */}
+      <div className="space-y-3 md:hidden">
+        {rows.map((row) => {
+          const days = daysUntilDeletion(row.deletedAt);
+          const Icon = SECTION_ICONS[row.section];
+          const working = busy === row.section + row.id;
+          return (
+            <div key={row.section + row.id} className="rounded-xl border bg-card p-4 shadow-sm">
+              <div className="flex items-start justify-between gap-3">
+                <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700 dark:bg-muted dark:text-slate-200">
+                  <Icon className="h-3.5 w-3.5" />
+                  {SINGULAR_LABELS[row.section]}
+                </span>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild><RowActionsButton disabled={working} /></DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-52">
+                    <DropdownMenuItem onClick={() => handleRestore(row)} className="gap-2"><RotateCcw className="h-4 w-4" />Ripristina</DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => setConfirm(row)} className="gap-2 text-red-600 focus:text-red-600"><X className="h-4 w-4" />Elimina definitivamente</DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
+              <p className="mt-2 break-words text-sm font-semibold text-slate-800 dark:text-slate-200">{row.label}</p>
+              {row.sublabel && <p className="break-words text-xs text-slate-500 dark:text-slate-400">{row.sublabel}</p>}
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t pt-3 text-xs text-slate-500">
+                <span>Eliminato {formatDate(row.deletedAt)}{row.deletedByName ? ` da ${row.deletedByName}` : ""}</span>
+                <Badge variant={days <= 3 ? "destructive" : days <= 7 ? "secondary" : "outline"} className="text-xs">
+                  {days === 0 ? "Scaduto: da eliminare" : `${days} giorni`}
+                </Badge>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+    <div className="hidden overflow-hidden rounded-xl border bg-card shadow-sm md:block">
       <Table className="table-fixed border-collapse [&_td]:px-2 [&_th]:px-2">
         <TableHeader>
           <TableRow className="bg-slate-100 hover:bg-slate-100 dark:bg-muted">
@@ -162,6 +199,7 @@ function TrashTable({ rows, loading, onRestore, onHardDelete }: TrashTableProps)
           })}
         </TableBody>
       </Table>
+    </div>
 
       <ConfirmDeleteDialog
         open={!!confirm}
@@ -443,7 +481,7 @@ function CestinoContent() {
 
         <div className="flex flex-wrap items-center gap-3">
           <Select value={typeFilter} onValueChange={(v) => setTypeFilter(v as "all" | SectionKey)}>
-            <SelectTrigger className="w-56 bg-white"><SelectValue placeholder="Tutti i tipi" /></SelectTrigger>
+            <SelectTrigger className="w-full bg-white sm:w-56"><SelectValue placeholder="Tutti i tipi" /></SelectTrigger>
             <SelectContent>
               <SelectItem value="all">Tutti i tipi ({totalCount})</SelectItem>
               {ALL_KEYS.map(k => (
@@ -451,7 +489,7 @@ function CestinoContent() {
               ))}
             </SelectContent>
           </Select>
-          {hasExpired && <span className="text-xs font-medium text-red-600">Ci sono elementi scaduti: usa il pulsante rosso per eliminarli.</span>}
+          {hasExpired && <span className="text-xs font-medium text-red-600">Ci sono elementi scaduti: usa «Purga elementi scaduti» (pulsante rosso, o menu Azioni da telefono) per eliminarli.</span>}
           {purgeResult && <span className="text-xs text-slate-600">{purgeResult}</span>}
         </div>
 

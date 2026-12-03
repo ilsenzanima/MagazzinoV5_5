@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/components/auth-provider";
+import { useMobileActions } from "@/components/layout/mobile-actions";
 import { BACKUP_TABLES, fetchAllRows } from "@/lib/backup-tables";
 import {
     AlertDialog,
@@ -340,6 +341,15 @@ export function BackupTool() {
         }
     };
 
+    // Su telefono i pulsanti stanno nel pannello «Azioni» della barra in basso (nella pagina restano solo da PC)
+    const selectedStoredBackup = storedBackups.find(x => x.name === selectedStored);
+    useMobileActions(isAdmin ? [
+        { label: "Scarica backup completo", icon: <Database />, onClick: () => { if (!isBackingUp) handleBackup(); } },
+        ...(selectedStoredBackup ? [{ label: "Scarica backup precedente", icon: <Download />, onClick: () => { if (downloadingBackup !== selectedStored) downloadStoredBackup(selectedStoredBackup); } }] : []),
+        { label: "Aggiorna elenco backup", icon: <RefreshCw />, onClick: () => { if (!loadingStoredBackups) loadStoredBackups(); } },
+        ...(restoreData ? [{ label: `Ripristina ${selectedTable === "all" ? "tutto" : selectedTable}`, icon: <RefreshCw />, danger: true, onClick: () => { if (!isRestoring) setShowRestoreConfirm(true); } }] : []),
+    ] : []);
+
     return (
         <div className="space-y-6">
             <div>
@@ -376,6 +386,7 @@ export function BackupTool() {
                             <Button
                                 variant="outline"
                                 size="sm"
+                                className="hidden lg:inline-flex"
                                 onClick={loadStoredBackups}
                                 disabled={loadingStoredBackups}
                             >
@@ -400,7 +411,7 @@ export function BackupTool() {
                         ) : (
                             <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
                                 <Select value={selectedStored} onValueChange={setSelectedStoredName}>
-                                    <SelectTrigger className="w-full sm:w-96">
+                                    <SelectTrigger className="w-full min-w-0 sm:w-96 [&>span]:truncate">
                                         <SelectValue placeholder="Scegli un backup" />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -416,6 +427,7 @@ export function BackupTool() {
                                 </Select>
                                 <Button
                                     variant="outline"
+                                    className="hidden lg:inline-flex"
                                     onClick={() => {
                                         const b = storedBackups.find(x => x.name === selectedStored);
                                         if (b) downloadStoredBackup(b);
@@ -449,26 +461,28 @@ export function BackupTool() {
                         <Button
                             onClick={handleBackup}
                             disabled={isBackingUp}
-                            className="w-full sm:w-auto"
+                            className="hidden lg:inline-flex"
                         >
                             {isBackingUp ? (
-                                <>
-                                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                                    {backupStatus}
-                                </>
+                                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                             ) : (
-                                <>
-                                    <Database className="mr-2 h-4 w-4" />
-                                    Scarica Backup Completo
-                                </>
+                                <Database className="mr-2 h-4 w-4" />
                             )}
+                            Scarica Backup Completo
                         </Button>
+                        <p className="text-sm text-muted-foreground lg:hidden">Per scaricare il backup usa il pulsante «Azioni» in basso.</p>
+                        {isBackingUp && (
+                            <div className="flex items-start gap-2 text-sm text-muted-foreground">
+                                <Loader2 className="mt-0.5 h-4 w-4 shrink-0 animate-spin" />
+                                <span className="min-w-0 break-words">{backupStatus}</span>
+                            </div>
+                        )}
 
                         {backupData && !isBackingUp && (
                             Object.keys(backupData.errors ?? {}).length === 0 ? (
                                 <div className="flex items-center gap-2 text-green-600 dark:text-green-400">
-                                    <CheckCircle className="h-4 w-4" />
-                                    <span className="text-sm">{backupStatus}</span>
+                                    <CheckCircle className="h-4 w-4 shrink-0" />
+                                    <span className="min-w-0 break-words text-sm">{backupStatus}</span>
                                 </div>
                             ) : (
                                 <div className="text-amber-600 dark:text-amber-400 text-sm space-y-1">
@@ -485,11 +499,11 @@ export function BackupTool() {
 
                         <div className="mt-4 p-4 bg-muted/50 rounded-lg">
                             <h4 className="font-medium text-sm mb-2">Tabelle incluse nel backup ({BACKUP_TABLES.length}):</h4>
-                            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs text-muted-foreground">
+                            <div className="grid grid-cols-1 min-[420px]:grid-cols-2 sm:grid-cols-3 gap-2 text-xs text-muted-foreground">
                                 {BACKUP_TABLES.map(table => (
-                                    <div key={table} className="flex items-center gap-1">
-                                        <FileJson className="h-3 w-3" />
-                                        {table}
+                                    <div key={table} className="flex min-w-0 items-center gap-1">
+                                        <FileJson className="h-3 w-3 shrink-0" />
+                                        <span className="truncate">{table}</span>
                                         {backupData && !isBackingUp && (
                                             <span className={backupData.errors?.[table] ? 'text-amber-600' : 'text-green-600'}>
                                                 ({backupData.tables[table]?.length ?? 0})
@@ -556,7 +570,7 @@ export function BackupTool() {
                                         2. Scegli cosa ripristinare
                                     </label>
                                     <Select value={selectedTable} onValueChange={setSelectedTable}>
-                                        <SelectTrigger className="w-full sm:w-64">
+                                        <SelectTrigger className="w-full min-w-0 sm:w-64 [&>span]:truncate">
                                             <SelectValue />
                                         </SelectTrigger>
                                         <SelectContent>
@@ -574,31 +588,24 @@ export function BackupTool() {
                                     onClick={() => setShowRestoreConfirm(true)}
                                     disabled={isRestoring}
                                     variant="destructive"
-                                    className="w-full sm:w-auto"
+                                    className="hidden lg:inline-flex"
                                 >
-                                    {isRestoring ? (
-                                        <>
-                                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                                            {restoreStatus}
-                                        </>
-                                    ) : (
-                                        <>
-                                            <RefreshCw className="mr-2 h-4 w-4" />
-                                            Ripristina {selectedTable === "all" ? "Tutto" : selectedTable}
-                                        </>
-                                    )}
+                                    {isRestoring ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}
+                                    Ripristina {selectedTable === "all" ? "Tutto" : selectedTable}
                                 </Button>
+                                <p className="text-sm text-muted-foreground lg:hidden">Per ripristinare usa il pulsante «Azioni» in basso.</p>
                             </>
                         )}
 
-                        {restoreStatus && !isRestoring && (
-                            <div className={`flex items-center gap-2 ${restoreStatus.includes('✅')
+                        {restoreStatus && (
+                            <div className={`flex items-start gap-2 ${isRestoring ? 'text-muted-foreground' : ''} ${restoreStatus.includes('✅')
                                 ? 'text-green-600 dark:text-green-400'
                                 : restoreStatus.includes('❌')
                                     ? 'text-red-600 dark:text-red-400'
                                     : 'text-muted-foreground'
                                 }`}>
-                                <span className="text-sm">{restoreStatus}</span>
+                                {isRestoring && <Loader2 className="mt-0.5 h-4 w-4 shrink-0 animate-spin" />}
+                                <span className="min-w-0 break-words text-sm">{restoreStatus}</span>
                             </div>
                         )}
                     </CardContent>

@@ -186,6 +186,56 @@ export function SchedeVariantiContent({ embedded = false }: { embedded?: boolean
     const sampleValues: VariantValues = activeSub ? { ...sample, [SUBTYPE_KEY]: activeSub.key } : sample;
     const visibleSample = section.fields.filter(f => isFieldVisible(f, sampleValues));
 
+    const renderFieldExtras = (f: VariantField, i: number) => (
+        <div className="space-y-3">
+            {f.kind === "choice" && (
+                <div className="space-y-1">
+                    <Label className="text-xs">Scelte (separate da virgola)</Label>
+                    <Input className="h-8" value={(f.options ?? []).join(", ")}
+                        onChange={e => updateField(i, { options: e.target.value.split(",").map(s => s.trim()).filter(Boolean) })} />
+                </div>
+            )}
+
+            <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
+                <label className="flex items-center gap-2"><Checkbox checked={!!f.required} onCheckedChange={v => updateField(i, { required: v === true })} />Obbligatorio</label>
+                {f.kind === "choice" && (
+                    <label className="flex items-center gap-2"><Checkbox checked={!!f.open} onCheckedChange={v => updateField(i, { open: v === true })} />Lista aperta (si possono scrivere valori nuovi)</label>
+                )}
+                <label className="flex items-center gap-2"><Checkbox checked={!!f.hideWhenDefault} onCheckedChange={v => updateField(i, { hideWhenDefault: v === true })} />Non mostrare il valore standard</label>
+                <label className="flex items-center gap-2"><Checkbox checked={!!f.fillsPackQuantity} onCheckedChange={v => updateField(i, { fillsPackQuantity: v === true })} />È anche la quantità per confezione</label>
+                <label className="flex items-center gap-2"><Checkbox checked={!!f.hideFromVariant} onCheckedChange={v => updateField(i, { hideFromVariant: v === true })} />Solo dato: non compare nella variante</label>
+                {f.fillsPackQuantity && (
+                    <label className="flex items-center gap-2">solo con unità
+                        <Input className="h-8 w-20" placeholder="KG" value={f.packWhenUnit ?? ""} onChange={e => updateField(i, { packWhenUnit: e.target.value || undefined })} />
+                    </label>
+                )}
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1">
+                    <Label className="text-xs">Compare solo se il campo…</Label>
+                    <Select value={f.showIf?.key ?? "__none"}
+                        onValueChange={v => updateField(i, { showIf: v === "__none" ? undefined : { key: v, equals: f.showIf?.equals ?? "" } })}>
+                        <SelectTrigger><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="__none">sempre</SelectItem>
+                            {section.fields.filter((_, j) => j !== i).map(o => (
+                                <SelectItem key={o.key} value={o.key}>{o.label}</SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                </div>
+                {f.showIf && (
+                    <div className="space-y-1">
+                        <Label className="text-xs">…vale</Label>
+                        <Input value={f.showIf.equals} onChange={e => updateField(i, { showIf: { key: f.showIf!.key, equals: e.target.value } })} />
+                    </div>
+                )}
+            </div>
+            <p className="text-[11px] text-slate-400">Chiave nel modello: <code>{`{${f.key}}`}</code></p>
+        </div>
+    );
+
     return (
         <DashboardLayout>
             <div className="space-y-4">
@@ -353,7 +403,51 @@ export function SchedeVariantiContent({ embedded = false }: { embedded?: boolean
                                 </CardContent>
                             </Card>
 
-                            <div className="overflow-x-auto rounded-xl border bg-card shadow-sm">
+                            {/* Schede: telefono */}
+                            <div className="space-y-3 md:hidden">
+                                {section.fields.length === 0 && <p className="py-6 text-center text-sm text-muted-foreground">Nessun campo: aggiungine uno</p>}
+                                {section.fields.map((f, i) => (
+                                    <div key={`${subIndex}-${i}`} className="space-y-3 rounded-xl border bg-card p-4 shadow-sm">
+                                        <div className="space-y-1">
+                                            <Label className="text-xs">Nome del campo</Label>
+                                            <Input value={f.label} onChange={e => {
+                                                const label = e.target.value;
+                                                const auto = f.key === keyFromLabel(f.label) || /^campo_\d+$/.test(f.key);
+                                                updateField(i, { label, ...(auto ? { key: keyFromLabel(label) } : {}) });
+                                            }} />
+                                        </div>
+                                        <div className="grid grid-cols-2 gap-3">
+                                            <div className="space-y-1">
+                                                <Label className="text-xs">Tipo</Label>
+                                                <Select value={f.kind} onValueChange={(v: VariantField["kind"]) => updateField(i, { kind: v })}>
+                                                    <SelectTrigger><SelectValue /></SelectTrigger>
+                                                    <SelectContent>
+                                                        <SelectItem value="number">Numero</SelectItem>
+                                                        <SelectItem value="choice">Scelta</SelectItem>
+                                                        <SelectItem value="text">Testo</SelectItem>
+                                                    </SelectContent>
+                                                </Select>
+                                            </div>
+                                            <div className="space-y-1">
+                                                <Label className="text-xs">Unità</Label>
+                                                <Input placeholder="mm" value={f.unit ?? ""} onChange={e => updateField(i, { unit: e.target.value || undefined })} />
+                                            </div>
+                                        </div>
+                                        <div className="space-y-1">
+                                            <Label className="text-xs">Valore standard</Label>
+                                            <Input value={f.default ?? ""} onChange={e => updateField(i, { default: e.target.value || undefined })} />
+                                        </div>
+                                        {renderFieldExtras(f, i)}
+                                        <div className="flex items-center justify-end gap-2 border-t pt-3">
+                                            <Button variant="outline" size="sm" onClick={() => moveField(i, -1)} disabled={i === 0}><ArrowUp className="mr-1 h-4 w-4" />Su</Button>
+                                            <Button variant="outline" size="sm" onClick={() => moveField(i, 1)} disabled={i === section.fields.length - 1}><ArrowDown className="mr-1 h-4 w-4" />Giù</Button>
+                                            <Button variant="outline" size="sm" onClick={() => removeField(i)} className="text-red-600"><Trash2 className="mr-1 h-4 w-4" />Elimina</Button>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+
+                            <div className="hidden overflow-x-auto rounded-xl border bg-card shadow-sm md:block">
                                 <Table className="min-w-[640px] border-collapse [&_td]:px-2 [&_th]:px-2">
                                     <TableHeader>
                                         <TableRow className="bg-slate-100 hover:bg-slate-100 dark:bg-muted">
@@ -402,51 +496,7 @@ export function SchedeVariantiContent({ embedded = false }: { embedded?: boolean
                                         </TableRow>
                                         <TableRow className="bg-slate-50/60 hover:bg-slate-50/60 dark:bg-muted/20">
                                         <TableCell colSpan={5} className="space-y-3 py-2">
-                                            {f.kind === "choice" && (
-                                                <div className="space-y-1">
-                                                    <Label className="text-xs">Scelte (separate da virgola)</Label>
-                                                    <Input className="h-8" value={(f.options ?? []).join(", ")}
-                                                        onChange={e => updateField(i, { options: e.target.value.split(",").map(s => s.trim()).filter(Boolean) })} />
-                                                </div>
-                                            )}
-
-                                            <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
-                                                <label className="flex items-center gap-2"><Checkbox checked={!!f.required} onCheckedChange={v => updateField(i, { required: v === true })} />Obbligatorio</label>
-                                                {f.kind === "choice" && (
-                                                    <label className="flex items-center gap-2"><Checkbox checked={!!f.open} onCheckedChange={v => updateField(i, { open: v === true })} />Lista aperta (si possono scrivere valori nuovi)</label>
-                                                )}
-                                                <label className="flex items-center gap-2"><Checkbox checked={!!f.hideWhenDefault} onCheckedChange={v => updateField(i, { hideWhenDefault: v === true })} />Non mostrare il valore standard</label>
-                                                <label className="flex items-center gap-2"><Checkbox checked={!!f.fillsPackQuantity} onCheckedChange={v => updateField(i, { fillsPackQuantity: v === true })} />È anche la quantità per confezione</label>
-                                                <label className="flex items-center gap-2"><Checkbox checked={!!f.hideFromVariant} onCheckedChange={v => updateField(i, { hideFromVariant: v === true })} />Solo dato: non compare nella variante</label>
-                                                {f.fillsPackQuantity && (
-                                                    <label className="flex items-center gap-2">solo con unità
-                                                        <Input className="h-8 w-20" placeholder="KG" value={f.packWhenUnit ?? ""} onChange={e => updateField(i, { packWhenUnit: e.target.value || undefined })} />
-                                                    </label>
-                                                )}
-                                            </div>
-
-                                            <div className="grid gap-3 sm:grid-cols-2">
-                                                <div className="space-y-1">
-                                                    <Label className="text-xs">Compare solo se il campo…</Label>
-                                                    <Select value={f.showIf?.key ?? "__none"}
-                                                        onValueChange={v => updateField(i, { showIf: v === "__none" ? undefined : { key: v, equals: f.showIf?.equals ?? "" } })}>
-                                                        <SelectTrigger><SelectValue /></SelectTrigger>
-                                                        <SelectContent>
-                                                            <SelectItem value="__none">sempre</SelectItem>
-                                                            {section.fields.filter((_, j) => j !== i).map(o => (
-                                                                <SelectItem key={o.key} value={o.key}>{o.label}</SelectItem>
-                                                            ))}
-                                                        </SelectContent>
-                                                    </Select>
-                                                </div>
-                                                {f.showIf && (
-                                                    <div className="space-y-1">
-                                                        <Label className="text-xs">…vale</Label>
-                                                        <Input value={f.showIf.equals} onChange={e => updateField(i, { showIf: { key: f.showIf!.key, equals: e.target.value } })} />
-                                                    </div>
-                                                )}
-                                            </div>
-                                            <p className="text-[11px] text-slate-400">Chiave nel modello: <code>{`{${f.key}}`}</code></p>
+                                            {renderFieldExtras(f, i)}
                                         </TableCell>
                                         </TableRow>
                                     </Fragment>

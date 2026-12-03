@@ -106,6 +106,48 @@ function NotesContent() {
     try { await feedbackApi.remove(i.id); setItems(prev => prev.filter(x => x.id !== i.id)) } catch { notify.error("Eliminazione non riuscita") }
   }
 
+  // Pulsanti della riga (uguali su tabella PC e schede telefono)
+  const renderActions = (i: FeedbackNote) => {
+    const canAuthorEdit = i.authorId === user?.id && i.status === "nuova"
+    return (
+      <div className="flex justify-end gap-1">
+        {isAdmin && i.status === "nuova" && (
+          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => changeStatus(i, "letta")} title="Segna come letta"><Eye className="h-4 w-4" /></Button>
+        )}
+        {isAdmin && i.status !== "risolta" && (
+          <Button variant="ghost" size="icon" className="h-8 w-8 text-emerald-600 hover:bg-emerald-50 hover:text-emerald-700" onClick={() => changeStatus(i, "risolta")} title="Segna come risolta"><CheckCircle2 className="h-4 w-4" /></Button>
+        )}
+        {isAdmin && i.status === "risolta" && (
+          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => changeStatus(i, "letta")} title="Riapri"><RotateCcw className="h-4 w-4" /></Button>
+        )}
+        {canAuthorEdit && (
+          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEdit(i)} title="Modifica"><Pencil className="h-4 w-4" /></Button>
+        )}
+        {(isAdmin || canAuthorEdit) && (
+          <Button variant="ghost" size="icon" className="h-8 w-8 text-red-500 hover:bg-red-50 hover:text-red-700" onClick={() => remove(i)} title="Elimina"><Trash2 className="h-4 w-4" /></Button>
+        )}
+      </div>
+    )
+  }
+
+  // Titolo, testo e foto (uguali su tabella PC e schede telefono)
+  const renderBody = (i: FeedbackNote) => (
+    <>
+      {i.title && <div className="text-sm font-medium">{i.title}</div>}
+      <div className="whitespace-pre-wrap break-words text-sm text-slate-700">{i.body}</div>
+      {i.photos.length > 0 && (
+        <div className="mt-1.5 flex flex-wrap gap-1.5">
+          {i.photos.map(ph => ph.url && (
+            <a key={ph.id} href={ph.url} target="_blank" rel="noopener noreferrer" className="block h-14 w-14 overflow-hidden rounded-md border">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={ph.url} alt="Foto allegata" className="h-full w-full object-cover" />
+            </a>
+          ))}
+        </div>
+      )}
+    </>
+  )
+
   if (!user) {
     return <div className="py-24 text-center text-slate-500"><MessageSquareText className="mx-auto mb-4 h-12 w-12 opacity-20" />Accedi per scrivere una segnalazione.</div>
   }
@@ -131,7 +173,7 @@ function NotesContent() {
         </NotchActions>
       </NotchTabs>
 
-      <div className="overflow-hidden rounded-xl border bg-card shadow-sm">
+      <div className="hidden overflow-hidden rounded-xl border bg-card shadow-sm md:block">
         <Table className="table-fixed border-collapse [&_td]:px-2 [&_th]:px-2">
           <TableHeader>
             <TableRow className="bg-slate-100 hover:bg-slate-100 dark:bg-muted">
@@ -155,24 +197,11 @@ function NotesContent() {
               </TableRow>
             ) : rows.map(i => {
               const info = statusInfo(i.status)
-              const isMine = i.authorId === user.id
-              const canAuthorEdit = isMine && i.status === "nuova"
               return (
                 <TableRow key={i.id}>
                   <TableCell className="py-2 align-top text-sm text-slate-600">{fmtDateTime(i.createdAt)}</TableCell>
                   <TableCell className="py-2 align-top">
-                    {i.title && <div className="text-sm font-medium">{i.title}</div>}
-                    <div className="whitespace-pre-wrap break-words text-sm text-slate-700">{i.body}</div>
-                    {i.photos.length > 0 && (
-                      <div className="mt-1.5 flex flex-wrap gap-1.5">
-                        {i.photos.map(ph => ph.url && (
-                          <a key={ph.id} href={ph.url} target="_blank" rel="noopener noreferrer" className="block h-14 w-14 overflow-hidden rounded-md border">
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img src={ph.url} alt="Foto allegata" className="h-full w-full object-cover" />
-                          </a>
-                        ))}
-                      </div>
-                    )}
+                    {renderBody(i)}
                   </TableCell>
                   <TableCell className="hidden truncate py-2 align-top text-sm lg:table-cell">
                     {i.sourcePath && <Link href={i.sourcePath} className="text-blue-600 hover:underline">{i.sourcePath}</Link>}
@@ -182,29 +211,43 @@ function NotesContent() {
                     <span className={`inline-flex rounded-md border px-2 py-0.5 text-xs font-medium ${info.badge}`}>{info.label}</span>
                   </TableCell>
                   <TableCell className="py-2 align-top">
-                    <div className="flex justify-end gap-1">
-                      {isAdmin && i.status === "nuova" && (
-                        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => changeStatus(i, "letta")} title="Segna come letta"><Eye className="h-4 w-4" /></Button>
-                      )}
-                      {isAdmin && i.status !== "risolta" && (
-                        <Button variant="ghost" size="icon" className="h-8 w-8 text-emerald-600 hover:bg-emerald-50 hover:text-emerald-700" onClick={() => changeStatus(i, "risolta")} title="Segna come risolta"><CheckCircle2 className="h-4 w-4" /></Button>
-                      )}
-                      {isAdmin && i.status === "risolta" && (
-                        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => changeStatus(i, "letta")} title="Riapri"><RotateCcw className="h-4 w-4" /></Button>
-                      )}
-                      {canAuthorEdit && (
-                        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEdit(i)} title="Modifica"><Pencil className="h-4 w-4" /></Button>
-                      )}
-                      {(isAdmin || canAuthorEdit) && (
-                        <Button variant="ghost" size="icon" className="h-8 w-8 text-red-500 hover:bg-red-50 hover:text-red-700" onClick={() => remove(i)} title="Elimina"><Trash2 className="h-4 w-4" /></Button>
-                      )}
-                    </div>
+                    {renderActions(i)}
                   </TableCell>
                 </TableRow>
               )
             })}
           </TableBody>
         </Table>
+      </div>
+
+      {/* Schede: telefono */}
+      <div className="space-y-3 md:hidden">
+        {loading ? (
+          <div className="py-14 text-center"><Loader2 className="mx-auto h-6 w-6 animate-spin text-slate-400" /></div>
+        ) : rows.length === 0 ? (
+          <div className="rounded-xl border bg-card py-14 text-center text-slate-400 shadow-sm">
+            <MessageSquareText className="mx-auto mb-2 h-10 w-10 opacity-20" />
+            {tab === "nuova" ? "Nessuna segnalazione nuova: scrivine una con il pulsante in basso" : "Nessuna segnalazione in questa scheda"}
+          </div>
+        ) : rows.map(i => {
+          const info = statusInfo(i.status)
+          return (
+            <div key={i.id} className="space-y-2 rounded-xl border bg-card p-3 shadow-sm">
+              <div className="flex items-start justify-between gap-2">
+                <span className="text-xs text-slate-500">{fmtDateTime(i.createdAt)}</span>
+                <span className={`inline-flex shrink-0 rounded-md border px-2 py-0.5 text-xs font-medium ${info.badge}`}>{info.label}</span>
+              </div>
+              <div>{renderBody(i)}</div>
+              {(i.sourcePath || (isAdmin && i.authorName)) && (
+                <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-500">
+                  {isAdmin && i.authorName && <span>Da: {i.authorName}</span>}
+                  {i.sourcePath && <Link href={i.sourcePath} className="break-all text-blue-600 hover:underline">{i.sourcePath}</Link>}
+                </div>
+              )}
+              <div className="border-t pt-1">{renderActions(i)}</div>
+            </div>
+          )
+        })}
       </div>
 
       <FloatingAddButton actions={[{ label: "Nuova segnalazione", onClick: openCreate }]} />

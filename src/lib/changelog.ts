@@ -13,6 +13,12 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "5.6.2",
+    date: "2026-12-03",
+    title: "Piccoli miglioramenti",
+    items: ["Correzioni grafiche e bug minori, soprattutto da telefono."],
+  },
+  {
     version: "5.6.1",
     date: "2026-12-01",
     title: "Spostamento Elenchi e Impostazioni pagine",
