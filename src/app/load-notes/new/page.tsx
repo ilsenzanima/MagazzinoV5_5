@@ -298,7 +298,7 @@ export default function NewLoadNotePage() {
                             <div className="space-y-2">
                                 <Label className="flex items-center">
                                     Tipo Nota
-                                    <FieldTip text="Uscita: materiale che esce verso il cantiere. Reso: materiale che torna indietro." />
+                                    <FieldTip text="Uscita: materiale che esce verso il cantiere. Rientro: materiale che torna indietro." />
                                 </Label>
                                 <div className="flex gap-1">
                                     <Button
@@ -319,7 +319,7 @@ export default function NewLoadNotePage() {
                                         onClick={() => setNoteType('reso')}
                                     >
                                         <ArrowDownRight className="h-3 w-3 mr-1" />
-                                        Reso
+                                        Rientro
                                     </Button>
                                 </div>
                             </div>

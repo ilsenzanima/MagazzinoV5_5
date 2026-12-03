@@ -613,7 +613,7 @@ export function MovementMaterialDialog({
 
     const tabItems = isEntryWithJob
         ? [
-            { value: "cantiere", label: "In Cantiere", icon: <Package />, help: "materiale già portato in questo cantiere, disponibile per un reso. «Fittizio» significa scaricato senza aggancio a un lotto." },
+            { value: "cantiere", label: "In Cantiere", icon: <Package />, help: "materiale già portato in questo cantiere, disponibile per un rientro. «Fittizio» significa scaricato senza aggancio a un lotto." },
             { value: "note", label: "Note di Carico", icon: <FileText />, help: "importa materiale già elencato in una nota di carico registrata." },
         ]
         : [

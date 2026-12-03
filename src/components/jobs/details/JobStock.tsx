@@ -495,7 +495,7 @@ export function JobStock({ movements, jobId }: JobStockProps) {
                                                         </Badge>
                                                     ) : (
                                                         <Badge variant="outline" className="bg-orange-50 dark:bg-orange-900/30 text-orange-700 dark:text-orange-400 border-orange-200 dark:border-orange-800 flex w-fit gap-1 items-center text-xs">
-                                                            <ArrowUpRight className="h-3 w-3" /> Reso
+                                                            <ArrowUpRight className="h-3 w-3" /> Rientro
                                                         </Badge>
                                                     )}
                                                     {move.isFictitious && canSeeValue && (
@@ -562,7 +562,7 @@ export function JobStock({ movements, jobId }: JobStockProps) {
                                                             </Badge>
                                                         ) : (
                                                             <Badge variant="outline" className="bg-orange-50 dark:bg-orange-900/30 text-orange-700 dark:text-orange-400 border-orange-200 dark:border-orange-800 flex w-fit gap-1 items-center">
-                                                                <ArrowUpRight className="h-3 w-3" /> Reso
+                                                                <ArrowUpRight className="h-3 w-3" /> Rientro
                                                             </Badge>
                                                         )}
                                                     </TableCell>

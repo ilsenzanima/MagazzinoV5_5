@@ -143,6 +143,10 @@ async function buildDeliveryNotePdfDoc(
 
     // -- Row E: Content --
     let destText = movement.deliveryLocation || "Sede cliente";
+    // Reso al fornitore: prima il nome del fornitore, poi il suo indirizzo
+    if (movement.type === 'return' && movement.supplierName) {
+        destText = `${movement.supplierName}\n${movement.deliveryLocation || ""}`;
+    }
 
     const destHeight = getTextHeight(destText, col2W, 9, "normal");
     const rowEHeight = Math.max(12, destHeight); // Min 12mm
@@ -359,11 +363,12 @@ async function buildDeliveryNotePdfDoc(
         'entry': 'rientro',
         'sale': 'vendita',
         'waste': 'eccedenza',
-        'transfer': 'trasferimento'
+        'transfer': 'trasferimento',
+        'return': 'reso'
     };
     const dateFormatted = format(new Date(movement.date), 'yyyyMMMdd', { locale: it });
     // Use jobName if available, otherwise fall back to description or code
-    const rawJobName = movement.jobName || movement.jobDescription || movement.jobCode || 'magazzino';
+    const rawJobName = movement.jobName || movement.jobDescription || movement.jobCode || movement.supplierName || 'magazzino';
     const jobName = rawJobName
         .replace(/[^a-zA-Z0-9\s]/g, '')
         .replace(/\s+/g, '_')

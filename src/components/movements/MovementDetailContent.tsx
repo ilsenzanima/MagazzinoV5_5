@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Plus, Trash2, Loader2, Save, ArrowDownRight, ArrowUpRight, ShoppingBag, FileText, Calendar, Search, MoveRight, Repeat, Printer, Download, Pencil } from "lucide-react";
+import { ArrowLeft, Plus, Trash2, Loader2, Save, ArrowDownRight, ArrowUpRight, ShoppingBag, FileText, Calendar, Search, MoveRight, Repeat, Printer, Download, Pencil, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { NotchTabs, NotchActions, NotchButton } from "@/components/ui/notch-tabs";
 import { ActionsMenu } from "@/components/ui/actions-menu";
@@ -34,6 +34,7 @@ import { Switch } from "@/components/ui/switch";
 import { loadJobPriceMap } from "@/lib/services/job-price-lookup";
 import { purchaseAuditApi } from "@/lib/services/purchase-audit";
 import { resolveDisplayPrice } from "@/lib/utils/job-prices";
+import { RETURN_STATUSES, returnReasonLabel } from "@/lib/utils/supplier-return";
 interface MovementDetailContentProps {
     initialMovement: DeliveryNote;
 }
@@ -325,6 +326,7 @@ export default function MovementDetailContent({ initialMovement }: MovementDetai
                                 {movement.type === 'exit' && <ArrowUpRight className="h-5 w-5 text-amber-400" />}
                                 {movement.type === 'sale' && <ShoppingBag className="h-5 w-5 text-blue-400" />}
                                 {movement.type === 'transfer' && <Repeat className="h-5 w-5 text-teal-400" />}
+                                {movement.type === 'return' && <Undo2 className="h-5 w-5 text-rose-400" />}
                                 <span className="break-all">DDT {movement.number}</span>
                             </span>
                             <span className="text-xs font-normal normal-case tracking-normal text-slate-300">
@@ -348,7 +350,7 @@ export default function MovementDetailContent({ initialMovement }: MovementDetai
                                         { label: "Stampa", icon: <Printer />, onClick: handlePrintNow },
                                         { label: "Scarica PDF", icon: <Download />, onClick: handlePrint },
                                         { label: "Sposta articoli", icon: <MoveRight />, onClick: handleToggleMoveMode, hidden: !(isStaff && items.length > 0 && !!movement.jobId) },
-                                        { label: "Modifica", icon: <Pencil />, href: `/movements/${initialMovement.id}/edit`, hidden: !isStaff },
+                                        { label: "Modifica", icon: <Pencil />, href: `/movements/${initialMovement.id}/edit`, hidden: !isStaff || movement.type === 'return' },
                                         { label: "Elimina", icon: <Trash2 />, onClick: () => setDeleteDialogOpen(true), danger: true, hidden: !isStaff },
                                     ]} />
                                 )}
@@ -457,6 +459,56 @@ export default function MovementDetailContent({ initialMovement }: MovementDetai
                     </CardContent>
                 </Card>
             </div>
+
+            {movement.type === 'return' && (
+                <Card>
+                    <CardHeader>
+                        <CardTitle className="text-sm font-medium text-slate-500 dark:text-slate-400">Reso al fornitore</CardTitle>
+                    </CardHeader>
+                    <CardContent className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                        <div className="space-y-3">
+                            <div className="flex justify-between gap-3 border-b pb-2 dark:border-slate-700">
+                                <span className="text-slate-500 dark:text-slate-400">Fornitore</span>
+                                <span className="text-right font-medium">{movement.supplierName || "-"}</span>
+                            </div>
+                            <div className="flex justify-between gap-3 border-b pb-2 dark:border-slate-700">
+                                <span className="text-slate-500 dark:text-slate-400">Bolla d&apos;acquisto</span>
+                                {movement.purchaseId ? (
+                                    <Link href={`/purchases/${movement.purchaseId}`} className="text-right font-medium text-blue-600 underline dark:text-blue-400">
+                                        n. {items.find(i => i.purchaseNumber)?.purchaseNumber ?? "apri"}
+                                    </Link>
+                                ) : <span>-</span>}
+                            </div>
+                            <div className="flex justify-between gap-3 border-b pb-2 dark:border-slate-700">
+                                <span className="text-slate-500 dark:text-slate-400">Motivo</span>
+                                <span className="text-right font-medium">{returnReasonLabel(movement.returnReason) || "-"}</span>
+                            </div>
+                        </div>
+                        <div className="space-y-2">
+                            <Label>Stato del reso</Label>
+                            <Select
+                                value={movement.returnStatus ?? "to_ship"}
+                                disabled={!isStaff}
+                                onValueChange={async (value) => {
+                                    try {
+                                        await deliveryNotesApi.setReturnStatus(movement.id, value);
+                                        setMovement({ ...movement, returnStatus: value as DeliveryNote['returnStatus'] });
+                                        notify.success("Stato del reso aggiornato");
+                                    } catch (e: any) {
+                                        notify.error(e?.message || "Impossibile aggiornare lo stato");
+                                    }
+                                }}
+                            >
+                                <SelectTrigger className="max-w-xs"><SelectValue /></SelectTrigger>
+                                <SelectContent>
+                                    {RETURN_STATUSES.map(st => <SelectItem key={st.value} value={st.value}>{st.label}</SelectItem>)}
+                                </SelectContent>
+                            </Select>
+                            <p className="text-xs text-slate-500">Per annullare il reso elimina questa bolla: il materiale torna in magazzino.</p>
+                        </div>
+                    </CardContent>
+                </Card>
+            )}
 
             {/* Items Table */}
             <Card>
