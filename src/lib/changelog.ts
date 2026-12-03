@@ -15,7 +15,7 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "5.6.2",
     date: "2026-12-03",
-    title: "Correzioni grafiche e bug minori",
+    title: "Piccoli miglioramenti",
     items: ["Correzioni grafiche e bug minori, soprattutto da telefono."],
   },
   {
