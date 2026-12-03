@@ -444,9 +444,12 @@ export interface DeliveryNoteItem {
     kgEccedenza?: number;
 }
 
+export type ReturnReason = 'defective' | 'wrong_order' | 'excess' | 'other';
+export type ReturnStatus = 'to_ship' | 'shipped' | 'credit_note_received';
+
 export interface DeliveryNote {
     id: string;
-    type: 'entry' | 'exit' | 'sale' | 'waste' | 'transfer';
+    type: 'entry' | 'exit' | 'sale' | 'waste' | 'transfer' | 'return';
     number: string;
     date: string;
     jobId?: string;
@@ -465,6 +468,13 @@ export interface DeliveryNote {
     appearance?: string;
     packagesCount?: number;
     notes?: string;
+    // Reso al fornitore (type 'return'): fornitore, bolla d'acquisto di origine, motivo e stato
+    supplierId?: string;
+    supplierName?: string;
+    purchaseId?: string;
+    purchaseNumber?: string;
+    returnReason?: ReturnReason;
+    returnStatus?: ReturnStatus;
     items?: DeliveryNoteItem[];
     created_at?: string;
     itemCount?: number;

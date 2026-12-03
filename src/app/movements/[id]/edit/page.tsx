@@ -4,7 +4,7 @@ import DashboardLayout from "@/components/layout/DashboardLayout";
 import NewMovementContent from '@/components/movements/NewMovementContent';
 import { Suspense } from 'react';
 import { Loader2 } from 'lucide-react';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { BlockBrowserBack } from "@/components/BlockBrowserBack";
 
 function EditMovementSkeleton() {
@@ -38,6 +38,9 @@ export default async function EditMovementPage({ params }: { params: Promise<{ i
     if (error || !noteData) {
         notFound();
     }
+
+    // Una bolla di reso non si modifica: si elimina e si rifà (il materiale torna in magazzino)
+    if (noteData.type === 'return') redirect(`/movements/${id}`);
 
     const initialNote = mapDbToDeliveryNote(noteData);
 

@@ -114,7 +114,7 @@ export function useMovementForm({ initialInventory, initialJobs, initialNote, dr
     const [itemsLoading, setItemsLoading] = useState(false);
 
     const [activeTab, setActiveTab] = useState<"entry" | "exit" | "sale" | "waste" | "transfer">(
-        initialNote?.type || "exit"
+        (initialNote?.type && initialNote.type !== "return" ? initialNote.type : "exit")
     );
     // In una bozza di trasferimento la T non sta nel campo: la aggiunge la numerazione
     const [numberPart, setNumberPart] = useState(() => {

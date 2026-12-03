@@ -24,6 +24,7 @@ import {
     inventoryApi,
     jobsApi,
     purchasesApi,
+    deliveryNotesApi,
     supplierGroupsApi,
     Supplier,
     InventoryItem,
@@ -114,14 +115,12 @@ export default function PurchaseDetailPage() {
     const editOrig = useRef("");
     const [editValues, setEditValues] = useState<{ price: string, quantity: string, pieces: string, total: string }>({ price: "", quantity: "", pieces: "", total: "" });
 
-    // Return (Reso) State
-    const [returnItem, setReturnItem] = useState<PurchaseItem | null>(null);
-    const [isEditingReturn, setIsEditingReturn] = useState(false);
-    const [returnValues, setReturnValues] = useState({ pieces: "", quantity: "", price: "" });
-    const [returnRemaining, setReturnRemaining] = useState<{ remainingQuantity: number; remainingPieces: number | null } | null>(null);
-    const [applyingReturn, setApplyingReturn] = useState(false);
-    const [cancelReturnItemId, setCancelReturnItemId] = useState<string | null>(null);
-    const [cancelingReturn, setCancelingReturn] = useState(false);
+    // Bolle di reso collegate a questo acquisto (il reso si fa da Movimentazione > Reso al fornitore)
+    const [returnNotes, setReturnNotes] = useState<{ id: string; number: string; purchaseItemIds: string[] }[]>([]);
+    useEffect(() => {
+        if (!id) return;
+        deliveryNotesApi.getReturnNotesByPurchase(id).then(setReturnNotes).catch(() => setReturnNotes([]));
+    }, [id]);
 
     // Edit Header State
     const [isEditingHeader, setIsEditingHeader] = useState(false);
@@ -661,7 +660,10 @@ export default function PurchaseDetailPage() {
         return () => { window.removeEventListener("beforeunload", onBeforeUnload); document.removeEventListener("click", onClick, true); };
     }, [router]);
 
-    // Azioni di fine riga: menu «Azioni» (Modifica, Registra reso, Elimina); in modifica diventano Salva / Annulla
+    // Bolla di reso che contiene questa riga (se c'è)
+    const returnNoteFor = (item: PurchaseItem) => returnNotes.find(n => n.purchaseItemIds.includes(item.id));
+
+    // Azioni di fine riga: menu «Azioni» (Modifica, Elimina); in modifica diventano Salva / Annulla
     const renderRowActions = (item: PurchaseItem) => {
         if (!(userRole === 'admin' || userRole === 'operativo')) return null;
         if (editingItemId === item.id) {
@@ -689,23 +691,15 @@ export default function PurchaseDetailPage() {
                         <DropdownMenuItem onClick={() => requestEdit(item)} disabled={item.transportApplied}>
                             <Pen className="mr-2 h-4 w-4" />Modifica
                         </DropdownMenuItem>
-                        {!isOrder && !item.returnedAt && (
-                            <DropdownMenuItem onClick={() => guardAction(() => openReturnDialog(item))}>
-                                <Undo2 className="mr-2 h-4 w-4" />Registra reso
-                            </DropdownMenuItem>
-                        )}
-                        {item.returnedAt && (
-                            <DropdownMenuItem onClick={() => guardAction(() => openReturnDialog(item, true))}>
-                                <Pen className="mr-2 h-4 w-4" />Modifica reso
+                        {returnNoteFor(item) && (
+                            <DropdownMenuItem asChild>
+                                <Link href={`/movements/${returnNoteFor(item)!.id}`}>
+                                    <Undo2 className="mr-2 h-4 w-4" />Vai alla bolla di reso
+                                </Link>
                             </DropdownMenuItem>
                         )}
                         <DropdownMenuSeparator />
-                        {item.returnedAt && (
-                            <DropdownMenuItem onClick={() => setCancelReturnItemId(item.id)} className="text-red-600 focus:text-red-600">
-                                <RotateCcw className="mr-2 h-4 w-4" />Elimina reso
-                            </DropdownMenuItem>
-                        )}
-                        <DropdownMenuItem onClick={() => { setItemToDelete(item.id); setDeleteItemDialogOpen(true); }} className="text-red-600 focus:text-red-600">
+                        <DropdownMenuItem disabled={!!item.returnedAt} onClick={() => { setItemToDelete(item.id); setDeleteItemDialogOpen(true); }} className="text-red-600 focus:text-red-600">
                             <Trash2 className="mr-2 h-4 w-4" />Elimina riga
                         </DropdownMenuItem>
                     </DropdownMenuContent>
@@ -732,124 +726,6 @@ export default function PurchaseDetailPage() {
     const primaryWarehouseId = warehouses.find(w => w.isPrimary)?.id ?? null;
     const isAtSecondaryWarehouse = (item: PurchaseItem) =>
         !effectiveItemJobId(item) && !!item.currentWarehouseId && item.currentWarehouseId !== primaryWarehouseId;
-
-    // Return (Reso) Functions
-    const itemCoefficientFor = (item: PurchaseItem) => {
-        const inventoryItem = inventory.find(inv => inv.id === item.itemId);
-        return inventoryItem?.coefficient ? Number(inventoryItem.coefficient) : (item.coefficient ? Number(item.coefficient) : 1);
-    };
-
-    const openReturnDialog = (item: PurchaseItem, editExisting: boolean = false) => {
-        setReturnItem(item);
-        setIsEditingReturn(editExisting);
-        const batch = batchAvailability.find(b => b.id === item.id);
-        // Il limite e' quanto e' REALMENTE ancora disponibile a magazzino per questo
-        // lotto (non la quantita' grezza della riga): un reso e' possibile solo su
-        // materiale ancora fisicamente in magazzino, non in commessa. In modifica,
-        // il disponibile calcolato esclude gia' il reso in corso: lo si riaggiunge
-        // per mostrare il vero margine disponibile (comprensivo di quanto gia'
-        // "riservato" da questo stesso reso).
-        if (editExisting) {
-            setReturnValues({
-                pieces: item.returnedPieces != null ? item.returnedPieces.toString() : "",
-                quantity: item.returnedQuantity != null ? item.returnedQuantity.toString() : "",
-                price: item.returnedPrice != null ? item.returnedPrice.toString() : (item.price ? item.price.toString() : ""),
-            });
-            setReturnRemaining({
-                remainingQuantity: (batch?.remainingQty ?? 0) + (item.returnedQuantity ?? 0),
-                remainingPieces: batch?.remainingPieces != null || item.returnedPieces != null
-                    ? (batch?.remainingPieces ?? 0) + (item.returnedPieces ?? 0)
-                    : null,
-            });
-        } else {
-            setReturnValues({ pieces: "", quantity: "", price: item.price ? item.price.toString() : "" });
-            setReturnRemaining({
-                remainingQuantity: batch?.remainingQty ?? 0,
-                remainingPieces: batch?.remainingPieces ?? null,
-            });
-        }
-    };
-
-    const handleReturnPiecesChange = (piecesStr: string) => {
-        if (!returnItem) return;
-        const coeff = itemCoefficientFor(returnItem);
-        const pieces = parseFloat(piecesStr);
-        const quantityStr = !isNaN(pieces) ? (pieces * coeff).toFixed(2) : "";
-        setReturnValues({ ...returnValues, pieces: piecesStr, quantity: quantityStr });
-    };
-
-    const handleReturnQuantityChange = (quantityStr: string) => {
-        if (!returnItem) return;
-        const coeff = itemCoefficientFor(returnItem);
-        const quantity = parseFloat(quantityStr);
-        const piecesStr = !isNaN(quantity) && coeff ? (quantity / coeff).toFixed(2) : returnValues.pieces;
-        setReturnValues({ ...returnValues, pieces: piecesStr, quantity: quantityStr });
-    };
-
-    const submitReturn = async () => {
-        if (!returnItem) return;
-        const quantity = parseFloat(returnValues.quantity);
-        const pieces = returnValues.pieces ? parseFloat(returnValues.pieces) : undefined;
-        const price = returnValues.price ? parseFloat(returnValues.price) : undefined;
-
-        if (isNaN(quantity) || quantity <= 0) {
-            alert("Inserisci una quantità resa valida");
-            return;
-        }
-
-        // Controllo lato client (oltre a quello server-side in applyReturn): il
-        // materiale deve essere fisicamente in magazzino per essere reso.
-        if (returnRemaining && quantity > returnRemaining.remainingQuantity + 0.001) {
-            alert(`Quantità resa superiore al disponibile a magazzino per questo lotto (max ${returnRemaining.remainingQuantity}). Se il materiale è già uscito (es. in commessa), va prima fatto rientrare a magazzino.`);
-            return;
-        }
-        if (returnRemaining?.remainingPieces != null && pieces != null && pieces > returnRemaining.remainingPieces + 0.001) {
-            alert(`Pezzi resi superiori al disponibile a magazzino per questo lotto (max ${returnRemaining.remainingPieces}). Se il materiale è già uscito (es. in commessa), va prima fatto rientrare a magazzino.`);
-            return;
-        }
-
-        try {
-            setApplyingReturn(true);
-            if (isEditingReturn) {
-                await purchasesApi.updateReturn(returnItem.id, { pieces, quantity, price });
-            } else {
-                await purchasesApi.applyReturn(returnItem.id, { pieces, quantity, price });
-            }
-            const [updatedItems, updatedAvailability] = await Promise.all([
-                purchasesApi.getItems(id),
-                purchasesApi.getPurchaseBatchAvailability(id),
-            ]);
-            setItems(updatedItems);
-            setBatchAvailability(updatedAvailability);
-            setReturnItem(null);
-            setIsEditingReturn(false);
-        } catch (error: any) {
-            console.error("Failed to apply return", error);
-            alert(`Errore durante ${isEditingReturn ? "la modifica" : "la registrazione"} del reso: ${error.message || ""}`);
-        } finally {
-            setApplyingReturn(false);
-        }
-    };
-
-    const handleCancelReturn = async () => {
-        if (!cancelReturnItemId) return;
-        try {
-            setCancelingReturn(true);
-            await purchasesApi.cancelReturn(cancelReturnItemId);
-            const [updatedItems, updatedAvailability] = await Promise.all([
-                purchasesApi.getItems(id),
-                purchasesApi.getPurchaseBatchAvailability(id),
-            ]);
-            setItems(updatedItems);
-            setBatchAvailability(updatedAvailability);
-            setCancelReturnItemId(null);
-        } catch (error: any) {
-            console.error("Failed to cancel return", error);
-            alert(`Errore durante l'eliminazione del reso: ${error.message || ""}`);
-        } finally {
-            setCancelingReturn(false);
-        }
-    };
 
     const toggleExpanded = (itemId: string) => {
         setExpandedItems(prev => {
@@ -1366,6 +1242,8 @@ export default function PurchaseDetailPage() {
                                                                 step="0.01"
                                                                 className="w-20 ml-auto text-right h-8"
                                                                 value={editValues.pieces}
+                                                                disabled={!!item.returnedAt}
+                                                                title={item.returnedAt ? "Bloccato: la riga ha un reso collegato" : undefined}
                                                                 onChange={(e) => {
                                                                     const inventoryItem = inventory.find(inv => inv.id === item.itemId);
                                                                     const coeff = inventoryItem?.coefficient ? Number(inventoryItem.coefficient) : (item.coefficient ? Number(item.coefficient) : 1);
@@ -1385,6 +1263,8 @@ export default function PurchaseDetailPage() {
                                                                 step="0.01"
                                                                 className="w-20 ml-auto text-right h-8"
                                                                 value={editValues.quantity}
+                                                                disabled={!!item.returnedAt}
+                                                                title={item.returnedAt ? "Bloccato: la riga ha un reso collegato" : undefined}
                                                                 onChange={(e) => {
                                                                     const inventoryItem = inventory.find(inv => inv.id === item.itemId);
                                                                     const coeff = inventoryItem?.coefficient ? Number(inventoryItem.coefficient) : (item.coefficient ? Number(item.coefficient) : 1);
@@ -1556,10 +1436,16 @@ export default function PurchaseDetailPage() {
                                                     {showTransportCols && <TableCell />}
                                                     {showTransportCols && <TableCell />}
                                                     <TableCell>
-                                                        <span className="text-red-600 dark:text-red-400 font-medium text-sm">Reso al fornitore</span>
+                                                        {returnNoteFor(item) ? (
+                                                            <Link href={`/movements/${returnNoteFor(item)!.id}`} className="text-red-600 dark:text-red-400 font-medium text-sm underline">
+                                                                Reso n. {returnNoteFor(item)!.number}
+                                                            </Link>
+                                                        ) : (
+                                                            <span className="text-red-600 dark:text-red-400 font-medium text-sm" title="Reso registrato prima delle bolle di reso">Reso al fornitore</span>
+                                                        )}
                                                     </TableCell>
                                                     <TableCell className="text-right">
-                                                        {/* Modifica / elimina reso: dal menu Azioni della riga sopra */}
+                                                        {/* Il reso si gestisce dalla sua bolla (Movimentazione) */}
                                                     </TableCell>
                                                 </TableRow>
                                             )}
@@ -1746,15 +1632,10 @@ export default function PurchaseDetailPage() {
                                                         RESO AL FORNITORE
                                                     </div>
                                                 </div>
-                                                {(userRole === 'admin' || userRole === 'operativo') && (
-                                                    <div className="flex gap-0 shrink-0">
-                                                        <Button size="icon" variant="ghost" className="h-7 w-7 text-red-600" title="Modifica reso" onClick={() => openReturnDialog(item, true)}>
-                                                            <Pen className="h-3.5 w-3.5" />
-                                                        </Button>
-                                                        <Button size="icon" variant="ghost" className="h-7 w-7 text-red-600" title="Elimina reso" onClick={() => setCancelReturnItemId(item.id)}>
-                                                            <RotateCcw className="h-3.5 w-3.5" />
-                                                        </Button>
-                                                    </div>
+                                                {returnNoteFor(item) && (
+                                                    <Link href={`/movements/${returnNoteFor(item)!.id}`} className="shrink-0 text-xs font-medium text-red-600 underline dark:text-red-400">
+                                                        Reso n. {returnNoteFor(item)!.number}
+                                                    </Link>
                                                 )}
                                             </div>
                                             <div className="flex items-center justify-between text-sm pt-1 border-t border-red-200/50 dark:border-red-900/50">
@@ -2075,74 +1956,6 @@ export default function PurchaseDetailPage() {
                         onConfirm={(result, next) => { void handleLineConfirm(result, next); }}
                     />
 
-                    <Dialog open={!!returnItem} onOpenChange={(open) => { if (!open) { setReturnItem(null); setIsEditingReturn(false); } }}>
-                        <DialogContent className="max-w-lg">
-                            <DialogHeader>
-                                <DialogTitle>{isEditingReturn ? "Modifica Reso al Fornitore" : "Registra Reso al Fornitore"}</DialogTitle>
-                                <DialogDescription>
-                                    {returnItem?.itemName}{returnItem?.itemModel ? ` (${returnItem.itemModel})` : ''}
-                                </DialogDescription>
-                            </DialogHeader>
-                            {returnItem && returnRemaining && (
-                                <div className="space-y-4">
-                                    <div className="rounded-md border border-amber-200 bg-amber-50 dark:bg-amber-900/20 dark:border-amber-800 p-3 space-y-1">
-                                        <p className="text-sm font-semibold text-amber-800 dark:text-amber-300">
-                                            Disponibile per il reso: {returnRemaining.remainingPieces != null ? `${returnRemaining.remainingPieces} pz` : ''} ({returnRemaining.remainingQuantity} {returnItem.itemUnit || ''})
-                                        </p>
-                                        <p className="text-xs text-amber-700 dark:text-amber-400">
-                                            Il materiale reso deve essere fisicamente presente in magazzino, non in commessa o altrove. Se il disponibile qui sopra è inferiore a quanto vuoi rendere, il materiale va prima fatto rientrare a magazzino.
-                                        </p>
-                                    </div>
-                                    <div className="grid grid-cols-2 gap-4">
-                                        <div className="space-y-2">
-                                            <Label>Pezzi resi <span className="text-xs text-muted-foreground font-normal">(Coeff: {itemCoefficientFor(returnItem)})</span></Label>
-                                            <Input
-                                                type="number"
-                                                min="0"
-                                                step="0.01"
-                                                value={returnValues.pieces}
-                                                onChange={(e) => handleReturnPiecesChange(e.target.value)}
-                                                placeholder="0"
-                                            />
-                                        </div>
-                                        <div className="space-y-2">
-                                            <Label>Quantità resa {itemCoefficientFor(returnItem) !== 1 ? '(Calc.)' : ''}</Label>
-                                            <Input
-                                                type="number"
-                                                min="0"
-                                                step="0.01"
-                                                value={returnValues.quantity}
-                                                onChange={(e) => handleReturnQuantityChange(e.target.value)}
-                                                placeholder="0.00"
-                                            />
-                                        </div>
-                                    </div>
-                                    <div className="space-y-2">
-                                        <Label>Prezzo unitario del reso <span className="text-xs text-muted-foreground font-normal">(modificabile, es. per il trasporto applicato)</span></Label>
-                                        <Input
-                                            type="number"
-                                            min="0"
-                                            step="0.00001"
-                                            value={returnValues.price}
-                                            onChange={(e) => setReturnValues({ ...returnValues, price: e.target.value })}
-                                            placeholder="0.00000"
-                                        />
-                                    </div>
-                                    <p className="text-xs text-slate-500 dark:text-slate-400">
-                                        La riga dell&apos;acquisto non viene modificata (resta uguale alla bolla/fattura del fornitore): il reso viene registrato a parte e comparirà come riga aggiuntiva in rosso, anche in Fatturazione. Potrai eliminarlo in qualsiasi momento.
-                                    </p>
-                                </div>
-                            )}
-                            <DialogFooter className="mt-4">
-                                <Button variant="outline" onClick={() => { setReturnItem(null); setIsEditingReturn(false); }}>Annulla</Button>
-                                <Button onClick={submitReturn} disabled={applyingReturn} className="bg-amber-600 hover:bg-amber-700">
-                                    {applyingReturn ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Undo2 className="mr-2 h-4 w-4" />}
-                                    {isEditingReturn ? "Salva Modifiche" : "Registra Reso"}
-                                </Button>
-                            </DialogFooter>
-                        </DialogContent>
-                    </Dialog>
-
                     <JobSelectorDialog
                         open={isJobSelectorOpen}
                         onOpenChange={setIsJobSelectorOpen}
@@ -2191,14 +2004,6 @@ export default function PurchaseDetailPage() {
             onConfirm={handleDeleteItem}
         />
 
-        <ConfirmDeleteDialog
-            open={!!cancelReturnItemId}
-            onOpenChange={(open) => { if (!open) setCancelReturnItemId(null); }}
-            title="Elimina reso"
-            description="Il reso registrato su questa riga verrà rimosso: i pezzi torneranno disponibili a magazzino. La riga dell'acquisto non è mai stata modificata. Procedere?"
-            loading={cancelingReturn}
-            onConfirm={handleCancelReturn}
-        />
         <AlertDialog open={!!guard} onOpenChange={(o) => { if (!o) setGuard(null); }}>
             <AlertDialogContent>
                 <AlertDialogHeader>

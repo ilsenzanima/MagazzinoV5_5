@@ -7,7 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import {
   Plus, Loader2, FileText, ArrowDownRight, ArrowUpRight, ShoppingBag, Truck, Calendar, Printer, Download, Recycle, Repeat,
-  ArrowUp, ArrowDown, ArrowUpDown,
+  ArrowUp, ArrowDown, ArrowUpDown, Undo2,
 } from "lucide-react";
 import { PaginationControls } from "@/components/ui/pagination-controls";
 import { ListPageHeader } from "@/components/ui/list-page-header";
@@ -44,6 +44,7 @@ const TYPE_OPTIONS = [
   { value: "waste", label: "Eccedenze" },
   { value: "transfer", label: "Trasferimenti" },
   { value: "sale", label: "Vendite" },
+  { value: "return", label: "Resi al fornitore" },
   { value: "draft", label: "Bozze" },
 ];
 
@@ -59,6 +60,8 @@ const getTypeConfig = (type: string) => {
       return { label: 'Uscita', color: 'bg-amber-100 text-amber-700 hover:bg-amber-100', icon: ArrowUpRight };
     case 'sale':
       return { label: 'Vendita', color: 'bg-blue-100 text-blue-700 hover:bg-blue-100', icon: ShoppingBag };
+    case 'return':
+      return { label: 'Reso fornitore', color: 'bg-rose-100 text-rose-700 hover:bg-rose-100', icon: Undo2 };
     default:
       return { label: type, color: 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300', icon: FileText };
   }
@@ -101,6 +104,7 @@ async function quickDownload(e: React.MouseEvent | Event, movement: DeliveryNote
 }
 
 const jobLabel = (m: DeliveryNote) => {
+  if (m.type === 'return') return m.supplierName || "";
   const name = m.jobName || m.jobDescription;
   if (!name) return m.jobCode || "";
   return m.jobClientName ? `${name} - ${m.jobClientName}` : name;
@@ -289,12 +293,20 @@ export default function MovementsContent({ initialMovements, initialTotalItems }
         strip
         title="Movimentazione Merce"
         actions={canEdit && (
-          <Link href="/movements/new" className="w-full sm:w-auto md:hidden">
-            <Button className="bg-blue-600 hover:bg-blue-700 w-full sm:w-auto">
-              <Plus className="mr-2 h-4 w-4" />
-              Nuova Bolla
-            </Button>
-          </Link>
+          <>
+            <Link href="/movements/new" className="w-full sm:w-auto md:hidden">
+              <Button className="bg-blue-600 hover:bg-blue-700 w-full sm:w-auto">
+                <Plus className="mr-2 h-4 w-4" />
+                Nuova Bolla
+              </Button>
+            </Link>
+            <Link href="/movements/reso" className="w-full sm:w-auto">
+              <Button variant="outline" className="w-full sm:w-auto">
+                <Undo2 className="mr-2 h-4 w-4" />
+                Reso al fornitore
+              </Button>
+            </Link>
+          </>
         )}
         search={{ id: "movements-search", label: "Cerca movimenti", value: searchTerm, onChange: setSearchTerm, placeholder: "Cerca per bolla, commessa, causale, articolo, note... (virgola = OR)" }}
         searchActions={

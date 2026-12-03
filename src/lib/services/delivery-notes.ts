@@ -24,6 +24,11 @@ export const mapDbToDeliveryNote = (db: any): DeliveryNote => ({
     appearance: db.appearance,
     packagesCount: db.packages_count,
     notes: db.notes,
+    supplierId: db.supplier_id ?? undefined,
+    supplierName: db.suppliers?.name ?? undefined,
+    purchaseId: db.purchase_id ?? undefined,
+    returnReason: db.return_reason ?? undefined,
+    returnStatus: db.return_status ?? undefined,
     created_at: db.created_at,
     items: db.delivery_note_items?.map((i: any) => ({
         ...i,
@@ -144,7 +149,7 @@ export const deliveryNotesApi = {
 
         let query = supabase
             .from('delivery_notes')
-            .select('*, jobs(code, description, job_name:name, client_id, clients(id, name)), delivery_note_items(quantity, inventory(name, model))', { count: 'exact' });
+            .select('*, suppliers(name), jobs(code, description, job_name:name, client_id, clients(id, name)), delivery_note_items(quantity, inventory(name, model))', { count: 'exact' });
 
         if (type) query = query.eq('type', type);
         if (jobId) query = query.eq('job_id', jobId);
@@ -265,6 +270,7 @@ export const deliveryNotesApi = {
             .from('delivery_notes')
             .select(`
         *,
+        suppliers(name),
         jobs(code, description, site_address, job_name:name, client_id, clients(id, name)),
         delivery_note_items(
           *,
@@ -356,6 +362,58 @@ export const deliveryNotesApi = {
 
             if (itemsError) throw itemsError;
         }
+    },
+
+    // Registra una bolla di reso al fornitore: un'unica operazione nel database, che controlla
+    // permessi, disponibilità nella sede, numero già usato e indirizzo del fornitore
+    createReturn: async (input: {
+        purchaseId: string;
+        number: string;
+        date: string;
+        fromWarehouseId: string;
+        reason: string;
+        notes?: string;
+        lines: { purchaseItemId: string; quantity: number; pieces?: number | null; price?: number | null }[];
+    }): Promise<string> => {
+        const { data, error } = await supabase.rpc('create_supplier_return', {
+            p_purchase_id: input.purchaseId,
+            p_number: input.number,
+            p_date: input.date,
+            p_from_warehouse_id: input.fromWarehouseId,
+            p_reason: input.reason,
+            p_notes: input.notes ?? null,
+            p_lines: input.lines.map((l) => ({
+                purchase_item_id: l.purchaseItemId,
+                quantity: l.quantity,
+                pieces: l.pieces ?? null,
+                price: l.price ?? null,
+            })),
+        });
+        if (error) throw new Error(error.message);
+        return data as string;
+    },
+
+    setReturnStatus: async (id: string, status: string) => {
+        const { error } = await supabase.from('delivery_notes').update({ return_status: status }).eq('id', id);
+        if (error) throw error;
+    },
+
+    // Bolle di reso collegate a una bolla d'acquisto (per i link e per il blocco dei campi)
+    getReturnNotesByPurchase: async (purchaseId: string) => {
+        const { data, error } = await supabase
+            .from('delivery_notes')
+            .select('id, number, date, return_status, delivery_note_items(purchase_item_id, quantity)')
+            .eq('type', 'return')
+            .eq('purchase_id', purchaseId)
+            .order('date', { ascending: false });
+        if (error) throw error;
+        return (data ?? []).map((d: any) => ({
+            id: d.id as string,
+            number: d.number as string,
+            date: d.date as string,
+            returnStatus: d.return_status as string,
+            purchaseItemIds: (d.delivery_note_items ?? []).map((i: any) => i.purchase_item_id as string),
+        }));
     },
 
     delete: async (id: string) => {

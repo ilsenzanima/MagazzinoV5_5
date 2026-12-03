@@ -22,6 +22,7 @@ export default async function MovementDetailPage({ params }: { params: Promise<{
     .from('delivery_notes')
     .select(`
       *,
+      suppliers(name),
       jobs(code, description, site_address, job_name:name, client_id, clients(id, name)),
       delivery_note_items(
         *,
