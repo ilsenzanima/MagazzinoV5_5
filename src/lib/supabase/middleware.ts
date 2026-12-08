@@ -49,7 +49,12 @@ export async function updateSession(request: NextRequest) {
   ) {
     // no user, potentially respond by redirecting the user to the login page
     const url = request.nextUrl.clone()
+    // Ricorda dove voleva andare (es. la pagina di consenso "Accedi con Magazzino"),
+    // così dopo il login ci torna.
+    const wanted = request.nextUrl.pathname + request.nextUrl.search
     url.pathname = '/login'
+    url.search = ''
+    if (wanted !== '/dashboard') url.searchParams.set('next', wanted)
     return NextResponse.redirect(url)
   }
 
