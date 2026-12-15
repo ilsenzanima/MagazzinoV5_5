@@ -176,7 +176,7 @@ export function NotificationBell({ onNavigate }: NotificationBellProps) {
         align="end"
         sideOffset={8}
         collisionPadding={8}
-        className="w-80 max-w-[calc(100vw-1rem)] p-0"
+        className="w-80 sm:w-[26rem] max-w-[calc(100vw-1rem)] p-0"
       >
         <div className="flex items-center justify-between px-3 py-2 border-b">
           <div>
@@ -199,7 +199,7 @@ export function NotificationBell({ onNavigate }: NotificationBellProps) {
 
         {/* Riepilogo: mostra tutti i tipi di avviso controllati, anche quelli a zero */}
         {!loading && !failed && (
-          <div className="flex flex-wrap gap-1.5 px-3 py-2 border-b">
+          <div className="grid grid-cols-2 gap-1 px-3 py-2 border-b">
             {SUMMARY.filter((s) => !s.pref || prefs[s.pref]).map((s) => (
               <button
                 type="button"
@@ -207,11 +207,14 @@ export function NotificationBell({ onNavigate }: NotificationBellProps) {
                 disabled={counts[s.kind] === 0}
                 onClick={() => scrollToKind(s.kind)}
                 className={cn(
-                  "text-xs rounded-full border px-2 py-0.5",
-                  counts[s.kind] > 0 ? "bg-accent font-medium hover:bg-accent/70 cursor-pointer" : "text-muted-foreground cursor-default"
+                  "flex items-center justify-between gap-2 rounded-md border px-2 py-1 text-xs",
+                  counts[s.kind] > 0
+                    ? "border-red-200 bg-red-50 text-red-800 font-medium hover:bg-red-100 cursor-pointer dark:border-red-900 dark:bg-red-950 dark:text-red-200"
+                    : "border-transparent text-muted-foreground/70 cursor-default"
                 )}
               >
-                {s.label}: {counts[s.kind]}
+                <span className="truncate">{s.label}</span>
+                <span className="tabular-nums font-semibold">{counts[s.kind]}</span>
               </button>
             ))}
             {SUMMARY.every((s) => s.pref && !prefs[s.pref]) && (
@@ -261,8 +264,8 @@ export function NotificationBell({ onNavigate }: NotificationBellProps) {
                       >
                         <Icon className={cn("h-4 w-4 mt-0.5 shrink-0", alert.critical ? "text-red-600" : "text-amber-500")} />
                         <span className="min-w-0 flex-1">
-                          <span className="block text-sm font-medium truncate">{alert.title}</span>
-                          <span className="block text-xs text-muted-foreground">{alert.detail}</span>
+                          <span className="block text-[13px] font-medium leading-snug break-words">{alert.title}</span>
+                          <span className="block text-xs leading-snug text-muted-foreground">{alert.detail}</span>
                         </span>
                         {isNew && <span className="shrink-0 text-[10px] font-semibold text-blue-600">NUOVO</span>}
                       </Link>
