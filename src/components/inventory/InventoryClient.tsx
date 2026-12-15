@@ -733,7 +733,7 @@ export default function InventoryClient({ initialItems, initialTotal, initialTyp
                   <TableHead className="w-28 text-right text-xs font-semibold uppercase tracking-wide text-slate-600">Da processare</TableHead>
                     </>
                   )}
-                  {canEditCells && <TableHead className="w-14 border-l" aria-label="Azioni" />}
+                  {canEditCells && <TableHead className="w-20 border-l" aria-label="Azioni" />}
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -829,7 +829,7 @@ export default function InventoryClient({ initialItems, initialTotal, initialTyp
                         </>
                       )}
                       {canEditCells && (
-                        <TableCell className="border-l py-1 text-center" onClick={(e) => e.stopPropagation()}>
+                        <TableCell className="border-l !px-1 py-1 text-center" onClick={(e) => e.stopPropagation()}>
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild><RowActionsButton /></DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
