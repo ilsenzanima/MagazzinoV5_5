@@ -23,6 +23,12 @@ export const CHANGELOG: ChangelogEntry[] = [
     ],
   },
   {
+    version: "5.6.5",
+    date: "2026-12-16",
+    title: "Alias dall'elenco articoli",
+    items: ["Nell'elenco degli articoli c'è una nuova colonna con il pulsante Azioni: da lì puoi aggiungere un alias (altro nome) a un articolo senza aprire la sua scheda."],
+  },
+  {
     version: "5.6.4",
     date: "2026-12-16",
     title: "Ricerca articoli più semplice e altri nomi",
