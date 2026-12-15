@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import {
     Building2, CalendarDays, Calendar, ClipboardList, History, LayoutDashboard, LogOut,
-    Package, Search, Settings, ShieldCheck, ShoppingCart, Store, Truck, Users, Wrench, X, Zap, HardHat, LayoutGrid, MessageSquareText,
+    Package, Search, Settings, ShieldCheck, ShoppingCart, Store, Truck, Users, Wrench, BookOpen, X, Zap, HardHat, LayoutGrid, MessageSquareText,
 } from "lucide-react";
 import { useAuth } from "@/components/auth-provider";
 import { useMobileSearch, useRegisteredActions, useRegisteredNavSection } from "./mobile-actions";
@@ -37,6 +37,7 @@ const NAV_ITEMS: NavItem[] = [
     { label: "Committenti", href: "/clients", icon: Users },
     { label: "Fornitori", href: "/suppliers", icon: Store, staff: true },
     { label: "Impostazioni", href: "/settings", icon: Settings },
+    { label: "Guida", href: "/guida", icon: BookOpen },
     { label: "Strumenti admin", href: "/strumenti", icon: Wrench, admin: true },
 ];
 const RECENT_KEY = "mobile-recent-pages";

@@ -23,6 +23,10 @@ Gestionale interno per **OPI Fire Safe** — magazzino, acquisti, movimentazione
 | **Report** | Export PDF bolle, inventario, presenze |
 | **PWA** | Installabile su mobile/desktop |
 
+## Guida per gli utenti
+
+I testi della guida (come e' pensato il programma e come si usa ogni funzione) sono in `docs/guida/*.md`, un file per argomento, in italiano semplice. Nel sito si leggono alla pagina **Guida** (menu del tuo nome). Per aggiornarla basta modificare il file giusto: l'ordine segue il numero all'inizio del nome. Niente nomi di clienti o fornitori, chiavi o ID: la repo e' pubblica.
+
 ## Setup locale
 
 ### Prerequisiti
