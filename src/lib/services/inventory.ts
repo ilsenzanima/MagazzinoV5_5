@@ -1,4 +1,5 @@
 import { normalizeSearchText } from '@/lib/search/tolerant-search';
+import { rankSimilar, SimilarCandidate, SimilarItem } from '@/lib/search/similar-items';
 import { supabase } from '@/lib/supabase';
 import { stockByLot } from '@/lib/utils/lot-warehouse';
 import { InventoryItem, InventorySupplierCode, Brand, ItemType, Unit } from '@/lib/types';
@@ -146,9 +147,14 @@ export const inventorySupplierCodesApi = {
     }
 };
 
+export type { SimilarItem };
+
 export interface DuplicateCandidate {
     id: string; code: string; name: string; model: string; brand: string; quantity: number;
 }
+
+// Conferma chiesta quando l'articolo che si sta creando è identico a uno già presente (nome, marca, tipologia e variante)
+export const DUPLICATE_CONFIRM = "Esiste già un articolo identico: stesso nome, marca, tipologia e variante.\n\nDi solito conviene usare quello già creato. Vuoi crearne comunque un altro?";
 
 export const MAX_ALIASES = 30;
 export const MAX_ALIAS_LENGTH = 80;
@@ -325,6 +331,69 @@ export const inventoryApi = {
             .map((r: any) => ({
                 id: r.id, code: r.code, name: r.name, model: r.model ?? '', brand: r.brand ?? '', quantity: Number(r.quantity ?? 0),
             }));
+    },
+
+    // Articoli che potrebbero essere lo stesso di quello che si sta scrivendo (avviso doppioni):
+    // stesso nome o nome simile (ricerca tollerante, con alias), stesso codice fornitore, stessa marca e variante.
+    findSimilar: async (q: { name: string; model?: string; brand?: string; supplierCode?: string; excludeId?: string }): Promise<SimilarItem[]> => {
+        const name = (q.name ?? '').trim();
+        const supplierCode = (q.supplierCode ?? '').trim();
+        const model = (q.model ?? '').trim();
+        const brand = (q.brand ?? '').trim();
+        const hasName = normalizeSearchText(name).length >= 3;
+        const hasCode = supplierCode.length >= 3;
+        const hasBrandModel = !!brand && !!model;
+        if (!hasName && !hasCode && !hasBrandModel) return [];
+
+        const cols = 'id, code, name, model, brand, quantity, supplier_code';
+        const exactLike = (v: string) => v.replace(/[%_\\]/g, '\\$&');
+        const byId = new Map<string, SimilarCandidate>();
+        const add = (r: any, flag: 'byNameSearch' | 'bySupplierCode' | 'byBrandModel') => {
+            if (!r || r.id === q.excludeId) return;
+            const cur: SimilarCandidate = byId.get(r.id) ?? {
+                id: r.id, code: r.code, name: r.name ?? '', model: r.model ?? '', brand: r.brand ?? '',
+                quantity: Number(r.quantity ?? 0), supplierCode: r.supplier_code ?? null,
+            };
+            cur[flag] = true;
+            byId.set(r.id, cur);
+        };
+
+        const jobs: Promise<void>[] = [];
+        if (hasName) {
+            jobs.push((async () => {
+                const { data } = await supabase.rpc('get_inventory_search', { p_search: name, p_limit: 30, p_offset: 0 });
+                for (const r of data ?? []) add(r, 'byNameSearch');
+            })());
+        }
+        if (hasCode) {
+            jobs.push((async () => {
+                const { data: own } = await supabase.from('inventory').select(cols).is('deleted_at', null).ilike('supplier_code', exactLike(supplierCode)).limit(10);
+                for (const r of own ?? []) add(r, 'bySupplierCode');
+                const { data: others } = await supabase.from('inventory_supplier_codes').select('inventory_id').ilike('code', exactLike(supplierCode)).limit(10);
+                const ids = (others ?? []).map((o: any) => o.inventory_id).filter(Boolean);
+                if (ids.length > 0) {
+                    const { data: rows } = await supabase.from('inventory').select(cols).is('deleted_at', null).in('id', ids);
+                    for (const r of rows ?? []) add(r, 'bySupplierCode');
+                }
+            })());
+        }
+        if (hasBrandModel) {
+            jobs.push((async () => {
+                const { data } = await supabase.from('inventory').select(cols).is('deleted_at', null)
+                    .ilike('brand', exactLike(brand)).ilike('model', exactLike(model)).limit(10);
+                for (const r of data ?? []) add(r, 'byBrandModel');
+            })());
+        }
+        await Promise.all(jobs);
+        if (byId.size === 0) return [];
+
+        // Gli alias servono per spiegare perché un nome diverso è stato trovato
+        const { data: al } = await supabase.from('inventory').select('id, aliases').in('id', Array.from(byId.keys()));
+        for (const r of al ?? []) {
+            const c = byId.get(r.id);
+            if (c) c.aliases = Array.isArray(r.aliases) ? r.aliases : [];
+        }
+        return rankSimilar({ name, model, brand }, Array.from(byId.values()));
     },
 
     // Varianti già usate per articoli con lo stesso nome (suggerimenti quando la variante è a testo libero)

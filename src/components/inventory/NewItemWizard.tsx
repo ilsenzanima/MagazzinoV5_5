@@ -655,7 +655,7 @@ export const NewItemWizard = forwardRef<NewItemWizardHandle, NewItemWizardProps>
                                     </div>
                                 )}
 
-                                <DuplicateItemsNotice name={draft.name} model={composed} onUse={onUseExisting} />
+                                <DuplicateItemsNotice name={draft.name} model={composed} brand={draft.brand} supplierCode={draft.supplierCode} onUse={onUseExisting} />
 
                                 <div className="space-y-2">
                                     <Label htmlFor="w-desc">Descrizione</Label>

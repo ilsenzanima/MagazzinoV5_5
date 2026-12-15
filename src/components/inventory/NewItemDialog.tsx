@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { notify } from "@/lib/notify";
 import { inventoryApi } from "@/lib/api";
+import { DUPLICATE_CONFIRM } from "@/lib/services/inventory";
+import { confirmDialog } from "@/components/ui/confirm-host";
 import type { InventoryItem } from "@/lib/types";
 import { NewItemWizard, WizardDraft, EMPTY_DRAFT } from "@/components/inventory/NewItemWizard";
 
@@ -32,10 +34,7 @@ export async function createItemFromDraft(draft: WizardDraft): Promise<Inventory
         type: draft.type,
         model: draft.model,
     });
-    if (isDuplicate) {
-        notify.warning("Articolo già presente! Specificare la variante per differenziarlo.");
-        return null;
-    }
+    if (isDuplicate && !(await confirmDialog(DUPLICATE_CONFIRM))) return null;
 
     let imageUrl = draft.imageUrl;
     if (draft.imageFile) {
