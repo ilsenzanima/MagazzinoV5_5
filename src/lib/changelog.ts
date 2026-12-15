@@ -13,6 +13,17 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "5.6.4",
+    date: "2026-12-16",
+    title: "Altri nomi per gli articoli",
+    intro: "Ogni articolo può avere altri nomi, per trovarlo anche se tu lo chiami in modo diverso:",
+    items: [
+      "Nella scheda dell'articolo c'è il riquadro «Altri nomi»: scrivi per esempio «viti nere», premi Invio e si salva subito (senza premere Modifica).",
+      "Gli altri nomi si cercano insieme al nome in tutte le ricerche di articoli, anche con parole in disordine, piccoli errori e il carattere *.",
+      "Possono aggiungerli e toglierli gli utenti con ruolo amministratore e operativo. Conviene metterli per la merce che si cerca più spesso.",
+    ],
+  },
+  {
     version: "5.6.3",
     date: "2026-12-15",
     title: "Bolle di vendita nei costi della commessa",

@@ -44,7 +44,7 @@ export function ItemSearchPanel({ active, onSelect, items, onSearch, loading, on
 
     // Parole in disordine, accenti, piccoli errori di battitura e jolly * (vedi tolerant-search)
     return items.filter((item) =>
-      matchesSearch([item.code, item.name, item.brand, item.type, item.model, item.supplierCode], deferredSearchTerm)
+      matchesSearch([item.code, item.name, item.brand, item.type, item.model, item.supplierCode, ...(item.aliases ?? [])], deferredSearchTerm)
     );
   }, [items, deferredSearchTerm, onSearch]);
 

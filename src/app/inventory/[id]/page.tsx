@@ -68,6 +68,7 @@ import { NotchTabs, NotchActions, NotchButton, NotchHelp } from "@/components/ui
 import { ActionsMenu } from "@/components/ui/actions-menu";
 import { Layers, History, BarChart3 } from "lucide-react";
 import { ItemLots } from "@/components/inventory/ItemLots";
+import { ItemAliases } from "@/components/inventory/ItemAliases";
 import { ItemStats } from "@/components/inventory/ItemStats";
 import { PageControls, paginate } from "@/components/ui/page-controls";
 import { supabase } from "@/lib/supabase";
@@ -1132,6 +1133,12 @@ export default function InventoryDetailPage() {
                     <p className="whitespace-pre-wrap text-sm text-slate-700 dark:text-slate-300">{item.description}</p>
                   </div>
                 )}
+                <ItemAliases
+                  itemId={item.id}
+                  aliases={item.aliases ?? []}
+                  canEdit={userRole === 'admin' || userRole === 'operativo'}
+                  onChange={(aliases) => setItem(prev => (prev ? { ...prev, aliases } : prev))}
+                />
               </CardContent>
             </Card>
 
