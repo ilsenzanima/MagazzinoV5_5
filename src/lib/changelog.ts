@@ -13,6 +13,12 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "5.6.3",
+    date: "2026-12-15",
+    title: "Bolle di vendita nei costi della commessa",
+    items: ["Nella scheda Costi di una commessa ora compaiono anche le bolle di vendita, con l'etichetta Vendita e lo stesso prezzo delle uscite."],
+  },
+  {
     version: "5.6.2",
     date: "2026-12-03",
     title: "Piccoli miglioramenti",
