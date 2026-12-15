@@ -84,6 +84,7 @@ function TodoRow({ href, icon: Icon, text, count, alert }: { href: string; icon:
 }
 
 const SEARCH_SCOPES: { value: string; label: string; path: string }[] = [
+  { value: "all", label: "Tutto", path: "" },
   { value: "inventory", label: "Articoli", path: "/inventory" },
   { value: "jobs", label: "Commesse", path: "/jobs" },
   { value: "suppliers", label: "Fornitori", path: "/suppliers" },
@@ -101,6 +102,14 @@ async function searchHits(scope: string, raw: string): Promise<SearchHit[]> {
   if (q.length < 2) return [];
   const like = `%${q}%`;
   switch (scope) {
+    case "all": {
+      // Ricerca totale: articoli, commesse, operai, committenti, fornitori, acquisti e fatture insieme
+      const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`);
+      if (!res.ok) return [];
+      const json = await res.json() as { categories: { key: string; label: string }[]; results: { cat: string; id: string; title: string; subtitle?: string; href: string }[] };
+      const label = (key: string) => json.categories.find(c => c.key === key)?.label ?? key;
+      return (json.results ?? []).map(r => ({ id: `${r.cat}-${r.id}`, title: r.title, sub: [label(r.cat), r.subtitle].filter(Boolean).join(" · "), href: r.href }));
+    }
     case "inventory": {
       // Stessa ricerca tollerante della pagina Inventario (ordine libero, errori di battitura, jolly *)
       const { data } = await supabase.rpc("get_inventory_search", { p_search: raw.trim(), p_limit: 8, p_offset: 0 });
@@ -147,7 +156,7 @@ export const DashboardClient = memo(function DashboardClient({ stats, todo }: Da
   const monthName = new Date().toLocaleString("it-IT", { month: "long" });
   const phone = usePhone();
   const [query, setQuery] = useState("");
-  const [scope, setScope] = useState("inventory");
+  const [scope, setScope] = useState("all");
 
   // Controlli degli Strumenti admin: si caricano dopo, senza rallentare l'apertura della dashboard
   const [adminTodo, setAdminTodo] = useState<{ unverified: number; anomalies: number; trash: number } | null>(null);
@@ -185,6 +194,8 @@ export const DashboardClient = memo(function DashboardClient({ stats, todo }: Da
 
   const doSearch = () => {
     const q = query.trim();
+    // Ricerca totale: Invio apre il primo risultato (non c'è una pagina unica con tutto)
+    if (scope === "all") { if (hits[0]) router.push(hits[0].href); return; }
     const path = SEARCH_SCOPES.find(s => s.value === scope)?.path ?? "/inventory";
     router.push(q ? `${path}?q=${encodeURIComponent(q)}` : path);
   };
@@ -273,9 +284,11 @@ export const DashboardClient = memo(function DashboardClient({ stats, todo }: Da
                           <ChevronRight className="h-4 w-4 shrink-0 text-slate-300" />
                         </Link>
                       ))}
-                      <button type="button" onClick={doSearch} className="w-full px-4 py-2.5 text-left text-xs font-medium text-blue-600 hover:bg-slate-50 dark:hover:bg-slate-800/50">
-                        Vedi tutti i risultati
-                      </button>
+                      {scope !== "all" && (
+                        <button type="button" onClick={doSearch} className="w-full px-4 py-2.5 text-left text-xs font-medium text-blue-600 hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                          Vedi tutti i risultati
+                        </button>
+                      )}
                     </>
                   )}
                 </Card>

@@ -18,8 +18,9 @@ export const CHANGELOG: ChangelogEntry[] = [
     title: "Altri nomi per gli articoli",
     intro: "Ogni articolo può avere altri nomi, per trovarlo anche se tu lo chiami in modo diverso:",
     items: [
-      "Nella scheda dell'articolo c'è il riquadro «Altri nomi»: scrivi per esempio «viti nere», premi Invio e si salva subito (senza premere Modifica).",
+      "Nella scheda dell'articolo c'è la nuova scheda «Altri nomi». Per aggiungerne uno usa il pulsante + in basso e scegli «Aggiungi alias» (es. «viti nere»): si salva subito, senza premere Modifica.",
       "Gli altri nomi si cercano insieme al nome in tutte le ricerche di articoli, anche con parole in disordine, piccoli errori e il carattere *.",
+      "Nella dashboard la ricerca ora cerca in tutto insieme (articoli, commesse, operai, committenti, fornitori, acquisti, fatture). Se vuoi cercare solo in un elenco, scegli «Cerca in».",
       "Possono aggiungerli e toglierli gli utenti con ruolo amministratore e operativo. Conviene metterli per la merce che si cerca più spesso.",
     ],
   },
