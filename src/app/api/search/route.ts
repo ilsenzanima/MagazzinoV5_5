@@ -57,7 +57,8 @@ const CATS: CatDef[] = [
 ]
 
 // Toglie i caratteri che rompono i filtri di PostgREST
-const clean = (s: string) => s.replace(/[,()%*\\"':]/g, " ").trim()
+// Il * resta: nella ricerca articoli e' il carattere jolly (anche nelle altre categorie vale "qualsiasi testo")
+const clean = (s: string) => s.replace(/[,()%\\"':]/g, " ").trim()
 
 // Ricerca unica per categorie: ogni parola deve comparire in almeno uno dei campi (le regole di accesso restano quelle del database)
 export async function GET(req: NextRequest) {
