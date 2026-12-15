@@ -35,6 +35,9 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { InventoryItem } from "@/lib/mock-data";
 import { inventoryApi, itemTypesApi, ItemType } from "@/lib/api";
 import DashboardLayout from "@/components/layout/DashboardLayout";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { RowActionsButton } from "@/components/ui/row-actions";
+import { QuickAliasDialog } from "@/components/inventory/QuickAliasDialog";
 import { notify } from "@/lib/notify";
 import type { Html5Qrcode } from "html5-qrcode";
 import {
@@ -240,6 +243,7 @@ export default function InventoryClient({ initialItems, initialTotal, initialTyp
   const [kind, setKind] = useState<"materials" | "equipment">(initialKind);
   const [isScanning, setIsScanning] = useState(false);
   const [items, setItems] = useState<InventoryItem[]>(initialItems);
+  const [aliasTarget, setAliasTarget] = useState<{ id: string; name: string } | null>(null);
   const [itemTypes, setItemTypes] = useState<ItemType[]>(initialTypes);
   const [selectedBrand, setSelectedBrand] = useState<string>(initialBrand);
   const [selectedType, setSelectedType] = useState<string>(initialType);
@@ -729,12 +733,13 @@ export default function InventoryClient({ initialItems, initialTotal, initialTyp
                   <TableHead className="w-28 text-right text-xs font-semibold uppercase tracking-wide text-slate-600">Da processare</TableHead>
                     </>
                   )}
+                  {canEditCells && <TableHead className="w-14 border-l" aria-label="Azioni" />}
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {items.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={kind === "equipment" ? 9 : 10} className="py-10 text-center text-slate-400 dark:text-slate-500">
+                    <TableCell colSpan={(kind === "equipment" ? 9 : 10) + (canEditCells ? 1 : 0)} className="py-10 text-center text-slate-400 dark:text-slate-500">
                       <Package className="mx-auto mb-2 h-12 w-12 opacity-20" />
                       <p>Nessun articolo trovato</p>
                     </TableCell>
@@ -822,6 +827,16 @@ export default function InventoryClient({ initialItems, initialTotal, initialTyp
                         {!(pending && (pending.uscita > 0 || pending.reso > 0)) && !vanMap.get(item.id) && <span className="text-slate-300">—</span>}
                       </TableCell>
                         </>
+                      )}
+                      {canEditCells && (
+                        <TableCell className="border-l py-1 text-center" onClick={(e) => e.stopPropagation()}>
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild><RowActionsButton /></DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                              <DropdownMenuItem onClick={() => setAliasTarget({ id: item.id, name: item.name })}>Aggiungi alias</DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </TableCell>
                       )}
                     </TableRow>
                   );
@@ -968,6 +983,7 @@ export default function InventoryClient({ initialItems, initialTotal, initialTyp
           </div>
         </DialogContent>
       </Dialog>
+      <QuickAliasDialog item={aliasTarget} onClose={() => setAliasTarget(null)} />
     </DashboardLayout>
   );
 }
