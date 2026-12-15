@@ -66,6 +66,7 @@ interface MaterialGroup {
     totalPieces?: number
     children: SalRow[]
     linkHref?: string    // internal route to navigate to (load-note or purchase); opens in same tab on mobile, new tab on desktop
+    isSale?: boolean     // bolla di vendita: logica delle uscite, ma etichetta «Vendita»
 }
 
 interface WorkerCostRow {
@@ -330,14 +331,14 @@ export function JobCostiSAL({ jobId, jobCode, jobName, materialCost, movements }
         const groups: MaterialGroup[] = []
 
         // ── 1. Exit / Entry movements grouped by delivery note ────────────────
-        const movMap = new Map<string, { kind: SalRowKind; date: string; ref: string; deliveryNoteId?: string; children: SalRow[] }>()
+        const movMap = new Map<string, { kind: SalRowKind; isSale: boolean; date: string; ref: string; deliveryNoteId?: string; children: SalRow[] }>()
         movements
             // Le bolle interne di vendita (type 'sale') pesano sulla commessa come le uscite
             .filter(m => m.type === 'exit' || m.type === 'sale' || m.type === 'entry')
             .forEach(m => {
                 const gk = m.deliveryNoteId || `ref:${m.reference}`
                 const kind: SalRowKind = m.type === 'entry' ? 'entry' : 'exit'
-                if (!movMap.has(gk)) movMap.set(gk, { kind, date: m.date, ref: m.reference, deliveryNoteId: m.deliveryNoteId, children: [] })
+                if (!movMap.has(gk)) movMap.set(gk, { kind, isSale: m.type === 'sale', date: m.date, ref: m.reference, deliveryNoteId: m.deliveryNoteId, children: [] })
                 const g = movMap.get(gk)!
                 const sign = kind === 'entry' ? -1 : 1
                 const rawPieces = m.pieces ?? (Math.abs(m.quantity || 0) * (m.coefficient || 1))
@@ -363,6 +364,7 @@ export function JobCostiSAL({ jobId, jobCode, jobName, materialCost, movements }
             groups.push({
                 groupId: gk,
                 kind: g.kind,
+                isSale: g.isSale,
                 date: g.date,
                 description: `Bolla ${g.ref}`,
                 totalAmount: g.children.reduce((s, c) => s + c.amount, 0),
@@ -605,7 +607,7 @@ export function JobCostiSAL({ jobId, jobCode, jobName, materialCost, movements }
         const mat: any[][] = [hdrMat.map(h => hdrCell(h))]
 
         expGroups.forEach(g => {
-            const tipo = g.kind === 'ddt' ? 'Acquisto' : g.kind === 'exit' ? 'Uscita' : 'Rientro'
+            const tipo = g.kind === 'ddt' ? 'Acquisto' : g.kind === 'exit' ? (g.isSale ? 'Vendita' : 'Uscita') : 'Rientro'
             g.children.forEach(c => {
                 const col = getSalColor(c.salNames)
                 // Acquisto origine: DDT provenienza per le uscite, il DDT stesso per gli acquisti
@@ -1274,7 +1276,7 @@ export function JobCostiSAL({ jobId, jobCode, jobName, materialCost, movements }
                                                         {new Date(group.date).toLocaleDateString('it-IT')}
                                                     </td>
                                                     <td className="p-2">
-                                                        {group.kind === 'exit' && <Badge variant="outline" className="border-blue-300 text-blue-700 text-xs">Uscita</Badge>}
+                                                        {group.kind === 'exit' && <Badge variant="outline" className="border-blue-300 text-blue-700 text-xs">{group.isSale ? 'Vendita' : 'Uscita'}</Badge>}
                                                         {group.kind === 'entry' && <Badge variant="outline" className="border-orange-300 text-orange-700 text-xs">Rientro</Badge>}
                                                         {group.kind === 'ddt' && <Badge variant="outline" className="border-purple-300 text-purple-700 text-xs">Acquisto</Badge>}
                                                     </td>
