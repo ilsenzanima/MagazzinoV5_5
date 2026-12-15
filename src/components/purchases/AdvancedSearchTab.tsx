@@ -1,5 +1,6 @@
 "use client";
 
+import { matchesSearch } from "@/lib/search/tolerant-search";
 import { useState, useEffect, useMemo, useRef } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
@@ -41,10 +42,10 @@ function scoreAndSort(purchases: PurchaseWithItems[], terms: string[]): ScoredPu
             const matchedItems: string[] = [];
 
             for (const item of p.items) {
-                const fullName = [item.name, item.model].filter(Boolean).join(" ").toLowerCase();
+                const fullName = [item.name, item.model].filter(Boolean).join(" ");
                 for (const term of activeTerms) {
-                    const t = term.trim().toLowerCase();
-                    if (t && fullName.includes(t)) {
+                    const t = term.trim();
+                    if (t && matchesSearch([fullName], t)) {
                         matchedTerms.add(term);
                         if (!matchedItems.includes(item.name)) {
                             matchedItems.push(item.name);
@@ -466,8 +467,8 @@ export function AdvancedSearchTab({
 
                                 <div className="flex flex-wrap gap-1.5">
                                     {p.items.map((item, i) => {
-                                        const fullName = [item.name, item.model].filter(Boolean).join(" ").toLowerCase();
-                                        const isMatch = activeTerms.some(t => fullName.includes(t.trim().toLowerCase()));
+                                        const fullName = [item.name, item.model].filter(Boolean).join(" ");
+                                        const isMatch = activeTerms.some(t => matchesSearch([fullName], t));
                                         return (
                                             <span
                                                 key={i}

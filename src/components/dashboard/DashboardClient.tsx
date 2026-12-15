@@ -96,13 +96,14 @@ interface SearchHit { id: string; title: string; sub?: string; href: string }
 
 // Risultati mentre si scrive: pochi, per capire al volo se e' quello che cerchi
 async function searchHits(scope: string, raw: string): Promise<SearchHit[]> {
-  const q = raw.replace(/[,()%*]/g, " ").trim();
+  // Il * resta: nella ricerca articoli e' il jolly («qualsiasi testo»)
+  const q = raw.replace(/[,()%]/g, " ").trim();
   if (q.length < 2) return [];
   const like = `%${q}%`;
   switch (scope) {
     case "inventory": {
-      const { data } = await supabase.from("inventory").select("id, code, name, brand").is("deleted_at", null)
-        .or(`name.ilike.${like},code.ilike.${like},brand.ilike.${like}`).limit(8);
+      // Stessa ricerca tollerante della pagina Inventario (ordine libero, errori di battitura, jolly *)
+      const { data } = await supabase.rpc("get_inventory_search", { p_search: raw.trim(), p_limit: 8, p_offset: 0 });
       return (data ?? []).map((r: any) => ({ id: r.id, title: r.name, sub: [r.code, r.brand].filter(Boolean).join(" · "), href: `/inventory/${r.id}` }));
     }
     case "jobs": {

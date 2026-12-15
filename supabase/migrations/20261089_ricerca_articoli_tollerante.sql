@@ -4,9 +4,11 @@
 --  2) un piccolo errore di battitura non impedisce più di trovare l'articolo (es. "catongesso", "avvitattore");
 --  3) il carattere jolly * (qualsiasi testo) e ? (una lettera) funziona dentro ogni parola: "vite*cartong*";
 --  4) i risultati che contengono davvero le parole scritte vengono prima, quelli "a somiglianza" dopo.
--- Non cambia nessun dato: sono solo funzioni. pg_trgm è già installato; qui si aggiunge unaccent.
+-- Non cambia nessun dato: sono solo funzioni. pg_trgm è già installato; qui si aggiungono unaccent e fuzzystrmatch.
+-- Si può rieseguire senza problemi (CREATE OR REPLACE).
 
 CREATE EXTENSION IF NOT EXISTS unaccent WITH SCHEMA extensions;
+CREATE EXTENSION IF NOT EXISTS fuzzystrmatch WITH SCHEMA extensions;
 
 -- Testo confrontabile: minuscolo e senza accenti
 CREATE OR REPLACE FUNCTION public.search_norm(t text)
@@ -19,7 +21,8 @@ AS $$ SELECT lower(extensions.unaccent(COALESCE(t, ''))) $$;
 -- Una parola cercata (già normalizzata) corrisponde a un campo (già normalizzato)?
 --  - con * o ? la parola è un modello (jolly);
 --  - altrimenti basta che il campo la contenga;
---  - se p_fuzzy e la parola è solo lettere lunga almeno 5, vale anche una forte somiglianza (errori di battitura).
+--  - se p_fuzzy e la parola è solo lettere lunga almeno 5, vale anche l'errore di battitura:
+--    una lettera di differenza da una parola del campo (due se la parola ha 9 lettere o più), oppure forte somiglianza.
 CREATE OR REPLACE FUNCTION public.inv_word_match(w text, f text, p_fuzzy boolean DEFAULT true)
 RETURNS boolean
 LANGUAGE sql
@@ -31,7 +34,17 @@ AS $$
       f LIKE '%' || replace(replace(replace(replace(replace(w, '\', '\\'), '%', '\%'), '_', '\_'), '*', '%'), '?', '_') || '%'
     ELSE
       position(w IN f) > 0
-      OR (p_fuzzy AND w ~ '^[a-z]{5,}$' AND extensions.word_similarity(w, f) >= 0.6)
+      OR (p_fuzzy AND w ~ '^[a-z]{5,}$' AND (
+        extensions.word_similarity(w, f) >= 0.6
+        OR EXISTS (
+          SELECT 1 FROM regexp_split_to_table(f, '[^a-z0-9]+') AS t
+          WHERE length(t) >= 4
+            AND LEAST(
+                  extensions.levenshtein_less_equal(w, t, CASE WHEN length(w) >= 9 THEN 2 ELSE 1 END),
+                  extensions.levenshtein_less_equal(w, left(t, length(w)), CASE WHEN length(w) >= 9 THEN 2 ELSE 1 END)
+                ) <= CASE WHEN length(w) >= 9 THEN 2 ELSE 1 END
+        )
+      ))
   END
 $$;
 

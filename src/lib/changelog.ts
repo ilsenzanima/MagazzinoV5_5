@@ -19,9 +19,10 @@ export const CHANGELOG: ChangelogEntry[] = [
     intro: "Trovare un articolo è più facile, così non se ne creano di doppi:",
     items: [
       "Le parole possono stare in qualsiasi ordine e gli accenti non contano.",
-      "Un piccolo errore di battitura non blocca più la ricerca (es. «catongesso» trova «cartongesso»).",
+      "Un piccolo errore di battitura non blocca più la ricerca (es. «catongeso» trova «cartongesso»).",
       "Da PC puoi usare il carattere * al posto di «qualsiasi testo»: «vite*cartong*» trova tutte le viti da cartongesso. Il ? vale una sola lettera.",
       "Prima compaiono gli articoli che contengono davvero le parole scritte, poi quelli simili.",
+      "Vale ovunque si cerca un articolo: dashboard, inventario, selettori, movimenti, acquisti, furgoni.",
     ],
   },
   {

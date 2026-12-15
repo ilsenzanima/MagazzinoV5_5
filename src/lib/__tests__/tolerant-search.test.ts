@@ -17,6 +17,8 @@ describe("ricerca tollerante", () => {
     expect(matchesSearch(vite, "catongesso")).toBe(true)
     expect(matchesSearch(vite, "cartongeso vite")).toBe(true)
     expect(matchesSearch(["Avvitatore Makita"], "avvitattore")).toBe(true)
+    // due errori in una parola lunga (manca una r e una s)
+    expect(matchesSearch(vite, "catongeso")).toBe(true)
   })
 
   it("non confonde parole diverse", () => {

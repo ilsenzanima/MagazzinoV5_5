@@ -243,6 +243,13 @@ export const inventoryApi = {
         return map;
     },
 
+    // Id degli articoli che corrispondono a un testo: stessa ricerca tollerante dell'Inventario (per cercare nei documenti)
+    searchItemIds: async (term: string, limit = 300): Promise<string[]> => {
+        const { data, error } = await supabase.rpc('get_inventory_search', { p_search: term, p_limit: limit, p_offset: 0 });
+        if (error) throw error;
+        return (data ?? []).map((r: any) => r.id as string);
+    },
+
     // Check Duplicate
     checkDuplicate: async (item: { name: string; brand: string; type: string; model: string }) => {
         const { data, error } = await supabase.rpc('check_inventory_duplicate', {
