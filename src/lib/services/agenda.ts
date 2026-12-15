@@ -106,6 +106,13 @@ const addDaysIso = (isoDate: string, n: number) => {
 
 const AUTO_WARNING_DAYS = 60;
 
+// La data di una voce importata è la SCADENZA, non un appuntamento: titolo e nota lo dicono chiaramente
+const itDate = (isoDate: string) => isoDate.split('-').reverse().join('/');
+const expiryTitle = (who: string | undefined, what: string, expiry: string, today: string) =>
+    `${who} · ${what} ${expiry < today ? 'scaduto' : 'in scadenza'}`;
+const expiryNote = (expiry: string, today: string) =>
+    expiry < today ? `Scaduto il ${itDate(expiry)}` : expiry === today ? 'Scade oggi' : `Scade il ${itDate(expiry)}`;
+
 // Voci importate in automatico: permessi/ferie richiesti, ultimo attestato di ogni corso e ultima visita medica in scadenza
 export async function getAutoItems(client: SupabaseClient): Promise<AgendaItem[]> {
     const today = todayIso();
@@ -152,7 +159,8 @@ export async function getAutoItems(client: SupabaseClient): Promise<AgendaItem[]
         if (expiry > limit) return;
         out.push({
             ...blank, id: `course-${c.id}`, kind: 'corso', auto: 'course', href: `/workers/${c.worker_id}`,
-            title: `${names.get(c.worker_id)} · scadenza ${c.course_name}`,
+            title: expiryTitle(names.get(c.worker_id), `corso ${c.course_name}`, expiry, today),
+            notes: expiryNote(expiry, today),
             date: expiry, endDate: null, workerId: c.worker_id, workerName: names.get(c.worker_id) ?? null, done: false,
         });
     });
@@ -168,7 +176,8 @@ export async function getAutoItems(client: SupabaseClient): Promise<AgendaItem[]
         if (!e.next_exam_date || e.next_exam_date > limit) return;
         out.push({
             ...blank, id: `exam-${e.id}`, kind: 'visita', auto: 'exam', href: `/workers/${e.worker_id}`,
-            title: `${names.get(e.worker_id)} · prossima visita medica`,
+            title: expiryTitle(names.get(e.worker_id), 'visita medica', e.next_exam_date, today).replace('visita medica scaduto', 'visita medica scaduta'),
+            notes: expiryNote(e.next_exam_date, today),
             date: e.next_exam_date, endDate: null, workerId: e.worker_id, workerName: names.get(e.worker_id) ?? null, done: false,
         });
     });
@@ -176,7 +185,8 @@ export async function getAutoItems(client: SupabaseClient): Promise<AgendaItem[]
     (qRes.data ?? []).forEach((q: any) => {
         out.push({
             ...blank, id: `equip-${q.id}`, kind: 'scadenza', auto: 'equipment', href: `/inventory/${q.id}`,
-            title: `${q.name} · verifica attrezzatura`,
+            title: `${q.name} · verifica attrezzatura ${q.next_check_date < today ? 'scaduta' : 'in scadenza'}`,
+            notes: expiryNote(q.next_check_date, today),
             date: q.next_check_date, endDate: null, location: q.location || null, workerId: null, workerName: null, done: false,
         });
     });
