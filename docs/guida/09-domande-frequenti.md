@@ -27,7 +27,7 @@ Dipende dall'analisi costi (prezzo manuale) o dal prezzo massimo degli ultimi 6 
 Probabilmente il tuo ruolo è **user** (solo consultazione). Chiedi a un admin.
 
 **Non vedo la scheda Economico di una commessa.**
-È riservata agli admin.
+È riservata ad admin e operativi: se hai il ruolo user non la vedi.
 
 **Ho eliminato per sbaglio.**
 Un admin può ripristinarlo dal **Cestino** entro 30 giorni.

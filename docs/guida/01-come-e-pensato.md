@@ -30,7 +30,7 @@ Ogni persona ha un ruolo, deciso da un amministratore.
 | Creare articoli, acquisti, movimenti, commesse | No | Sì | Sì |
 | Vedere i prezzi dei materiali in commessa | No (vede "Riservato") | Sì | Sì |
 | Agenda, Conformità, Cantieri ospiti, Offerte, Analisi costi, Report | No | Sì | Sì |
-| Scheda **Economico** della commessa (costi, SAL, fatturazione) | No | No | Sì |
+| Scheda **Economico** della commessa (costi, SAL, fatturazione) | No | Sì | Sì |
 | Strumenti admin (controllo articoli, utenti, cestino, backup) | No | No | Sì |
 | Cambiare il ruolo di una persona | No | No | Sì |
 

@@ -22,7 +22,7 @@ Dentro una commessa le schede sono raggruppate:
 - **Conformità**, **Documenti Cantiere**, **Documenti Commessa**: caricamento di file per **tipo** (i tipi si decidono negli elenchi). Esistono anche raccolte di foto.
 - **Ordini**.
 
-**Economico** (solo admin)
+**Economico** (admin e operativi)
 - **Costi**: costi di materiali, mano d'opera e SAL; le bolle di vendita compaiono con l'etichetta *Vendita*.
 - **Analisi costi**: il confronto tra quanto previsto e quanto speso.
 - **Fatturazione**.
@@ -56,4 +56,4 @@ I prezzi si vedono solo agli admin e agli operativi.
 
 - La commessa raccoglie materiali, ore, documenti e costi.
 - Prezzo = manuale, altrimenti massimo degli ultimi 6 mesi su acquisti veri.
-- La scheda Economico è solo per gli admin.
+- La scheda Economico è per admin e operativi.
