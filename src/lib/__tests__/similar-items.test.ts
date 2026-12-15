@@ -11,8 +11,19 @@ describe("avviso doppioni: motivi e ordine", () => {
 
   it("stesso nome ma altra variante non è identico", () => {
     const r = rankSimilar({ name: "Vite", model: "3,5x35" }, [base({ id: "a", name: "Vite", model: "3,5x30", byNameSearch: true })])
+    // la variante scritta è diversa: non è più un doppione, l'avviso sparisce
+    expect(r).toHaveLength(0)
+  })
+
+  it("senza variante scritta mostra lo stesso nome con le sue varianti", () => {
+    const r = rankSimilar({ name: "Vite" }, [base({ id: "a", name: "Vite", model: "3,5x30", byNameSearch: true })])
     expect(r[0].exact).toBe(false)
-    expect(r[0].reasons).toEqual(["stesso nome, altra variante"])
+    expect(r[0].reasons).toEqual(["stesso nome (variante: 3,5x30)"])
+  })
+
+  it("stessa marca e variante ma nome diverso non basta", () => {
+    expect(rankSimilar({ name: "Porta REI", model: "60", brand: "Promat" }, [base({ id: "a", name: "Pannello", model: "60", brand: "Promat", byBrandModel: true })])).toHaveLength(0)
+    expect(rankSimilar({ name: "Porta REI", model: "60", brand: "Promat" }, [base({ id: "b", name: "Porta REI 60 min", model: "60", brand: "Promat", byBrandModel: true, byNameSearch: true })])[0].reasons).toContain("stessa marca e stessa variante")
   })
 
   it("trova un nome completamente diverso dal codice fornitore o dall'alias", () => {
@@ -27,7 +38,7 @@ describe("avviso doppioni: motivi e ordine", () => {
 
   it("mette prima i più probabili, al massimo 5, e scarta chi non ha motivi", () => {
     const many = Array.from({ length: 8 }, (_, i) => base({ id: `n${i}`, name: `Simile ${i}`, byNameSearch: true }))
-    const r = rankSimilar({ name: "qualcosa" }, [base({ id: "no", name: "Mai trovato" }), ...many, base({ id: "bm", name: "Zeta", byBrandModel: true })])
+    const r = rankSimilar({ name: "qualcosa" }, [base({ id: "no", name: "Mai trovato" }), ...many, base({ id: "bm", name: "Zeta", bySupplierCode: true })])
     expect(r).toHaveLength(5)
     expect(r[0].id).toBe("bm")
     expect(r.find(x => x.id === "no")).toBeUndefined()

@@ -40,9 +40,11 @@ export function describeCandidate(q: SimilarQuery, c: SimilarCandidate): Similar
     exact = true
     score = 100
     reasons.push(qModel ? "stesso nome e stessa variante" : "stesso nome")
-  } else if (sameName) {
+  } else if (sameName && !qModel) {
+    // Variante non ancora indicata: si mostrano gli articoli con lo stesso nome (e le loro varianti).
+    // Se la variante è scritta e diversa, non è più un doppione: l'avviso sparisce.
     score = Math.max(score, 30)
-    reasons.push("stesso nome, altra variante")
+    reasons.push(c.model ? `stesso nome (variante: ${c.model})` : "stesso nome")
   }
 
   if (c.bySupplierCode) {
@@ -58,12 +60,13 @@ export function describeCandidate(q: SimilarQuery, c: SimilarCandidate): Similar
     }
   }
 
-  if (c.byBrandModel) {
+  // Stessa marca e variante da sola non basta (la stessa misura esiste su prodotti diversi): conta solo se anche il nome è affine
+  if (c.byBrandModel && c.byNameSearch) {
     score = Math.max(score, 50)
     reasons.push("stessa marca e stessa variante")
   }
 
-  if (!reasons.length && c.byNameSearch) {
+  if (!reasons.length && !sameName && c.byNameSearch) {
     score = 20
     reasons.push("nome simile")
   }
