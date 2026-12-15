@@ -15,13 +15,13 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "5.6.4",
     date: "2026-12-16",
-    title: "Altri nomi per gli articoli",
-    intro: "Ogni articolo può avere altri nomi, per trovarlo anche se tu lo chiami in modo diverso:",
+    title: "Ricerca articoli più semplice e altri nomi",
+    intro: "Trovare un articolo è più facile, così non se ne creano di doppi:",
     items: [
-      "Nella scheda dell'articolo c'è la nuova scheda «Altri nomi». Per aggiungerne uno usa il pulsante + in basso e scegli «Aggiungi alias» (es. «viti nere»): si salva subito, senza premere Modifica.",
-      "Gli altri nomi si cercano insieme al nome in tutte le ricerche di articoli, anche con parole in disordine, piccoli errori e il carattere *.",
+      "Ricerca più tollerante in tutti gli elenchi di articoli (inventario, selettori, movimenti, acquisti e altri): le parole possono stare in qualsiasi ordine, gli accenti non contano e un piccolo errore di battitura non blocca più la ricerca (es. «catongeso» trova «cartongesso»).",
+      "Da PC puoi usare il carattere * al posto di «qualsiasi testo» (es. «vite*cartong*» trova tutte le viti da cartongesso) e il ? al posto di una sola lettera.",
       "Nella dashboard la ricerca ora cerca in tutto insieme (articoli, commesse, operai, committenti, fornitori, acquisti, fatture). Se vuoi cercare solo in un elenco, scegli «Cerca in».",
-      "Possono aggiungerli e toglierli gli utenti con ruolo amministratore e operativo. Conviene metterli per la merce che si cerca più spesso.",
+      "Nuova scheda «Altri nomi» nell'articolo: per aggiungerne uno usa il pulsante + in basso e scegli «Aggiungi alias» (es. «viti nere»). Si salva subito, senza premere Modifica, e si cerca insieme al nome in tutte le ricerche di articoli.",
     ],
   },
   {
