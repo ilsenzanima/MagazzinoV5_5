@@ -23,7 +23,7 @@ export async function GET(req: NextRequest) {
   const autos = (await getAutoItems(admin)).filter(i => !i.done && i.auto !== "leave" && (i.endDate ?? i.date) <= addDays(today, 7))
   const lines = [
     ...reminders.map(i => `${kindInfo(i.kind).label}: ${i.title}${(i.endDate ?? i.date) < today ? " (scaduto)" : i.date <= today ? " (oggi)" : ""}`),
-    ...autos.map(i => `${i.title}${i.date < today ? " (scaduto)" : ""}`),
+    ...autos.map(i => (i.notes ? `${i.title}: ${i.notes.toLowerCase()}` : i.title)),
   ]
 
   // Articoli con scorta minima impostata ed esauriti (come nella campanella: solo quelli gia' verificati)
