@@ -283,7 +283,7 @@ export function JobCostiSAL({ jobId, jobCode, jobName, materialCost, movements }
     const priceItemIdsKey = useMemo(() => {
         const ids = new Set<string>()
         for (const m of movements) {
-            if ((m.type === 'exit' || m.type === 'entry' || m.type === 'purchase') && m.itemId) ids.add(m.itemId)
+            if ((m.type === 'exit' || m.type === 'sale' || m.type === 'entry' || m.type === 'purchase') && m.itemId) ids.add(m.itemId)
         }
         return Array.from(ids).sort().join(',')
     }, [movements])
@@ -332,7 +332,8 @@ export function JobCostiSAL({ jobId, jobCode, jobName, materialCost, movements }
         // ── 1. Exit / Entry movements grouped by delivery note ────────────────
         const movMap = new Map<string, { kind: SalRowKind; date: string; ref: string; deliveryNoteId?: string; children: SalRow[] }>()
         movements
-            .filter(m => m.type === 'exit' || m.type === 'entry')
+            // Le bolle interne di vendita (type 'sale') pesano sulla commessa come le uscite
+            .filter(m => m.type === 'exit' || m.type === 'sale' || m.type === 'entry')
             .forEach(m => {
                 const gk = m.deliveryNoteId || `ref:${m.reference}`
                 const kind: SalRowKind = m.type === 'entry' ? 'entry' : 'exit'
