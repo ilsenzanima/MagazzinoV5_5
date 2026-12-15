@@ -1,5 +1,6 @@
 "use client"
 
+import { matchesSearch } from "@/lib/search/tolerant-search";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Loader2, RefreshCw, ShieldAlert } from "lucide-react";
@@ -45,11 +46,9 @@ export function ConfezioniList({ embedded = false }: { embedded?: boolean }) {
     }, [isAdmin]);
 
     const visible = useMemo(() => {
-        const q = search.trim().toLowerCase();
         return items.filter(it => {
             if (onlyMissing && it.packQuantity !== null) return false;
-            if (!q) return true;
-            return [it.name, it.model, it.brand, it.code].some(v => (v ?? "").toLowerCase().includes(q));
+            return matchesSearch([it.name, it.model, it.brand, it.code], search);
         });
     }, [items, search, onlyMissing]);
 

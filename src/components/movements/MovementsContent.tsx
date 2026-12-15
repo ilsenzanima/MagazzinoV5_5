@@ -1,5 +1,6 @@
 "use client"
 
+import { matchesSearch } from "@/lib/search/tolerant-search";
 import { notify } from "@/lib/notify";
 
 import { Button } from "@/components/ui/button";
@@ -150,10 +151,8 @@ export default function MovementsContent({ initialMovements, initialTotalItems }
     if (type !== "all" && type !== "draft" && d.type !== type) return false;
     if (jobId && d.jobId !== jobId) return false;
     if (!debouncedSearch) return true;
-    const hay = [d.number, d.causal, d.notes, d.pickupLocation, d.deliveryLocation, d.jobCode, jobLabel(d), ...(d.itemNames ?? [])]
-      .join(" ").toLowerCase();
-    return debouncedSearch.toLowerCase().split(",").some(group =>
-      group.trim().split(/\s+/).filter(Boolean).every(w => hay.includes(w)));
+    const fields = [d.number, d.causal, d.notes, d.pickupLocation, d.deliveryLocation, d.jobCode, jobLabel(d), ...(d.itemNames ?? [])];
+    return debouncedSearch.split(",").some(group => matchesSearch(fields, group));
   };
   const matchingDrafts = drafts.filter(draftMatches);
   // Una bozza compare nella pagina in cui la collocherebbe l'ordinamento corrente

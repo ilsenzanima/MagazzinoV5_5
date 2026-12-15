@@ -13,6 +13,18 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "5.6.4",
+    date: "2026-12-16",
+    title: "Ricerca articoli più semplice e altri nomi",
+    intro: "Trovare un articolo è più facile, così non se ne creano di doppi:",
+    items: [
+      "Ricerca più tollerante in tutti gli elenchi di articoli (inventario, selettori, movimenti, acquisti e altri): le parole possono stare in qualsiasi ordine, gli accenti non contano e un piccolo errore di battitura non blocca più la ricerca (es. «catongeso» trova «cartongesso»).",
+      "Da PC puoi usare il carattere * al posto di «qualsiasi testo» (es. «vite*cartong*» trova tutte le viti da cartongesso) e il ? al posto di una sola lettera.",
+      "Nella dashboard la ricerca ora cerca in tutto insieme (articoli, commesse, operai, committenti, fornitori, acquisti, fatture). Se vuoi cercare solo in un elenco, scegli «Cerca in».",
+      "Nuova scheda «Altri nomi» nell'articolo: per aggiungerne uno usa il pulsante + in basso e scegli «Aggiungi alias» (es. «viti nere»). Si salva subito, senza premere Modifica, e si cerca insieme al nome in tutte le ricerche di articoli.",
+    ],
+  },
+  {
     version: "5.6.3",
     date: "2026-12-15",
     title: "Bolle di vendita nei costi della commessa",

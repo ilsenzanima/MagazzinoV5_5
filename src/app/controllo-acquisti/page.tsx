@@ -1,5 +1,6 @@
 "use client"
 
+import { matchesSearch } from "@/lib/search/tolerant-search";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { AlertTriangle, Loader2, Package, RefreshCw, ShieldAlert, Users } from "lucide-react";
@@ -60,9 +61,8 @@ export function ControlloAcquistiContent({ embedded = false }: { embedded?: bool
         item.hasPriceAnomaly || item.hasPackIssue || item.hasMultipleAuthors;
 
     const visible = useMemo(() => {
-        const q = search.trim().toLowerCase();
         return items.filter(item => {
-            if (q && !item.itemName.toLowerCase().includes(q)) return false;
+            if (!matchesSearch([item.itemName], search)) return false;
             if (mode === 'price') return item.hasPriceAnomaly;
             if (mode === 'pack') return item.hasPackIssue;
             if (mode === 'authors') return item.hasMultipleAuthors;

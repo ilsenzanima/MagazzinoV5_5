@@ -31,6 +31,7 @@ export interface InventoryItem {
     pieces?: number;
     realPieces?: number;  // Real physical pieces count from inventory
     supplierCode?: string;
+    aliases?: string[]; // nomi alternativi, cercati insieme al nome
     realQuantity?: number | null;
     model?: string;
     packQuantity?: number | null; // quantità normale per confezione, nell'unità dell'articolo

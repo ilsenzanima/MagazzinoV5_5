@@ -4,6 +4,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { InventoryItem } from "@/lib/api";
 import { Search, Package, Plus, Loader2 } from "lucide-react";
 import { useState, useMemo, useDeferredValue, useEffect } from "react";
+import { matchesSearch } from "@/lib/search/tolerant-search";
 import { Badge } from "@/components/ui/badge";
 
 export interface ItemSearchPanelProps {
@@ -39,17 +40,11 @@ export function ItemSearchPanel({ active, onSelect, items, onSearch, loading, on
     // If server-side search is enabled, assume items are already filtered
     if (onSearch) return items;
 
-    const term = deferredSearchTerm.toLowerCase();
-    if (!term) return items;
+    if (!deferredSearchTerm.trim()) return items;
 
-    return items.filter(
-      (item) =>
-        item.code.toLowerCase().includes(term) ||
-        item.name.toLowerCase().includes(term) ||
-        item.brand.toLowerCase().includes(term) ||
-        item.type.toLowerCase().includes(term) ||
-        (item.model?.toLowerCase().includes(term) ?? false) ||
-        (item.supplierCode?.toLowerCase().includes(term) ?? false)
+    // Parole in disordine, accenti, piccoli errori di battitura e jolly * (vedi tolerant-search)
+    return items.filter((item) =>
+      matchesSearch([item.code, item.name, item.brand, item.type, item.model, item.supplierCode, ...(item.aliases ?? [])], deferredSearchTerm)
     );
   }, [items, deferredSearchTerm, onSearch]);
 

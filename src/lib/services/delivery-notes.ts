@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import { inventoryApi } from './inventory';
 import { DeliveryNote, DeliveryNoteItem } from '@/lib/types';
 import { fetchWithTimeout } from './utils';
 import { transferSequence } from '@/lib/utils/note-number';
@@ -180,12 +181,12 @@ export const deliveryNotesApi = {
                 // Search by inventory item names
                 let dnIds: string[] = [];
                 if (term.length > 2 && !hasSlash) {
-                    const { data: inv } = await supabase.from('inventory').select('id').ilike('name', `%${term}%`);
-                    if (inv && inv.length > 0) {
+                    const invIds = await inventoryApi.searchItemIds(term);
+                    if (invIds.length > 0) {
                         const { data: dni } = await supabase
                             .from('delivery_note_items')
                             .select('delivery_note_id')
-                            .in('inventory_id', inv.map((i: any) => i.id));
+                            .in('inventory_id', invIds);
                         dnIds = [...new Set((dni || []).map((d: any) => d.delivery_note_id))];
                     }
                 }

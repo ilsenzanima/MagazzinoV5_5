@@ -1,5 +1,6 @@
 "use client"
 
+import { matchesSearch } from "@/lib/search/tolerant-search";
 import { useCallback, useEffect, useMemo, useState } from "react"
 import Link from "next/link"
 import { AlertTriangle, ExternalLink, Loader2, ShieldCheck } from "lucide-react"
@@ -136,8 +137,7 @@ export function ArticoliControlli() {
   ], [items, untracked, negative, orphaned])
 
   const counts: Record<Kind, number> = { nuovi: items.length, "fuori-lotto": untracked.length, "lotti-negativi": negative.length, "commesse-eliminate": orphaned.length }
-  const q = search.trim().toLowerCase()
-  const rows = allRows.filter(r => (kind === "all" || r.kind === kind) && (!q || [r.code, r.title, r.sub, r.detail].some(v => (v ?? "").toLowerCase().includes(q))))
+  const rows = allRows.filter(r => (kind === "all" || r.kind === kind) && matchesSearch([r.code, r.title, r.sub, r.detail], search))
 
   if (userRole !== "admin") {
     return <div className="py-24 text-center text-slate-500"><ShieldCheck className="mx-auto mb-4 h-12 w-12 opacity-20" />Accesso riservato agli amministratori.</div>

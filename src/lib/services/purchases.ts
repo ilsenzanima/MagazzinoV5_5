@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import { inventoryApi } from './inventory';
 import { shortWarehouseName, stockByLot } from '@/lib/utils/lot-warehouse';
 import { Purchase, PurchaseItem } from '@/lib/types';
 import { fetchWithTimeout, getSoftDeletePayload } from './utils';
@@ -129,9 +130,9 @@ export const purchasesApi = {
                 // Also search by inventory item names
                 let pIds: string[] = [];
                 if (term.length > 2) {
-                    const { data: inv } = await supabase.from('inventory').select('id').ilike('name', `%${term}%`);
-                    if (inv && inv.length > 0) {
-                        const { data: pi } = await supabase.from('purchase_items').select('purchase_id').in('item_id', inv.map((i: any) => i.id));
+                    const invIds = await inventoryApi.searchItemIds(term);
+                    if (invIds.length > 0) {
+                        const { data: pi } = await supabase.from('purchase_items').select('purchase_id').in('item_id', invIds);
                         pIds = [...new Set((pi || []).map((p: any) => p.purchase_id))];
                     }
                 }

@@ -1,5 +1,6 @@
 "use client"
 
+import { matchesSearch } from "@/lib/search/tolerant-search";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Truck } from "lucide-react";
@@ -38,9 +39,8 @@ export function VansView({ tabs }: { tabs: Tabs }) {
     }, []);
 
     const rows = useMemo(() => {
-        const terms = search.toLowerCase().split(/\s+/).filter(Boolean);
         return vans.filter(v => (showArchived || !v.archived) &&
-            terms.every(t => [v.name, v.plate, ...v.items.map(i => i.inventoryName)].filter(Boolean).join(" ").toLowerCase().includes(t)));
+            matchesSearch([v.name, v.plate, ...v.items.map(i => i.inventoryName)], search));
     }, [vans, search, showArchived]);
 
     const create = async () => {

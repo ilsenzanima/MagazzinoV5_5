@@ -68,6 +68,7 @@ import { NotchTabs, NotchActions, NotchButton, NotchHelp } from "@/components/ui
 import { ActionsMenu } from "@/components/ui/actions-menu";
 import { Layers, History, BarChart3 } from "lucide-react";
 import { ItemLots } from "@/components/inventory/ItemLots";
+import { ItemAliases } from "@/components/inventory/ItemAliases";
 import { ItemStats } from "@/components/inventory/ItemStats";
 import { PageControls, paginate } from "@/components/ui/page-controls";
 import { supabase } from "@/lib/supabase";
@@ -104,6 +105,7 @@ export default function InventoryDetailPage() {
   // Edit Mode State
   const [isEditing, setIsEditing] = useState(false);
   const [showAddCode, setShowAddCode] = useState(false);
+  const [showAddAlias, setShowAddAlias] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [brands, setBrands] = useState<Brand[]>([]);
   const [types, setTypes] = useState<ItemType[]>([]);
@@ -1161,6 +1163,16 @@ export default function InventoryDetailPage() {
                 </Card>
               </div>
             </div>
+
+            {/* Altri nomi (alias): si aggiungono dal pulsante + in basso */}
+            <ItemAliases
+                itemId={item.id}
+                aliases={item.aliases ?? []}
+                canEdit={userRole === 'admin' || userRole === 'operativo'}
+                onChange={(aliases) => setItem(prev => (prev ? { ...prev, aliases } : prev))}
+                addOpen={showAddAlias}
+                onAddOpenChange={setShowAddAlias}
+              />
             </div>
 
             {/* Le altre schede: nello spazio che avanza */}
@@ -1171,7 +1183,7 @@ export default function InventoryDetailPage() {
         )}
 
         {(userRole === 'admin' || userRole === 'operativo') && !isEditing && (
-          <FloatingAddButton actions={[{ label: "Aggiungi codice fornitore", onClick: () => setShowAddCode(true) }]} />
+          <FloatingAddButton actions={[{ label: "Aggiungi codice fornitore", onClick: () => setShowAddCode(true) }, { label: "Aggiungi alias", onClick: () => setShowAddAlias(true) }]} />
         )}
 
         <Dialog open={showAddCode} onOpenChange={setShowAddCode}>

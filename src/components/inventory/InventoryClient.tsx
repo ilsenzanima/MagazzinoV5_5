@@ -482,7 +482,7 @@ export default function InventoryClient({ initialItems, initialTotal, initialTyp
             </Button>
           </Link>
         )}
-        search={{ id: "inventory-search", label: "Cerca articoli", value: searchTerm, onChange: setSearchTerm, placeholder: "Cerca Articoli (Nome, Codice, Marca, Tipologia...)" }}
+        search={{ id: "inventory-search", label: "Cerca articoli", value: searchTerm, onChange: setSearchTerm, placeholder: "Cerca Articoli (Nome, Codice, Marca... usa * per \"qualsiasi testo\")" }}
         searchActions={
           <>
         {anyFilterActive && (

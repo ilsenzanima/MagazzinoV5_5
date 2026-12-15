@@ -1,3 +1,4 @@
+import { normalizeSearchText } from '@/lib/search/tolerant-search';
 import { supabase } from '@/lib/supabase';
 import { stockByLot } from '@/lib/utils/lot-warehouse';
 import { InventoryItem, InventorySupplierCode, Brand, ItemType, Unit } from '@/lib/types';
@@ -66,6 +67,7 @@ export const mapDbItemToInventoryItem = (dbItem: any): InventoryItem => ({
     pieces: dbItem.pieces,
     realPieces: dbItem.pieces,  // Real physical pieces count
     supplierCode: dbItem.supplier_code,
+    aliases: Array.isArray(dbItem.aliases) ? dbItem.aliases : [],
     realQuantity: dbItem.real_quantity,
     model: dbItem.model,
     packQuantity: dbItem.pack_quantity !== null && dbItem.pack_quantity !== undefined ? Number(dbItem.pack_quantity) : null,
@@ -92,6 +94,7 @@ export const mapInventoryItemToDbItem = (item: Partial<InventoryItem>) => {
     if (item.unit !== undefined) dbItem.unit = item.unit;
     if (item.coefficient !== undefined) dbItem.coefficient = item.coefficient;
     if (item.supplierCode !== undefined) dbItem.supplier_code = item.supplierCode;
+    if (item.aliases !== undefined) dbItem.aliases = item.aliases;
     if (item.realQuantity !== undefined) dbItem.real_quantity = item.realQuantity;
     if (item.model !== undefined) dbItem.model = item.model;
     if (item.packQuantity !== undefined) dbItem.pack_quantity = item.packQuantity;
@@ -146,6 +149,23 @@ export const inventorySupplierCodesApi = {
 export interface DuplicateCandidate {
     id: string; code: string; name: string; model: string; brand: string; quantity: number;
 }
+
+export const MAX_ALIASES = 30;
+export const MAX_ALIAS_LENGTH = 80;
+
+// Alias puliti: spazi ridotti, niente vuoti o doppioni (senza distinguere maiuscole e accenti), lunghezza e numero limitati
+export const cleanAliases = (list: string[]): string[] => {
+    const seen = new Set<string>();
+    const out: string[] = [];
+    for (const raw of list) {
+        const a = String(raw ?? '').replace(/\s+/g, ' ').trim().slice(0, MAX_ALIAS_LENGTH);
+        const key = normalizeSearchText(a);
+        if (!a || seen.has(key)) continue;
+        seen.add(key);
+        out.push(a);
+    }
+    return out.slice(0, MAX_ALIASES);
+};
 
 // Nome o variante confrontati senza maiuscole e con gli spazi ridotti
 const normalizeForCompare = (value: string | null | undefined): string =>
@@ -241,6 +261,21 @@ export const inventoryApi = {
         if (error) throw error;
         for (const r of data ?? []) map.set(r.item_id, (map.get(r.item_id) || 0) + (Number(r.quantity) || 0));
         return map;
+    },
+
+    // Id degli articoli che corrispondono a un testo: stessa ricerca tollerante dell'Inventario (per cercare nei documenti)
+    searchItemIds: async (term: string, limit = 300): Promise<string[]> => {
+        const { data, error } = await supabase.rpc('get_inventory_search', { p_search: term, p_limit: limit, p_offset: 0 });
+        if (error) throw error;
+        return (data ?? []).map((r: any) => r.id as string);
+    },
+
+    // Salva i nomi alternativi dell'articolo (puliti: senza vuoti, doppioni e testi troppo lunghi)
+    setAliases: async (id: string, aliases: string[]): Promise<string[]> => {
+        const clean = cleanAliases(aliases);
+        const { error } = await supabase.from('inventory').update({ aliases: clean }).eq('id', id);
+        if (error) throw error;
+        return clean;
     },
 
     // Check Duplicate

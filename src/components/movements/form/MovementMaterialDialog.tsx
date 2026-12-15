@@ -38,6 +38,7 @@ import { HelpTip } from "@/components/ui/help-tip";
 import { NotchTabs, NotchHelp } from "@/components/ui/notch-tabs";
 import { notify } from "@/lib/notify";
 import { isElsewhere, locateLot, shortWarehouseName, WarehouseQty } from "@/lib/utils/lot-warehouse";
+import { matchesSearch } from "@/lib/search/tolerant-search";
 
 interface MovementMaterialDialogProps {
     open: boolean;
@@ -236,11 +237,7 @@ export function MovementMaterialDialog({
             a.itemName.localeCompare(b.itemName)
         );
         if (!searchTerm.trim()) return sorted;
-        const words = searchTerm.toLowerCase().split(/\s+/).filter((w) => w.length > 0);
-        return sorted.filter((b) => {
-            const target = `${b.itemName} ${b.itemCode} ${b.itemModel || ""}`.toLowerCase();
-            return words.every((w) => target.includes(w));
-        });
+        return sorted.filter((b) => matchesSearch([b.itemName, b.itemCode, b.itemModel], searchTerm));
     }, [jobBatchAvailability, searchTerm]);
 
     const handleSelectBatch = (batch: any) => {
