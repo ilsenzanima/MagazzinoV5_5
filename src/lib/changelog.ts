@@ -13,19 +13,6 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
-    version: "5.6.3",
-    date: "2026-12-15",
-    title: "Ricerca articoli più tollerante",
-    intro: "Trovare un articolo è più facile, così non se ne creano di doppi:",
-    items: [
-      "Le parole possono stare in qualsiasi ordine e gli accenti non contano.",
-      "Un piccolo errore di battitura non blocca più la ricerca (es. «catongeso» trova «cartongesso»).",
-      "Da PC puoi usare il carattere * al posto di «qualsiasi testo»: «vite*cartong*» trova tutte le viti da cartongesso. Il ? vale una sola lettera.",
-      "Prima compaiono gli articoli che contengono davvero le parole scritte, poi quelli simili.",
-      "Vale ovunque si cerca un articolo: dashboard, inventario, selettori, movimenti, acquisti, furgoni.",
-    ],
-  },
-  {
     version: "5.6.2",
     date: "2026-12-03",
     title: "Piccoli miglioramenti",
