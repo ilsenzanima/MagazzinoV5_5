@@ -45,7 +45,7 @@ export interface InventoryFormData {
 
 // Permette alla procedura guidata di creare l'articolo con gli stessi controlli del pulsante normale
 export interface InventoryItemFormHandle {
-    submitWith: (overrides: Partial<InventoryFormData>, imageFile?: File | null) => Promise<boolean>;
+    submitWith: (overrides: Partial<InventoryFormData>, imageFile?: File | null, confirmDuplicate?: (message: string) => Promise<boolean>) => Promise<boolean>;
     // Valori attuali dei campi (anche quelli modificati a mano), per riaprire la procedura guidata senza perderli
     getValues: () => { data: Omit<InventoryFormData, 'code'>; imageFile: File | null };
 }
@@ -190,7 +190,7 @@ export const InventoryItemForm = forwardRef<InventoryItemFormHandle, InventoryIt
 
     // Crea (o salva) l'articolo; `overrides` e `file` permettono alla procedura guidata di inviare i propri dati.
     // Restituisce true se l'invio è andato a buon fine.
-    const runSubmit = async (overrides: Partial<InventoryFormData> = {}, file: File | null = imageFile): Promise<boolean> => {
+    const runSubmit = async (overrides: Partial<InventoryFormData> = {}, file: File | null = imageFile, confirmDuplicate: (message: string) => Promise<boolean> = confirmDialog): Promise<boolean> => {
         const data = { ...formData, ...overrides };
         if (!(data.name && data.brand && data.type)) return false;
 
@@ -206,7 +206,7 @@ export const InventoryItemForm = forwardRef<InventoryItemFormHandle, InventoryIt
                 });
 
                 // Non blocca: chiede una conferma in più (di solito conviene usare l'articolo già creato)
-                if (isDuplicate && !(await confirmDialog(DUPLICATE_CONFIRM))) return false;
+                if (isDuplicate && !(await confirmDuplicate(DUPLICATE_CONFIRM))) return false;
             }
 
             await onSubmit({ ...data, code: overrides.code ?? code }, file);
@@ -226,7 +226,7 @@ export const InventoryItemForm = forwardRef<InventoryItemFormHandle, InventoryIt
     };
 
     useImperativeHandle(ref, () => ({
-        submitWith: (overrides, file) => runSubmit(overrides, file === undefined ? imageFile : file),
+        submitWith: (overrides, file, confirmDuplicate) => runSubmit(overrides, file === undefined ? imageFile : file, confirmDuplicate),
         getValues: () => ({ data: formData, imageFile }),
     }));
 
@@ -468,6 +468,11 @@ export const InventoryItemForm = forwardRef<InventoryItemFormHandle, InventoryIt
                             />
                         </div>
 
+                        {!isFormValid && (
+                            <p className="pt-4 text-xs text-amber-700 dark:text-amber-400">
+                                Per salvare compila: {[!formData.name && "Nome", !formData.brand && "Marca", !formData.type && "Tipologia"].filter(Boolean).join(", ")}
+                            </p>
+                        )}
                         <div className="pt-4 flex justify-end gap-2">
                             <Button variant="outline" onClick={onCancel}>
                                 Annulla

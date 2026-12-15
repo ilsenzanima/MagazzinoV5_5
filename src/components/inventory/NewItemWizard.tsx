@@ -4,6 +4,7 @@ import { Stepper } from "@/components/ui/stepper";
 import dynamic from "next/dynamic";
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, Loader2, Pencil, Plus, Search, Upload, X } from "lucide-react";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -97,7 +98,7 @@ interface NewItemWizardProps {
     onChange?: (draft: WizardDraft) => void;          // la scheda sotto si riempie man mano (solo nella pagina «Nuovo articolo»)
     closeLabel?: string;                              // testo del pulsante che chiude il modale
     onUseExisting?: (itemId: string) => void;         // un articolo uguale esiste già: lo si usa al posto di crearne un altro
-    onCreate: (draft: WizardDraft) => Promise<boolean>;
+    onCreate: (draft: WizardDraft, confirmDuplicate: (message: string) => Promise<boolean>) => Promise<boolean>;
 }
 
 // Campo della scheda della tipologia
@@ -154,6 +155,10 @@ export const NewItemWizard = forwardRef<NewItemWizardHandle, NewItemWizardProps>
     const [draft, setDraft] = useState<WizardDraft>(initialDraft ?? EMPTY_DRAFT);
     const [choice, setChoice] = useState<"new" | "copy" | null>(initialDraft?.baseItemId ? "copy" : null);
     const [creating, setCreating] = useState(false);
+    // Conferma "articolo identico" mostrata dentro la procedura guidata (non nel dialogo globale)
+    const [dupAsk, setDupAsk] = useState<{ message: string; resolve: (ok: boolean) => void } | null>(null);
+    const askDuplicate = (message: string) => new Promise<boolean>(resolve => setDupAsk({ message, resolve }));
+    const answerDuplicate = (ok: boolean) => { dupAsk?.resolve(ok); setDupAsk(null); };
 
     // Dati di riferimento
     const [brands, setBrands] = useState<Brand[]>([]);
@@ -452,7 +457,7 @@ export const NewItemWizard = forwardRef<NewItemWizardHandle, NewItemWizardProps>
                 ...draft,
                 model: composed,
                 variantAttributes: draft.customModel ? {} : cleanValues(template, draft.variantAttributes),
-            });
+            }, askDuplicate);
         } finally {
             setCreating(false);
         }
@@ -836,6 +841,18 @@ export const NewItemWizard = forwardRef<NewItemWizardHandle, NewItemWizardProps>
                             </Button>
                         )}
                     </div>
+                    <AlertDialog open={!!dupAsk} onOpenChange={(o) => { if (!o) answerDuplicate(false); }}>
+                        <AlertDialogContent>
+                            <AlertDialogHeader>
+                                <AlertDialogTitle>Articolo già presente</AlertDialogTitle>
+                                <AlertDialogDescription className="whitespace-pre-line">{dupAsk?.message}</AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                                <AlertDialogCancel>No, torno indietro</AlertDialogCancel>
+                                <AlertDialogAction onClick={() => answerDuplicate(true)}>Crea comunque</AlertDialogAction>
+                            </AlertDialogFooter>
+                        </AlertDialogContent>
+                    </AlertDialog>
                 </DialogContent>
             </Dialog>
         </>

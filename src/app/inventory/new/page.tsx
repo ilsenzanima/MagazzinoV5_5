@@ -237,8 +237,8 @@ function NewInventoryItemContent() {
               setWizardData(draftToFormData(draft));
               setWizardImage(draft.imageFile);
             }}
-            onCreate={async (draft) =>
-              (await formRef.current?.submitWith(draftToFormData(draft), draft.imageFile ?? null)) ?? false
+            onCreate={async (draft, confirmDuplicate) =>
+              (await formRef.current?.submitWith(draftToFormData(draft), draft.imageFile ?? null, confirmDuplicate)) ?? false
             }
           />
         )}
