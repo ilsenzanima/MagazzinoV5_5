@@ -278,6 +278,17 @@ export const inventoryApi = {
         return clean;
     },
 
+    // Aggiunge un nome alternativo leggendo prima quelli già salvati (gli elenchi non li contengono, così non si perdono)
+    addAlias: async (id: string, alias: string): Promise<{ aliases: string[]; added: boolean }> => {
+        const { data, error } = await supabase.from('inventory').select('aliases').eq('id', id).single();
+        if (error) throw error;
+        const current: string[] = Array.isArray(data?.aliases) ? data.aliases : [];
+        const next = cleanAliases([...current, alias]);
+        if (next.length === current.length) return { aliases: current, added: false };
+        const saved = await inventoryApi.setAliases(id, next);
+        return { aliases: saved, added: true };
+    },
+
     // Check Duplicate
     checkDuplicate: async (item: { name: string; brand: string; type: string; model: string }) => {
         const { data, error } = await supabase.rpc('check_inventory_duplicate', {
