@@ -116,6 +116,9 @@ BEGIN
       END IF;
     END LOOP;
 
+    -- Le bolle spostate fanno creare ai trigger righe commessa a zero sul principale: si tolgono
+    DELETE FROM job_inventory WHERE item_id = p_principal AND quantity = 0 AND COALESCE(pieces,0) = 0 AND created_at >= now();
+
     -- Furgoni: stessa logica
     FOR r IN SELECT * FROM van_items WHERE inventory_id = c LOOP
       INSERT INTO item_links_log (clone_id, principal_id, tabella, row_id, dettaglio) VALUES (c, p_principal, 'van_items', r.id, to_jsonb(r));
@@ -189,6 +192,9 @@ BEGIN
                    t.tab, t.col, p_clone, p_clone, t.tab);
   END LOOP;
 
+  -- I trigger delle bolle hanno creato righe commessa a zero sul clone appena spostate le righe: si tolgono
+  DELETE FROM job_inventory WHERE item_id = p_clone AND quantity = 0 AND COALESCE(pieces,0) = 0 AND created_at >= now();
+
   -- Commesse e furgoni: la riga esiste ancora (spostata) oppure era stata sommata (si ricrea e si sottrae)
   FOR l IN SELECT * FROM item_links_log WHERE clone_id = p_clone AND tabella = 'job_inventory' LOOP
     IF EXISTS (SELECT 1 FROM job_inventory WHERE id = l.row_id) THEN
@@ -213,6 +219,8 @@ BEGIN
                 (l.dettaglio->>'pieces')::numeric, (l.dettaglio->>'coefficient')::numeric);
     END IF;
   END LOOP;
+
+  DELETE FROM job_inventory WHERE item_id = v_principal AND quantity = 0 AND COALESCE(pieces,0) = 0 AND created_at >= now();
 
   -- Giacenza: si riporta al clone quanto gli era stato tolto
   SELECT dettaglio INTO v_inv FROM item_links_log WHERE clone_id = p_clone AND tabella = 'inventory' ORDER BY moved_at DESC LIMIT 1;
