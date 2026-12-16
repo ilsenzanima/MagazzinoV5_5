@@ -13,6 +13,15 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "5.7.1",
+    date: "2026-12-16",
+    title: "Gli articoli più usati salgono in cima",
+    items: [
+      "Quando cerchi un articolo, a parità di risultato compaiono per primi quelli che negli ultimi 12 mesi sono usciti più spesso (commesse e vendite).",
+      "Gli articoli più usati hanno l'etichetta «Più usato» accanto al nome.",
+    ],
+  },
+  {
     version: "5.7.0",
     date: "2026-12-16",
     title: "Uno per tutti e tutti per uno",

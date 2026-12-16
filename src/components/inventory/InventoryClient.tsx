@@ -1,5 +1,6 @@
 "use client"
 
+import { MostUsedBadge } from "@/components/inventory/MostUsedBadge";
 import { useState, useEffect, useRef } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -758,7 +759,7 @@ export default function InventoryClient({ initialItems, initialTotal, initialTyp
                       </TableCell>
                       <TableCell className="border-r py-2 font-mono text-xs text-slate-500">{item.code}</TableCell>
                       <TableCell className="border-r py-2 font-medium text-slate-900 dark:text-white">
-                        <Link href={`/inventory/${item.id}`} onClick={(e) => e.stopPropagation()} className="hover:underline">{item.name}</Link>
+                        <Link href={`/inventory/${item.id}`} onClick={(e) => e.stopPropagation()} className="hover:underline">{item.name}</Link><MostUsedBadge usageCount={item.usageCount} />
                       </TableCell>
                       <TableCell className="border-r py-2 text-sm text-slate-600 dark:text-slate-300">{item.model || <span className="text-slate-300">—</span>}</TableCell>
                       <TableCell className="border-r py-2 text-sm text-slate-600 dark:text-slate-300">{item.brand}</TableCell>

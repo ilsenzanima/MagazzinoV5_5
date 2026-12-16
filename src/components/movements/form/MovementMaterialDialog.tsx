@@ -1,5 +1,6 @@
 "use client";
 
+import { MostUsedBadge } from "@/components/inventory/MostUsedBadge";
 import { useState, useEffect, useMemo } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
@@ -808,7 +809,7 @@ export function MovementMaterialDialog({
                                                     </TableCell>
                                                     <TableCell className="py-2">
                                                         <div className="font-medium text-sm">
-                                                            {item.name}
+                                                            {item.name}<MostUsedBadge usageCount={item.usageCount} />
                                                             {item.model && (
                                                                 <span className="text-muted-foreground font-normal ml-1">
                                                                     ({item.model})

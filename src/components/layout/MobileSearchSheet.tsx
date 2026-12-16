@@ -1,12 +1,13 @@
 "use client"
 
+import { MostUsedBadge } from "@/components/inventory/MostUsedBadge";
 import { useEffect, useMemo, useState } from "react"
 import { useRouter } from "next/navigation"
 import { ChevronRight, Loader2, Search } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { useMobileSearch } from "./mobile-actions"
 
-interface Hit { cat: string; id: string; title: string; subtitle?: string; href: string }
+interface Hit { cat: string; id: string; title: string; subtitle?: string; href: string; usage?: number }
 interface Category { key: string; label: string }
 
 // Ricerca unica da telefono: scrivi e i risultati compaiono divisi per categoria, i chip restringono a una sola
@@ -154,7 +155,7 @@ export function MobileSearchSheet({ onClose, className }: { onClose: () => void;
                     <li key={`${h.cat}-${h.id}`}>
                       <button type="button" onClick={() => go(h.href)} className="flex w-full items-center gap-3 px-4 py-3 text-left active:bg-slate-100 dark:active:bg-slate-800">
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-sm font-medium">{h.title}</span>
+                          <span className="block truncate text-sm font-medium">{h.title}<MostUsedBadge usageCount={h.usage} /></span>
                           {h.subtitle && <span className="block truncate text-xs text-muted-foreground">{h.subtitle}</span>}
                         </span>
                         <ChevronRight className="h-4 w-4 shrink-0 text-slate-300" />

@@ -75,7 +75,8 @@ export const mapDbItemToInventoryItem = (dbItem: any): InventoryItem => ({
     variantAttributes: dbItem.variant_attributes ?? null,
     nextCheckDate: dbItem.next_check_date ?? null,
     availableCount: dbItem.available_count != null ? Number(dbItem.available_count) : null,
-    purchasedQuantity: dbItem.purchased_quantity != null ? Number(dbItem.purchased_quantity) : null
+    purchasedQuantity: dbItem.purchased_quantity != null ? Number(dbItem.purchased_quantity) : null,
+    usageCount: dbItem.usage_count != null ? Number(dbItem.usage_count) : null
 });
 
 export const mapInventoryItemToDbItem = (item: Partial<InventoryItem>) => {
