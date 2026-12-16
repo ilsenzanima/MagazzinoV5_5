@@ -3,12 +3,20 @@
 // Le pagine sono create al momento della build (generateStaticParams), quindi la cartella docs/ serve solo li'.
 import fs from "node:fs"
 import path from "node:path"
+import { headingId } from "./guida-ids"
+
+export interface GuidaHeading {
+  level: 2 | 3
+  text: string
+  id: string
+}
 
 export interface GuidaPage {
   slug: string
   title: string
   summary: string
   body: string
+  headings: GuidaHeading[]
 }
 
 const DIR = path.join(process.cwd(), "docs", "guida")
@@ -25,6 +33,21 @@ function parse(raw: string): { meta: Record<string, string>; body: string } {
   return { meta, body: m[2] }
 }
 
+// Titoli ## e ### del testo (esclusi i blocchi di codice), per l'indice ad albero
+function extractHeadings(body: string): GuidaHeading[] {
+  const out: GuidaHeading[] = []
+  let code = false
+  for (const line of body.split(/\r?\n/)) {
+    if (line.startsWith("```")) code = !code
+    if (code) continue
+    const m = line.match(/^(##|###)\s+(.+?)\s*$/)
+    if (!m) continue
+    const text = m[2].replace(/[*_`]/g, "")
+    out.push({ level: m[1].length as 2 | 3, text, id: headingId(text) })
+  }
+  return out
+}
+
 export function getGuidaPages(): GuidaPage[] {
   return fs
     .readdirSync(DIR)
@@ -33,6 +56,6 @@ export function getGuidaPages(): GuidaPage[] {
     .map(f => {
       const { meta, body } = parse(fs.readFileSync(path.join(DIR, f), "utf8"))
       const slug = f.replace(/\.md$/, "").replace(/^\d+-/, "")
-      return { slug, title: meta.title || slug, summary: meta.summary || "", body }
+      return { slug, title: meta.title || slug, summary: meta.summary || "", body, headings: extractHeadings(body) }
     })
 }

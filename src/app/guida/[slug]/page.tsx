@@ -20,23 +20,41 @@ export default async function GuidaPageView({ params }: { params: Promise<{ slug
   const next = pages[index + 1]
 
   return (
-    <div className="-mx-1 grid gap-4 pb-16 lg:-mx-5 lg:grid-cols-[17rem_1fr] lg:items-start lg:gap-6">
+    <div className="-mx-1 grid gap-4 pb-16 lg:-mx-5 lg:grid-cols-[18rem_1fr] lg:items-start lg:gap-6">
+      {/* Indice ad albero: ogni argomento si apre sui suoi paragrafi; resta fermo mentre si scorre la pagina */}
       <nav
-        aria-label="Argomenti della guida"
-        className="sticky top-0 z-20 rounded-xl border bg-card p-3 shadow-sm lg:top-[76px] lg:max-h-[calc(100vh-100px)] lg:overflow-y-auto"
+        aria-label="Indice della guida"
+        className="sticky top-0 z-20 max-h-[45vh] overflow-y-auto rounded-xl border bg-card p-3 shadow-sm lg:top-[76px] lg:max-h-[calc(100vh-100px)]"
       >
-        <Link href="/guida" className="mb-2 block px-1 text-sm font-semibold text-slate-900 hover:underline dark:text-slate-50">Guida al Magazzino</Link>
-        <ul className="flex gap-1 overflow-x-auto lg:flex-col lg:overflow-visible">
-          {pages.map(p => (
-            <li key={p.slug} className="shrink-0">
-              <Link
-                href={`/guida/${p.slug}`}
-                className={`block rounded-md px-2.5 py-1.5 text-sm ${p.slug === slug ? "bg-slate-200 font-medium text-slate-900 dark:bg-slate-800 dark:text-slate-50" : "text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"}`}
-              >
-                {p.title}
-              </Link>
-            </li>
-          ))}
+        <p className="mb-2 px-1 text-sm font-semibold text-slate-900 dark:text-slate-50">Guida al Magazzino</p>
+        <ul className="space-y-0.5">
+          {pages.map(p => {
+            const current = p.slug === slug
+            return (
+              <li key={p.slug}>
+                <details open={current} className="group">
+                  <summary
+                    className={`flex cursor-pointer list-none items-center gap-1.5 rounded-md px-2 py-1.5 text-sm ${current ? "bg-slate-200 font-medium text-slate-900 dark:bg-slate-800 dark:text-slate-50" : "text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"}`}
+                  >
+                    <span className="text-xs text-slate-400 transition-transform group-open:rotate-90" aria-hidden="true">▶</span>
+                    <Link href={`/guida/${p.slug}`} className="min-w-0 flex-1">{p.title}</Link>
+                  </summary>
+                  <ul className="ml-4 mt-0.5 space-y-0.5 border-l pl-2">
+                    {p.headings.map((h, i) => (
+                      <li key={`${h.id}-${i}`}>
+                        <Link
+                          href={`/guida/${p.slug}#${h.id}`}
+                          className={`block rounded px-2 py-1 text-[13px] leading-snug text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 ${h.level === 3 ? "ml-3 text-slate-500" : ""}`}
+                        >
+                          {h.text}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              </li>
+            )
+          })}
         </ul>
       </nav>
 
