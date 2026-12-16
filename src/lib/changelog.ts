@@ -13,6 +13,16 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "5.6.6",
+    date: "2026-12-16",
+    title: "Avviso più forte contro gli articoli doppi",
+    intro: "Mentre scrivi un nuovo articolo il sito ti dice se esiste già qualcosa di uguale o di simile:",
+    items: [
+      "Cerca anche con il nome scritto in modo diverso, con gli alias, con lo stesso codice fornitore e con la stessa marca e variante, e dice perché te lo propone.",
+      "Se l'articolo è identico a uno già presente (nome, marca, tipologia e variante) non ti blocca più: ti chiede una conferma in più prima di crearlo.",
+    ],
+  },
+  {
     version: "5.6.5",
     date: "2026-12-16",
     title: "Alias dall'elenco articoli",

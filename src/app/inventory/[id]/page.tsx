@@ -1041,7 +1041,7 @@ export default function InventoryDetailPage() {
                     <Input id="model" value={item.model || ""} readOnly className="bg-slate-50 dark:bg-muted" placeholder="-" />
                   )}
                   {isEditing && (
-                    <DuplicateItemsNotice name={editForm.name || ""} model={editForm.model || ""} excludeId={item.id} />
+                    <DuplicateItemsNotice name={editForm.name || ""} model={editForm.model || ""} brand={editForm.brand || ""} supplierCode={editForm.supplierCode || ""} excludeId={item.id} />
                   )}
                 </div>
                 </div>

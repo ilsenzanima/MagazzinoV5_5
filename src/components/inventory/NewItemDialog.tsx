@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { notify } from "@/lib/notify";
 import { inventoryApi } from "@/lib/api";
+import { DUPLICATE_CONFIRM } from "@/lib/services/inventory";
+import { confirmDialog } from "@/components/ui/confirm-host";
 import type { InventoryItem } from "@/lib/types";
 import { NewItemWizard, WizardDraft, EMPTY_DRAFT } from "@/components/inventory/NewItemWizard";
 
@@ -14,7 +16,7 @@ interface NewItemDialogProps {
 }
 
 // Crea l'articolo con gli stessi controlli della pagina «Nuovo articolo»
-export async function createItemFromDraft(draft: WizardDraft): Promise<InventoryItem | null> {
+export async function createItemFromDraft(draft: WizardDraft, confirmDuplicate: (message: string) => Promise<boolean> = confirmDialog): Promise<InventoryItem | null> {
     const coefficient = parseFloat(draft.coefficient.replace(",", "."));
     const minStock = draft.wantsMinStock ? (parseFloat(draft.minStock.replace(",", ".")) || 0) : 0;
     if (isNaN(coefficient) || coefficient <= 0) {
@@ -32,10 +34,7 @@ export async function createItemFromDraft(draft: WizardDraft): Promise<Inventory
         type: draft.type,
         model: draft.model,
     });
-    if (isDuplicate) {
-        notify.warning("Articolo già presente! Specificare la variante per differenziarlo.");
-        return null;
-    }
+    if (isDuplicate && !(await confirmDuplicate(DUPLICATE_CONFIRM))) return null;
 
     let imageUrl = draft.imageUrl;
     if (draft.imageFile) {
@@ -92,10 +91,10 @@ export function NewItemDialog({ open, onClose, onCreated, initialName }: NewItem
             }}
             initialDraft={initialName?.trim() ? { ...EMPTY_DRAFT, name: initialName.trim() } : undefined}
             onClose={() => { if (!busy) onClose(); }}
-            onCreate={async (draft) => {
+            onCreate={async (draft, confirmDuplicate) => {
                 setBusy(true);
                 try {
-                    const created = await createItemFromDraft(draft);
+                    const created = await createItemFromDraft(draft, confirmDuplicate);
                     if (!created) return false;
                     notify.success(`Articolo ${created.code} creato`);
                     onCreated(created);
