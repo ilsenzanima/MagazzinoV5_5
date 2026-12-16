@@ -13,6 +13,17 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "5.7.0",
+    date: "2026-12-16",
+    title: "Uno per tutti e tutti per uno",
+    intro: "Se lo stesso materiale è stato creato con nomi diversi, ora si può collegare in una sola voce:",
+    items: [
+      "Negli Strumenti admin c'è la nuova pagina «Collegamenti articoli»: si sceglie l'articolo da tenere e quelli da inglobare.",
+      "Sul sito resta una sola voce, con giacenze, lotti, storico e costi sommati. I nomi degli altri articoli diventano alias, che si cercano come sempre.",
+      "Si può scollegare in qualsiasi momento: gli articoli tornano separati, con il loro storico.",
+    ],
+  },
+  {
     version: "5.6.6",
     date: "2026-12-16",
     title: "Avviso più forte contro gli articoli doppi",

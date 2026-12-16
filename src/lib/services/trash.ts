@@ -12,9 +12,11 @@ export const TRASH_RETENTION_DAYS = 30;
 export async function countExpiredTrash(client: SupabaseClient): Promise<number> {
     const cutoff = new Date(Date.now() - TRASH_RETENTION_DAYS * 24 * 60 * 60 * 1000).toISOString();
     const results = await Promise.all(
-        TRASH_TABLES.map(t =>
-            client.from(t).select('id', { count: 'exact', head: true }).not('deleted_at', 'is', null).lt('deleted_at', cutoff)
-        )
+        TRASH_TABLES.map(t => {
+            const q = client.from(t).select('id', { count: 'exact', head: true }).not('deleted_at', 'is', null).lt('deleted_at', cutoff);
+            // Gli articoli collegati ad un altro non sono nel cestino: sono nascosti, non si eliminano mai da soli
+            return t === 'inventory' ? q.is('linked_to', null) : q;
+        })
     );
     return results.reduce((sum, r) => sum + (r.count ?? 0), 0);
 }
