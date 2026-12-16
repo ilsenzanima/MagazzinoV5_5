@@ -1,3 +1,4 @@
+import { MostUsedBadge } from "@/components/inventory/MostUsedBadge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -102,7 +103,7 @@ export function ItemSearchPanel({ active, onSelect, items, onSearch, loading, on
                 <TableRow key={item.id} className="cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800" onClick={() => onSelect(item)}>
                   <TableCell className="font-mono text-xs">{item.code}</TableCell>
                   <TableCell className="font-medium">
-                    {item.name}
+                    {item.name}<MostUsedBadge usageCount={item.usageCount} />
                     {item.model && <span className="text-slate-400 dark:text-slate-500 font-normal"> ({item.model})</span>}
                   </TableCell>
                   <TableCell className="text-xs text-slate-500 dark:text-slate-400">{item.brand}</TableCell>

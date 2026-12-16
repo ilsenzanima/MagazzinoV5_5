@@ -36,6 +36,7 @@ export interface InventoryItem {
     model?: string;
     packQuantity?: number | null; // quantità normale per confezione, nell'unità dell'articolo
     variantAttributes?: Record<string, string> | null; // valori strutturati della scheda della tipologia
+    usageCount?: number | null; // uscite (commesse e vendite) negli ultimi 12 mesi: arriva solo dalla ricerca
     purchasedQuantity?: number | null; // attrezzature: totale acquistato (somma delle righe di acquisto)
     availableCount?: number | null; // attrezzature: pezzi disponibili, segnati a mano
     nextCheckDate?: string | null; // attrezzature: prossima verifica o revisione (yyyy-MM-dd)
