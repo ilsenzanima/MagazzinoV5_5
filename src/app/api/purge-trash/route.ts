@@ -129,7 +129,10 @@ export async function POST(req: NextRequest) {
     }
 
     const expired = async (table: string, cols = 'id') => {
-        const { data } = await admin.from(table).select(cols).not('deleted_at', 'is', null).lt('deleted_at', cutoff)
+        let q = admin.from(table).select(cols).not('deleted_at', 'is', null).lt('deleted_at', cutoff)
+        // Gli articoli collegati ad un altro non sono nel cestino: non vanno mai eliminati
+        if (table === 'inventory') q = q.is('linked_to', null)
+        const { data } = await q
         return (data ?? []) as unknown as ExpiredRow[]
     }
 

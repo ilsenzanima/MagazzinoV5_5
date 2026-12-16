@@ -154,6 +154,15 @@ export interface DuplicateCandidate {
 }
 
 // Conferma chiesta quando l'articolo che si sta creando è identico a uno già presente (nome, marca, tipologia e variante)
+export interface LinkedClone {
+    id: string; code: string; name: string; model: string; brand: string;
+    linkedAliases: string[]; linkedAt: string | null; linkedByName: string | null;
+}
+export interface LinkGroup {
+    id: string; code: string; name: string; model: string; brand: string; quantity: number; unit: string;
+    clones: LinkedClone[];
+}
+
 export const DUPLICATE_CONFIRM = "Esiste già un articolo identico: stesso nome, marca, tipologia e variante.\n\nDi solito conviene usare quello già creato. Vuoi crearne comunque un altro?";
 
 export const MAX_ALIASES = 30;
@@ -277,6 +286,54 @@ export const inventoryApi = {
     },
 
     // Salva i nomi alternativi dell'articolo (puliti: senza vuoti, doppioni e testi troppo lunghi)
+    // Collegamento articoli: i «cloni» passano sotto il principale (funzioni del database, solo admin)
+    linkItems: async (principalId: string, cloneIds: string[]) => {
+        const { error } = await supabase.rpc('collega_articoli', { p_principal: principalId, p_clones: cloneIds });
+        if (error) throw error;
+    },
+    unlinkItem: async (cloneId: string) => {
+        const { error } = await supabase.rpc('scollega_articolo', { p_clone: cloneId });
+        if (error) throw error;
+    },
+    // Cloni collegati a un principale (con gli alias nati dal collegamento, che non si possono togliere a mano)
+    getLinkedClones: async (principalId: string): Promise<LinkedClone[]> => {
+        const { data, error } = await supabase
+            .from('inventory')
+            .select('id, code, name, model, brand, linked_aliases, linked_at, linked_by_name')
+            .eq('linked_to', principalId)
+            .order('linked_at', { ascending: false });
+        if (error) throw error;
+        return (data || []).map((d: any) => ({
+            id: d.id, code: d.code, name: d.name, model: d.model || '', brand: d.brand || '',
+            linkedAliases: Array.isArray(d.linked_aliases) ? d.linked_aliases : [],
+            linkedAt: d.linked_at, linkedByName: d.linked_by_name,
+        }));
+    },
+    // Tutti i collegamenti, raggruppati per principale (pagina «Collegamenti articoli»)
+    getAllLinks: async (): Promise<LinkGroup[]> => {
+        const { data, error } = await supabase
+            .from('inventory')
+            .select('id, code, name, model, brand, linked_to, linked_aliases, linked_at, linked_by_name')
+            .not('linked_to', 'is', null)
+            .order('linked_at', { ascending: false });
+        if (error) throw error;
+        const rows = data || [];
+        const ids = Array.from(new Set(rows.map((r: any) => r.linked_to as string)));
+        if (ids.length === 0) return [];
+        const { data: principals, error: e2 } = await supabase
+            .from('inventory').select('id, code, name, model, brand, quantity, unit').in('id', ids);
+        if (e2) throw e2;
+        return (principals || []).map((p: any) => ({
+            id: p.id, code: p.code, name: p.name, model: p.model || '', brand: p.brand || '',
+            quantity: Number(p.quantity) || 0, unit: p.unit || '',
+            clones: rows.filter((r: any) => r.linked_to === p.id).map((d: any) => ({
+                id: d.id, code: d.code, name: d.name, model: d.model || '', brand: d.brand || '',
+                linkedAliases: Array.isArray(d.linked_aliases) ? d.linked_aliases : [],
+                linkedAt: d.linked_at, linkedByName: d.linked_by_name,
+            })),
+        }));
+    },
+
     setAliases: async (id: string, aliases: string[]): Promise<string[]> => {
         const clean = cleanAliases(aliases);
         const { error } = await supabase.from('inventory').update({ aliases: clean }).eq('id', id);
@@ -507,6 +564,7 @@ export const inventoryApi = {
             .from('inventory')
             .select('*')
             .not('deleted_at', 'is', null)
+            .is('linked_to', null) // i collegati non sono nel cestino
             .order('deleted_at', { ascending: false });
         if (error) throw error;
         return (data || []).map((d: any) => ({

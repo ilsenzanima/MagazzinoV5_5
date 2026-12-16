@@ -6,10 +6,11 @@ import { supabase } from "@/lib/supabase"
 import { countExpiredTrash } from "@/lib/services/trash"
 import { inventoryApi } from "@/lib/services/inventory"
 import { ArticoliControlli } from "@/components/admin/ArticoliControlli"
+import { CollegamentiArticoli } from "@/components/admin/CollegamentiArticoli"
 import { SchedeVariantiContent } from "@/app/schede-varianti/page"
 import { ControlloAcquistiContent } from "@/app/controllo-acquisti/page"
 import { UtentiOperai } from "@/components/admin/UtentiOperai"
-import { PackageCheck, ListChecks, ScanSearch, Users, Trash2, HardDrive } from "lucide-react"
+import { PackageCheck, ListChecks, ScanSearch, Users, Trash2, HardDrive, Link2 } from "lucide-react"
 import { SectionsPage } from "@/components/layout/SectionsPage"
 import { useAuth } from "@/components/auth-provider"
 import CestinoPage from "../cestino/page"
@@ -47,6 +48,7 @@ export default function StrumentiAdminPage() {
       actions={admin ? <AdminStatusPills /> : undefined}
       sections={[
         { key: "articoli", aliases: ["controllo-articoli", "anomalie"], label: "Controllo articoli", dot: articleAlerts > 0, icon: <PackageCheck className={icon} />, hidden: !admin, render: () => <ArticoliControlli /> },
+        { key: "collegamenti", aliases: ["collega-articoli"], label: "Collegamenti articoli", icon: <Link2 className={icon} />, hidden: !admin, render: () => <CollegamentiArticoli /> },
         { key: "varianti", aliases: ["schede-varianti"], label: "Varianti", icon: <ListChecks className={icon} />, hidden: !admin, render: () => <SchedeVariantiContent /> },
         { key: "acquisti", aliases: ["controllo-acquisti"], label: "Controllo acquisti", icon: <ScanSearch className={icon} />, hidden: !admin, render: () => <ControlloAcquistiContent /> },
         { key: "utenti", aliases: ["nuovo-utente", "presenze-operai"], label: "Utenti e operai", icon: <Users className={icon} />, hidden: !admin, render: () => <UtentiOperai /> },

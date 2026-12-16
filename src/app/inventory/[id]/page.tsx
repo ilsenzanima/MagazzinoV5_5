@@ -106,6 +106,7 @@ export default function InventoryDetailPage() {
   const [isEditing, setIsEditing] = useState(false);
   const [showAddCode, setShowAddCode] = useState(false);
   const [showAddAlias, setShowAddAlias] = useState(false);
+  const [lockedAliases, setLockedAliases] = useState<string[]>([]);
   const [isSaving, setIsSaving] = useState(false);
   const [brands, setBrands] = useState<Brand[]>([]);
   const [types, setTypes] = useState<ItemType[]>([]);
@@ -186,6 +187,8 @@ export default function InventoryDetailPage() {
       try {
         const itemData = await inventoryApi.getById(id);
         setItem(itemData);
+        // Alias nati dal collegamento di altri articoli (non si tolgono a mano)
+        inventoryApi.getLinkedClones(id).then(c => setLockedAliases(c.flatMap(x => x.linkedAliases))).catch(() => setLockedAliases([]));
         setRealQtyInput(itemData.realQuantity?.toString() || "");
 
         // Unblock UI immediately after item is loaded
@@ -1168,6 +1171,7 @@ export default function InventoryDetailPage() {
             <ItemAliases
                 itemId={item.id}
                 aliases={item.aliases ?? []}
+                lockedAliases={lockedAliases}
                 canEdit={userRole === 'admin' || userRole === 'operativo'}
                 onChange={(aliases) => setItem(prev => (prev ? { ...prev, aliases } : prev))}
                 addOpen={showAddAlias}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { X, Loader2 } from "lucide-react";
+import { X, Loader2, Link2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -12,6 +12,8 @@ import { inventoryApi, cleanAliases, MAX_ALIASES, MAX_ALIAS_LENGTH } from "@/lib
 interface ItemAliasesProps {
     itemId: string;
     aliases: string[];
+    // Alias nati dal collegamento di un altro articolo: non si tolgono a mano (si scollega dalla pagina admin)
+    lockedAliases?: string[];
     canEdit: boolean;
     onChange: (aliases: string[]) => void;
     // La finestra «Aggiungi alias» si apre dal pulsante flottante della scheda articolo
@@ -20,7 +22,7 @@ interface ItemAliasesProps {
 }
 
 // Scheda «Altri nomi» dell'articolo (es. «viti nere»): si cercano insieme al nome. Si salvano subito, senza entrare in Modifica.
-export function ItemAliases({ itemId, aliases, canEdit, onChange, addOpen, onAddOpenChange }: ItemAliasesProps) {
+export function ItemAliases({ itemId, aliases, lockedAliases = [], canEdit, onChange, addOpen, onAddOpenChange }: ItemAliasesProps) {
     const [text, setText] = useState("");
     const [saving, setSaving] = useState(false);
 
@@ -62,7 +64,11 @@ export function ItemAliases({ itemId, aliases, canEdit, onChange, addOpen, onAdd
                             {aliases.map(a => (
                                 <span key={a} className="inline-flex items-center gap-1.5 rounded-full border bg-slate-50 px-3 py-1 text-sm text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
                                     {a}
-                                    {canEdit && (
+                                    {lockedAliases.includes(a) ? (
+                                        <span title="Articolo collegato: si scollega dagli Strumenti admin" aria-label={`${a} è un articolo collegato`} className="text-blue-500">
+                                            <Link2 className="h-3.5 w-3.5" />
+                                        </span>
+                                    ) : canEdit && (
                                         <button type="button" aria-label={`Togli ${a}`} disabled={saving}
                                             className="text-slate-400 hover:text-red-600"
                                             onClick={() => save(aliases.filter(x => x !== a))}>
