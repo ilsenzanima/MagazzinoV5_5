@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { createServerClient } from "@supabase/ssr"
 import { cookies } from "next/headers"
 
-interface Hit { cat: string; id: string; title: string; subtitle?: string; href: string }
+interface Hit { cat: string; id: string; title: string; subtitle?: string; href: string; usage?: number }
 
 interface CatDef {
   key: string
@@ -22,7 +22,7 @@ const CATS: CatDef[] = [
   {
     key: "articoli", label: "Articoli", table: "inventory", select: "id,name,code,brand,model",
     cols: ["name", "code", "brand", "model"], order: "name", softDelete: true,
-    map: r => ({ cat: "articoli", id: r.id, title: r.name, subtitle: join(r.code, r.brand, r.model), href: `/inventory/${r.id}` }),
+    map: r => ({ cat: "articoli", id: r.id, title: r.name, subtitle: join(r.code, r.brand, r.model), href: `/inventory/${r.id}`, usage: r.usage_count != null ? Number(r.usage_count) : undefined }),
   },
   {
     key: "commesse", label: "Commesse", table: "jobs", select: "id,code,name,status",
