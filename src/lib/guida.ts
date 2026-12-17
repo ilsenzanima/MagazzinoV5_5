@@ -3,7 +3,7 @@
 // Le pagine sono create al momento della build (generateStaticParams), quindi la cartella docs/ serve solo li'.
 import fs from "node:fs"
 import path from "node:path"
-import { headingId } from "./guida-ids"
+import { headingId, uniqueId } from "./guida-ids"
 
 export interface GuidaHeading {
   level: 2 | 3
@@ -15,6 +15,7 @@ export interface GuidaPage {
   slug: string
   title: string
   summary: string
+  group: string // gruppo nell'indice (come i gruppi del menu del sito)
   body: string
   headings: GuidaHeading[]
 }
@@ -33,9 +34,11 @@ function parse(raw: string): { meta: Record<string, string>; body: string } {
   return { meta, body: m[2] }
 }
 
-// Titoli ## e ### del testo (esclusi i blocchi di codice), per l'indice ad albero
+// Titoli ## e ### del testo (esclusi i blocchi di codice), per l'indice ad albero.
+// Due titoli uguali nella stessa pagina ricevono ancore diverse (-2, -3...), nello stesso ordine usato da GuidaMarkdown.
 function extractHeadings(body: string): GuidaHeading[] {
   const out: GuidaHeading[] = []
+  const seen = new Map<string, number>()
   let code = false
   for (const line of body.split(/\r?\n/)) {
     if (line.startsWith("```")) code = !code
@@ -43,7 +46,7 @@ function extractHeadings(body: string): GuidaHeading[] {
     const m = line.match(/^(##|###)\s+(.+?)\s*$/)
     if (!m) continue
     const text = m[2].replace(/[*_`]/g, "")
-    out.push({ level: m[1].length as 2 | 3, text, id: headingId(text) })
+    out.push({ level: m[1].length as 2 | 3, text, id: uniqueId(headingId(text), seen) })
   }
   return out
 }
@@ -56,6 +59,6 @@ export function getGuidaPages(): GuidaPage[] {
     .map(f => {
       const { meta, body } = parse(fs.readFileSync(path.join(DIR, f), "utf8"))
       const slug = f.replace(/\.md$/, "").replace(/^\d+-/, "")
-      return { slug, title: meta.title || slug, summary: meta.summary || "", body, headings: extractHeadings(body) }
+      return { slug, title: meta.title || slug, summary: meta.summary || "", group: meta.group || "", body, headings: extractHeadings(body) }
     })
 }
