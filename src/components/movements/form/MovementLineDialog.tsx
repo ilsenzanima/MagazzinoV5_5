@@ -149,7 +149,7 @@ export function MovementLineDialog({
                     <div className="flex items-start justify-between gap-3 rounded-md border bg-slate-50 p-3 dark:bg-slate-800/40">
                         <div className="min-w-0">
                             <div className="font-mono text-[11px] text-slate-500">{line.itemCode}</div>
-                            <div className="font-medium leading-tight">{line.itemName}</div>
+                            <div className="font-medium leading-tight">{line.itemName}{line.itemModel && <span className="text-slate-400 font-normal"> ({line.itemModel})</span>}</div>
                             {selectedJob && <div className="text-xs text-slate-400">Commessa {selectedJob.code}</div>}
                         </div>
                         <Button variant="outline" size="sm" className="shrink-0" onClick={onBack}>

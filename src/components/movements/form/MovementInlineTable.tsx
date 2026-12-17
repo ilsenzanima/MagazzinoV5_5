@@ -205,6 +205,7 @@ export function MovementInlineTable({
                                                         </div>
                                                         <div className="font-medium text-sm leading-tight">
                                                             {line.itemName}
+                                                            {line.itemModel && <span className="text-slate-400 dark:text-slate-500 font-normal"> ({line.itemModel})</span>}
                                                         </div>
                                                         {elsewhere && (
                                                             <Badge

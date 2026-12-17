@@ -8,6 +8,7 @@ export interface DraftItem {
     inventoryCode?: string;
     inventoryUnit?: string;
     inventoryBrand?: string;
+    inventoryModel?: string;
     inventoryCategory?: string;
     inventoryDescription?: string;
     quantity: number;
