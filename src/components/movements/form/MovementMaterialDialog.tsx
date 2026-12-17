@@ -74,6 +74,7 @@ interface CombinedPurchaseItem {
     itemId: string;
     itemName?: string;
     itemCode?: string;
+    itemModel?: string;
     itemUnit?: string;
     coefficient: number;
     purchaseRef?: string;
@@ -467,6 +468,7 @@ export function MovementMaterialDialog({
                     itemCode: entry.item.inventoryCode || "",
                     itemUnit: entry.item.inventoryUnit || "PZ",
                     itemBrand: entry.item.inventoryBrand || undefined,
+                    itemModel: entry.item.inventoryModel || undefined,
                     coefficient: coef,
                     quantity: String(round4(qty)),
                     pieces,
@@ -536,6 +538,7 @@ export function MovementMaterialDialog({
                     itemId: item.itemId,
                     itemName: item.itemName,
                     itemCode: item.itemCode,
+                    itemModel: item.itemModel,
                     itemUnit: item.itemUnit,
                     coefficient: item.coefficient || 1,
                     purchaseRef: avail?.purchaseRef || fallbackRef,
@@ -588,6 +591,7 @@ export function MovementMaterialDialog({
                         itemId: item.itemId,
                         itemName: item.itemName,
                         itemCode: item.itemCode,
+                        itemModel: item.itemModel,
                         itemUnit: item.itemUnit,
                         coefficient: item.coefficient,
                         purchaseRef: item.purchaseRef,
@@ -1212,6 +1216,7 @@ export function MovementMaterialDialog({
                                                                     <div className="flex-1 min-w-0">
                                                                         <span className="font-medium">
                                                                             {item.itemName}
+                                                                            {item.itemModel && <span className="text-muted-foreground font-normal"> ({item.itemModel})</span>}
                                                                         </span>
                                                                         {item.itemCode && (
                                                                             <span className="font-mono text-[10px] text-muted-foreground ml-1">

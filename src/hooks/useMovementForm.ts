@@ -15,6 +15,7 @@ export interface PurchaseItemToImport {
     itemId: string;
     itemName?: string;
     itemCode?: string;
+    itemModel?: string;
     itemUnit?: string;
     coefficient: number;
     purchaseRef?: string;
@@ -31,6 +32,7 @@ export interface NoteLineToImport {
     itemCode: string;
     itemUnit: string;
     itemBrand?: string;
+    itemModel?: string;
     coefficient: number;
     quantity: string;
     pieces: string;
@@ -48,6 +50,7 @@ export interface MovementLine {
     itemCode: string;
     itemUnit: string;
     itemBrand?: string;
+    itemModel?: string; // variante dell'articolo
     itemCategory?: string;
     itemDescription?: string;
     coefficient: number;
@@ -150,6 +153,7 @@ export function useMovementForm({ initialInventory, initialJobs, initialNote, dr
                     itemCode: item.inventoryCode || "",
                     itemUnit: item.inventoryUnit || "PZ",
                     itemBrand: item.inventoryBrand,
+                    itemModel: item.inventoryModel,
                     itemCategory: item.inventoryCategory,
                     itemDescription: item.inventoryDescription,
                     coefficient: item.coefficient || 1,
@@ -566,6 +570,7 @@ export function useMovementForm({ initialInventory, initialJobs, initialNote, dr
                         itemCode: item.code,
                         itemUnit: item.unit,
                         itemBrand: item.brand,
+                        itemModel: item.model,
                         itemCategory: item.type,
                         itemDescription: item.description,
                         coefficient: item.coefficient || 1,
@@ -657,6 +662,7 @@ export function useMovementForm({ initialInventory, initialJobs, initialNote, dr
                         itemCode: batch.itemCode,
                         itemUnit: batch.itemUnit,
                         itemBrand: batch.itemBrand,
+                        itemModel: batch.itemModel,
                         coefficient: batch.coefficient || 1,
                         quantity: prefill?.quantity || "",
                         pieces: prefill?.pieces || "",
@@ -855,6 +861,7 @@ export function useMovementForm({ initialInventory, initialJobs, initialNote, dr
                     itemId: item.itemId,
                     itemName: item.itemName || "",
                     itemCode: item.itemCode || "",
+                    itemModel: item.itemModel,
                     itemUnit: item.itemUnit || "PZ",
                     coefficient: item.coefficient || 1,
                     quantity: tab === "waste" ? "1" : (here(item)?.quantity ?? item.remainingQty).toString(),
@@ -927,6 +934,7 @@ export function useMovementForm({ initialInventory, initialJobs, initialNote, dr
                             inventoryCode: l.itemCode,
                             inventoryUnit: l.itemUnit,
                             inventoryBrand: l.itemBrand,
+                            inventoryModel: l.itemModel,
                             inventoryCategory: l.itemCategory,
                             inventoryDescription: l.itemDescription,
                             quantity: parseFloat(l.quantity) || 0,
