@@ -105,9 +105,25 @@ export default function WorkerDetailContent({ worker: initialWorker }: WorkerDet
     const canEdit = userRole === 'admin' || userRole === 'operativo';
     const currentYear = new Date().getFullYear();
 
+    // Intervallo delle statistiche: di default l'anno solare in corso
+    const defaultFrom = `${currentYear}-01-01`;
+    const defaultTo = `${currentYear}-12-31`;
+    const [dateFrom, setDateFrom] = useState(defaultFrom);
+    const [dateTo, setDateTo] = useState(defaultTo);
+    const rangeValid = !!dateFrom && !!dateTo && dateFrom <= dateTo;
+    const isDefaultRange = dateFrom === defaultFrom && dateTo === defaultTo;
+
     useEffect(() => {
-        attendanceApi.getYearlyStatsByWorker(worker.id).then(setStats).catch(console.error).finally(() => setStatsLoading(false));
-    }, [worker.id]);
+        // Se l'intervallo è incompleto o al contrario non interroghiamo il database
+        if (!rangeValid) return;
+        let cancelled = false;
+        setStatsLoading(true);
+        attendanceApi.getYearlyStatsByWorker(worker.id, { from: dateFrom, to: dateTo })
+            .then((s) => { if (!cancelled) setStats(s); })
+            .catch(console.error)
+            .finally(() => { if (!cancelled) setStatsLoading(false); });
+        return () => { cancelled = true; };
+    }, [worker.id, dateFrom, dateTo, rangeValid]);
 
     const handleToggleStatus = async (checked: boolean) => {
         try {
@@ -238,10 +254,37 @@ export default function WorkerDetailContent({ worker: initialWorker }: WorkerDet
                     {/* Statistiche anno corrente */}
                     <div className="bg-white dark:bg-card p-6 rounded-lg border dark:border-border space-y-4">
                         <h2 className="font-semibold text-slate-900 dark:text-white">
-                            Statistiche {currentYear}
+                            {isDefaultRange
+                                ? `Statistiche ${currentYear}`
+                                : rangeValid
+                                    ? `Statistiche dal ${new Date(dateFrom + 'T00:00:00').toLocaleDateString('it-IT')} al ${new Date(dateTo + 'T00:00:00').toLocaleDateString('it-IT')}`
+                                    : 'Statistiche'}
                         </h2>
 
-                        {statsLoading ? (
+                        {/* Filtro periodo: due campi data affiancati, a colonna su schermi stretti (mobile) */}
+                        <div className="flex flex-col sm:flex-row sm:items-end gap-3">
+                            <div className="space-y-1 flex-1">
+                                <Label htmlFor="stats-from" className="text-xs text-muted-foreground">Dal</Label>
+                                <Input id="stats-from" type="date" className="h-11 sm:h-9" value={dateFrom} max={dateTo || undefined}
+                                    onChange={(e) => setDateFrom(e.target.value)} />
+                            </div>
+                            <div className="space-y-1 flex-1">
+                                <Label htmlFor="stats-to" className="text-xs text-muted-foreground">Al</Label>
+                                <Input id="stats-to" type="date" className="h-11 sm:h-9" value={dateTo} min={dateFrom || undefined}
+                                    onChange={(e) => setDateTo(e.target.value)} />
+                            </div>
+                            {!isDefaultRange && (
+                                <Button type="button" variant="outline" className="h-11 sm:h-9"
+                                    onClick={() => { setDateFrom(defaultFrom); setDateTo(defaultTo); }}>
+                                    Anno {currentYear}
+                                </Button>
+                            )}
+                        </div>
+                        {!rangeValid && (
+                            <p className="text-sm text-amber-600">Scegli due date valide: la data di inizio deve precedere quella di fine.</p>
+                        )}
+
+                        {!rangeValid ? null : statsLoading ? (
                             <div className="flex justify-center py-6">
                                 <Loader2 className="h-6 w-6 animate-spin text-blue-600" />
                             </div>
