@@ -226,7 +226,7 @@ export const attendanceApi = {
         return result;
     },
 
-    getYearlyStatsByWorker: async (workerId: string, year?: number): Promise<{
+    getYearlyStatsByWorker: async (workerId: string, range?: { from: string; to: string }): Promise<{
         presenze: number; orePresenza: number;
         malattie: number; infortuni: number;
         oreFeriePermessi: number;
@@ -234,9 +234,10 @@ export const attendanceApi = {
         trasferimenti: number; assenze: number;
         oreRettifica: number; oreTotali: number;
     }> => {
-        const y = year ?? new Date().getFullYear();
-        const start = `${y}-01-01`;
-        const end   = `${y}-12-31`;
+        // Default: anno solare in corso. Con range si usa l'intervallo scelto (date YYYY-MM-DD, estremi inclusi)
+        const y = new Date().getFullYear();
+        const start = range?.from ?? `${y}-01-01`;
+        const end   = range?.to ?? `${y}-12-31`;
 
         const [attResult, rettResult] = await Promise.all([
             supabase
