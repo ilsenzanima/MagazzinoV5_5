@@ -9,7 +9,7 @@ export const mapDbToWorker = (db: any): Worker => ({
     email: db.email,
     isActive: db.is_active,
     hourlyRate: Number(db.hourly_rate ?? 25),
-    trasfertaRate: Number(db.trasferta_rate ?? 50),
+    trasfertaRate: Number(db.trasferta_rate ?? 15),
     createdAt: db.created_at
 });
 

@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import {
     Building2, CalendarDays, Calendar, ClipboardList, History, LayoutDashboard, LogOut,
-    Package, Search, Settings, ShieldCheck, ShoppingCart, Store, Truck, Users, Wrench, BookOpen, X, Zap, HardHat, LayoutGrid, MessageSquareText,
+    Package, Search, Settings, ShieldCheck, ShoppingCart, Store, Truck, Users, Wrench, BookOpen, X, Zap, HardHat, UserRound, LayoutGrid, MessageSquareText,
 } from "lucide-react";
 import { useAuth } from "@/components/auth-provider";
 import { useMobileSearch, useRegisteredActions, useRegisteredNavSection } from "./mobile-actions";
@@ -29,6 +29,7 @@ const NAV_ITEMS: NavItem[] = [
     { label: "Movimentazione", href: "/movements", icon: Truck },
     { label: "Note di Carico", href: "/load-notes", icon: ClipboardList },
     { label: "Presenze", href: "/attendance", icon: Calendar },
+    { label: "Operai", href: "/workers", icon: UserRound },
     { label: "Agenda", href: "/agenda", icon: CalendarDays, staff: true },
     { label: "Segnalazioni", href: "/notes", icon: MessageSquareText },
     { label: "Conformità", href: "/compliance", icon: ShieldCheck, staff: true },
