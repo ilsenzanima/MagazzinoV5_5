@@ -299,7 +299,9 @@ export const attendanceApi = {
             supabase
                 .from('attendance')
                 .select('worker_id, date, hours, status, workers(first_name, last_name, hourly_rate, trasferta_rate)')
-                .eq('job_id', jobId),
+                .eq('job_id', jobId)
+                // Solo presenze e trasferte: ferie, assenze e malattie non sono costo di commessa
+                .in('status', ['presence', 'transfer']),
             supabase
                 .from('attendance_corrections')
                 .select('worker_id, hours_delta')
@@ -322,7 +324,7 @@ export const attendanceApi = {
                 map.set(wid, {
                     workerName: w ? `${w.first_name} ${w.last_name || ''}`.trim() : wid,
                     hourlyRate: Number(w?.hourly_rate ?? 25),
-                    trasfertaRate: Number(w?.trasferta_rate ?? 50),
+                    trasfertaRate: Number(w?.trasferta_rate ?? 15),
                     normalHours: 0,
                     transferHours: 0,
                     transferDates: new Set<string>(),

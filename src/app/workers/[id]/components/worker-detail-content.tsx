@@ -98,7 +98,7 @@ export default function WorkerDetailContent({ worker: initialWorker }: WorkerDet
 
     // Trasferta rate edit state
     const [editingTrasferta, setEditingTrasferta] = useState(false);
-    const [trasfertaValue, setTrasfertaValue] = useState(String(initialWorker.trasfertaRate ?? 50));
+    const [trasfertaValue, setTrasfertaValue] = useState(String(initialWorker.trasfertaRate ?? 15));
     const [savingTrasferta, setSavingTrasferta] = useState(false);
 
     const isAdmin = userRole === 'admin';

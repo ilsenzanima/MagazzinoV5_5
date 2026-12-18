@@ -217,7 +217,7 @@ export function JobSAL({ jobId, movements }: JobSALProps) {
                     wMap.set(a.workerId, {
                         workerName: a.workerName || a.workerId,
                         hourlyRate: a.hourlyRate ?? 25,
-                        trasfertaRate: a.trasfertaRate ?? 50,
+                        trasfertaRate: a.trasfertaRate ?? 15,
                         dayMap: new Map(),
                     })
                 }

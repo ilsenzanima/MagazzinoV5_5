@@ -776,7 +776,7 @@ export function JobCostiSAL({ jobId, jobCode, jobName, materialCost, movements }
             attData.filter(a => a.status === 'presence' || a.status === 'transfer').forEach(a => {
                 if (!a.workerId) return
                 if (!wMap.has(a.workerId)) {
-                    wMap.set(a.workerId, { workerName: a.workerName || a.workerId, hourlyRate: a.hourlyRate ?? 25, trasfertaRate: a.trasfertaRate ?? 50, dayMap: new Map() })
+                    wMap.set(a.workerId, { workerName: a.workerName || a.workerId, hourlyRate: a.hourlyRate ?? 25, trasfertaRate: a.trasfertaRate ?? 15, dayMap: new Map() })
                 }
                 const entry = wMap.get(a.workerId)!
                 const day = entry.dayMap.get(a.date) || { normal: 0, transfer: 0 }
@@ -857,7 +857,7 @@ export function JobCostiSAL({ jobId, jobCode, jobName, materialCost, movements }
             const whItems = salItems.filter(s => s.itemType === 'worker_hours' && s.salName === activeFilter)
             const allDays: WorkerHoursSalData['workers'][0]['days'] = []
             let totalNormal = 0, totalTransfer = 0, totalCost = 0
-            let hourlyRate = 25, trasfertaRate = 50
+            let hourlyRate = 25, trasfertaRate = 15
             for (const item of whItems) {
                 const w = item.workerHoursData?.workers.find(w => w.workerId === row.workerId)
                 if (!w) continue
