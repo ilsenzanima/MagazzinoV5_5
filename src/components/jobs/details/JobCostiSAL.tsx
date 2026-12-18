@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useMemo } from "react"
+import { useState, useEffect, useMemo, Fragment } from "react"
 import Link from "next/link"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -77,7 +77,14 @@ interface WorkerCostRow {
     normalCost: number
     trasfertaCost: number
     total: number
+    // Presenti solo nella vista «Tutti»: servono per l'elenco mese per mese
+    hourlyRate?: number
+    trasfertaRate?: number
+    days?: { date: string; normalHours: number; transferHours: number }[]
 }
+
+const MESI_IT = ['Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno', 'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre']
+const monthLabel = (key: string) => `${MESI_IT[Number(key.slice(5, 7)) - 1]} ${key.slice(0, 4)}`
 
 // ─── Contenuto di una scheda: totale e pulsanti vanno nella striscia scura, qui resta solo la tabella ───
 function Section({
@@ -192,7 +199,7 @@ export function JobCostiSAL({ jobId, jobCode, jobName, materialCost, movements }
     const [loading, setLoading] = useState(true)
 
     // ── Layout ────────────────────────────────────────────────────────────────
-    const [costTab, setCostTab] = useState<'materiali' | 'ore' | 'altri' | 'totali'>('materiali')
+    const [costTab, setCostTab] = useState<'materiali' | 'ore' | 'altri' | 'totali'>('totali')
 
     // ── SAL filter ────────────────────────────────────────────────────────────
     const [activeFilter, setActiveFilter] = useState<'all' | string>('all')
@@ -209,6 +216,15 @@ export function JobCostiSAL({ jobId, jobCode, jobName, materialCost, movements }
     const toggleWHExpanded = (id: string) => setExpandedWHItems(prev => {
         const next = new Set(prev); next.has(id) ? next.delete(id) : next.add(id); return next
     })
+    // Elenco mese per mese di ogni operaio + assegnazione di totale o singolo mese a un TAG
+    const [expandedWorkers, setExpandedWorkers] = useState<Set<string>>(new Set())
+    const toggleWorkerExpanded = (id: string) => setExpandedWorkers(prev => {
+        const next = new Set(prev); next.has(id) ? next.delete(id) : next.add(id); return next
+    })
+    const [tagTarget, setTagTarget] = useState<{ workerId: string; monthKey: string | null } | null>(null)
+    const [tagTargetName, setTagTargetName] = useState('')
+    const [tagTargetMode, setTagTargetMode] = useState<'new' | 'existing'>('new')
+    const [tagTargetSaving, setTagTargetSaving] = useState(false)
     const [isAddSalOpen, setIsAddSalOpen] = useState(false)
     const [addSalName, setAddSalName] = useState('')
     const [addSalMode, setAddSalMode] = useState<'new' | 'existing'>('new')
@@ -427,6 +443,45 @@ export function JobCostiSAL({ jobId, jobCode, jobName, materialCost, movements }
         () => filteredMaterialGroups.flatMap(g => g.children),
         [filteredMaterialGroups]
     )
+
+    // ── Derived: giorni già salvati in un TAG (operaio|data) per non contarli due volte ──
+    const savedWorkerDays = useMemo(() => {
+        const set = new Set<string>()
+        for (const item of salItems) {
+            if (item.itemType !== 'worker_hours' || !item.workerHoursData) continue
+            for (const w of item.workerHoursData.workers) for (const d of w.days || []) set.add(`${w.workerId}|${d.date}`)
+        }
+        return set
+    }, [salItems])
+
+    // ── Derived: mesi dal primo all'ultimo mese lavorato nella commessa (anche quelli senza ore) ──
+    const monthKeys = useMemo(() => {
+        let min = '', max = ''
+        for (const r of workerCosts) for (const d of r.days || []) {
+            const k = d.date.slice(0, 7)
+            if (!min || k < min) min = k
+            if (!max || k > max) max = k
+        }
+        if (!min) return [] as string[]
+        const out: string[] = []
+        let y = Number(min.slice(0, 4)), m = Number(min.slice(5, 7))
+        const endY = Number(max.slice(0, 4)), endM = Number(max.slice(5, 7))
+        while (y < endY || (y === endY && m <= endM)) {
+            out.push(`${y}-${String(m).padStart(2, '0')}`)
+            m++; if (m > 12) { m = 1; y++ }
+        }
+        return out
+    }, [workerCosts])
+
+    const monthsOfWorker = (row: WorkerCostRow) => monthKeys.map(key => {
+        const days = (row.days || []).filter(d => d.date.startsWith(key))
+        const normal = days.reduce((x, d) => x + d.normalHours, 0)
+        const transfer = days.reduce((x, d) => x + d.transferHours, 0)
+        const transferDays = days.filter(d => d.transferHours > 0).length
+        const cost = (normal + transfer) * (row.hourlyRate ?? 0) + transferDays * (row.trasfertaRate ?? 0)
+        const free = days.filter(d => !savedWorkerDays.has(`${row.workerId}|${d.date}`))
+        return { key, normal, transfer, cost, worked: days.length > 0, allSaved: days.length > 0 && free.length === 0 }
+    })
 
     // ── Derived: filtered worker rows ─────────────────────────────────────────
     const filteredWorkerRows = useMemo(() => {
@@ -811,6 +866,12 @@ export function JobCostiSAL({ jobId, jobCode, jobName, materialCost, movements }
     }
     const handleSaveWorkerHours = async () => {
         if (!whPreview) return
+        // Blocco: niente doppioni, le ore già salvate in un TAG non si possono calcolare di nuovo
+        const already = whPreview.workers.filter(w => w.days.some(d => savedWorkerDays.has(`${w.workerId}|${d.date}`)))
+        if (already.length > 0) {
+            notify.error(`Alcune ore di questo periodo sono già in un TAG (${already.map(w => w.workerName).join(', ')}). Scegli un periodo che non si sovrapponga.`)
+            return
+        }
         try {
             setWhSaving(true)
             await salApi.addWorkerHours(jobId, whSalName.trim(), whPreview)
@@ -823,6 +884,49 @@ export function JobCostiSAL({ jobId, jobCode, jobName, materialCost, movements }
             notify.error("Errore durante il salvataggio delle ore operai")
         } finally {
             setWhSaving(false)
+        }
+    }
+    const openTagTarget = (workerId: string, monthKey: string | null) => {
+        setTagTarget({ workerId, monthKey })
+        setTagTargetName(salNames[0] || '')
+        setTagTargetMode(salNames.length > 0 ? 'existing' : 'new')
+    }
+    // Salva nel TAG il totale (o un mese) di un operaio, saltando i giorni già salvati in un TAG
+    const handleSaveTagTarget = async () => {
+        if (!tagTarget) return
+        const row = workerCosts.find(r => r.workerId === tagTarget.workerId)
+        const name = tagTargetName.trim()
+        if (!row || !name) return
+        const all = (row.days || []).filter(d => !tagTarget.monthKey || d.date.startsWith(tagTarget.monthKey))
+        const days = all.filter(d => !savedWorkerDays.has(`${row.workerId}|${d.date}`))
+        if (days.length === 0) {
+            notify.error("Queste ore sono già salvate in un TAG")
+            return
+        }
+        const hourlyRate = row.hourlyRate ?? 0, trasfertaRate = row.trasfertaRate ?? 0
+        const totalNormal = days.reduce((x, d) => x + d.normalHours, 0)
+        const totalTransfer = days.reduce((x, d) => x + d.transferHours, 0)
+        const transferDays = days.filter(d => d.transferHours > 0).length
+        const totalCost = (totalNormal + totalTransfer) * hourlyRate + transferDays * trasfertaRate
+        const data: WorkerHoursSalData = {
+            dateFrom: days[0].date,
+            dateTo: days[days.length - 1].date,
+            workers: [{ workerId: row.workerId, workerName: row.workerName, days, totalNormal, totalTransfer, hourlyRate, trasfertaRate, totalCost }],
+            grandTotal: totalCost,
+        }
+        try {
+            setTagTargetSaving(true)
+            await salApi.addWorkerHours(jobId, name, data)
+            setTagTarget(null)
+            await loadData()
+            notify.success(days.length < all.length
+                ? `Ore aggiunte al TAG "${name}" (${all.length - days.length} giorni già in un TAG sono stati saltati)`
+                : `Ore aggiunte al TAG "${name}"`)
+        } catch (e) {
+            console.error(e)
+            notify.error("Errore durante il salvataggio delle ore operai")
+        } finally {
+            setTagTargetSaving(false)
         }
     }
     const handleOpenWorkerHours = async () => {
@@ -1129,10 +1233,10 @@ export function JobCostiSAL({ jobId, jobCode, jobName, materialCost, movements }
             value={costTab}
             onValueChange={v => setCostTab(v as typeof costTab)}
             items={[
+                { value: 'totali', label: 'Totali', icon: <Euro /> },
                 { value: 'materiali', label: 'Materiali', icon: <Package /> },
                 { value: 'ore', label: 'Ore operai', icon: <Users /> },
                 { value: 'altri', label: 'Altri costi', icon: <ReceiptText /> },
-                { value: 'totali', label: 'Totali', icon: <Euro /> },
             ]}
         >
 
@@ -1429,17 +1533,53 @@ export function JobCostiSAL({ jobId, jobCode, jobName, materialCost, movements }
                                                 <th className="text-right p-2 font-medium text-slate-500">Ore Norm.</th>
                                                 <th className="text-right p-2 font-medium text-slate-500">Ore Trasf.</th>
                                                 <th className="text-right p-2 font-medium text-slate-500">Costo</th>
+                                                <th className="w-10 p-2"></th>
                                             </tr>
                                         </thead>
                                         <tbody>
-                                            {filteredWorkerRows.map(row => (
-                                                <tr key={row.workerId} className="border-b border-slate-100 dark:border-slate-800">
-                                                    <td className="p-2 font-medium text-slate-800 dark:text-slate-200 capitalize">{row.workerName}</td>
-                                                    <td className="p-2 text-right text-slate-600">{row.normalHours.toFixed(1)}h</td>
-                                                    <td className="p-2 text-right text-slate-600">{row.transferHours.toFixed(1)}h</td>
-                                                    <td className="p-2 text-right font-medium">€ {fmt(row.total)}</td>
-                                                </tr>
-                                            ))}
+                                            {filteredWorkerRows.map(row => {
+                                                const hasMonths = !!row.days
+                                                const isOpen = hasMonths && expandedWorkers.has(row.workerId)
+                                                return (
+                                                    <Fragment key={row.workerId}>
+                                                        <tr className="border-b border-slate-100 dark:border-slate-800">
+                                                            <td className="p-2 font-medium text-slate-800 dark:text-slate-200 capitalize">
+                                                                {hasMonths ? (
+                                                                    <button className="flex items-center gap-1 capitalize text-left" onClick={() => toggleWorkerExpanded(row.workerId)} title="Mostra le ore mese per mese">
+                                                                        {isOpen ? <ChevronDown className="h-4 w-4 text-slate-400" /> : <ChevronRight className="h-4 w-4 text-slate-400" />}
+                                                                        {row.workerName}
+                                                                    </button>
+                                                                ) : row.workerName}
+                                                            </td>
+                                                            <td className="p-2 text-right text-slate-600">{row.normalHours.toFixed(1)}h</td>
+                                                            <td className="p-2 text-right text-slate-600">{row.transferHours.toFixed(1)}h</td>
+                                                            <td className="p-2 text-right font-medium">€ {fmt(row.total)}</td>
+                                                            <td className="p-2 text-right">
+                                                                {hasMonths && (row.days!.length > 0 && row.days!.every(d => savedWorkerDays.has(`${row.workerId}|${d.date}`))
+                                                                    ? <span className="text-[10px] text-slate-400" title="Tutte le ore sono già in un TAG">in TAG</span>
+                                                                    : <button className="text-slate-400 hover:text-blue-600" title="Aggiungi il totale a un TAG" onClick={() => openTagTarget(row.workerId, null)}>
+                                                                        <Tag className="h-4 w-4" />
+                                                                    </button>)}
+                                                            </td>
+                                                        </tr>
+                                                        {isOpen && monthsOfWorker(row).map(m => (
+                                                            <tr key={m.key} className="border-b border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/30 text-xs">
+                                                                <td className="py-1.5 pl-8 pr-2 text-slate-600">{monthLabel(m.key)}</td>
+                                                                <td className="p-1.5 text-right text-slate-600">{m.worked ? `${m.normal.toFixed(1)}h` : '—'}</td>
+                                                                <td className="p-1.5 text-right text-slate-600">{m.worked ? `${m.transfer.toFixed(1)}h` : '—'}</td>
+                                                                <td className="p-1.5 text-right">{m.worked ? `€ ${fmt(m.cost)}` : '—'}</td>
+                                                                <td className="p-1.5 text-right">
+                                                                    {m.worked && (m.allSaved
+                                                                        ? <span className="text-[10px] text-slate-400" title="Tutte le ore di questo mese sono già in un TAG">in TAG</span>
+                                                                        : <button className="text-slate-400 hover:text-blue-600" title="Aggiungi questo mese a un TAG" onClick={() => openTagTarget(row.workerId, m.key)}>
+                                                                            <Tag className="h-3.5 w-3.5" />
+                                                                        </button>)}
+                                                                </td>
+                                                            </tr>
+                                                        ))}
+                                                    </Fragment>
+                                                )
+                                            })}
                                         </tbody>
                                     </table>
                                 </div>
@@ -1736,6 +1876,46 @@ export function JobCostiSAL({ jobId, jobCode, jobName, materialCost, movements }
                         <Button variant="outline" onClick={() => setIsAddSalOpen(false)}>Annulla</Button>
                         <Button onClick={handleAddSal} disabled={!addSalName.trim() || isSaving}>
                             {isSaving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}Conferma
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
+            {/* Totale o mese di un operaio → TAG */}
+            <Dialog open={!!tagTarget} onOpenChange={o => { if (!o) setTagTarget(null) }}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Aggiungi ore al TAG</DialogTitle>
+                        <DialogDescription>
+                            {tagTarget && `${workerCosts.find(r => r.workerId === tagTarget.workerId)?.workerName ?? ''} · ${tagTarget.monthKey ? monthLabel(tagTarget.monthKey) : 'tutte le ore'}. I giorni già salvati in un TAG vengono saltati.`}
+                        </DialogDescription>
+                    </DialogHeader>
+                    <div className="space-y-4 py-2">
+                        {salNames.length > 0 && (
+                            <div className="flex gap-2">
+                                <Button variant={tagTargetMode === 'existing' ? 'default' : 'outline'} size="sm" onClick={() => setTagTargetMode('existing')}>TAG esistente</Button>
+                                <Button variant={tagTargetMode === 'new' ? 'default' : 'outline'} size="sm" onClick={() => { setTagTargetMode('new'); setTagTargetName('') }}>Nuovo TAG</Button>
+                            </div>
+                        )}
+                        {tagTargetMode === 'existing' && salNames.length > 0 ? (
+                            <div className="space-y-2">
+                                <Label>Seleziona TAG</Label>
+                                <Select value={tagTargetName} onValueChange={setTagTargetName}>
+                                    <SelectTrigger><SelectValue placeholder="Seleziona un TAG" /></SelectTrigger>
+                                    <SelectContent>{salNames.map(n => <SelectItem key={n} value={n}>{n}</SelectItem>)}</SelectContent>
+                                </Select>
+                            </div>
+                        ) : (
+                            <div className="space-y-2">
+                                <Label>Nome TAG</Label>
+                                <Input placeholder="Es. TAG 1, Fase Luglio, ..." value={tagTargetName} onChange={e => setTagTargetName(e.target.value)} />
+                            </div>
+                        )}
+                    </div>
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => setTagTarget(null)}>Annulla</Button>
+                        <Button onClick={handleSaveTagTarget} disabled={!tagTargetName.trim() || tagTargetSaving}>
+                            {tagTargetSaving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}Conferma
                         </Button>
                     </DialogFooter>
                 </DialogContent>

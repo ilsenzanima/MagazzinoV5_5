@@ -292,32 +292,45 @@ export const attendanceApi = {
     },
 
     getWorkerCostsByJobId: async (jobId: string): Promise<{
-        rows: { workerId: string; workerName: string; normalHours: number; transferHours: number; normalCost: number; trasfertaCost: number; total: number }[];
+        rows: {
+            workerId: string; workerName: string; normalHours: number; transferHours: number; normalCost: number; trasfertaCost: number; total: number;
+            hourlyRate: number; trasfertaRate: number;
+            // Ore giorno per giorno: totale e mesi derivano tutti da qui, con la stessa regola
+            days: { date: string; normalHours: number; transferHours: number }[];
+        }[];
         totalCost: number;
     }> => {
         const [attResult, corrResult] = await Promise.all([
-            supabase
-                .from('attendance')
-                .select('worker_id, date, hours, status, workers(first_name, last_name, hourly_rate, trasferta_rate)')
-                .eq('job_id', jobId)
-                // Solo presenze e trasferte: ferie, assenze e malattie non sono costo di commessa
-                .in('status', ['presence', 'transfer']),
+            fetchAllRows((from, to) =>
+                supabase
+                    .from('attendance')
+                    .select('worker_id, date, hours, status, workers(first_name, last_name, hourly_rate, trasferta_rate)')
+                    .eq('job_id', jobId)
+                    // Solo presenze e trasferte: ferie, assenze e malattie non sono costo di commessa
+                    .in('status', ['presence', 'transfer'])
+                    .order('date', { ascending: true })
+                    .range(from, to)
+            ),
             supabase
                 .from('attendance_corrections')
-                .select('worker_id, hours_delta')
+                .select('worker_id, date, hours_delta')
                 .eq('job_id', jobId),
         ]);
 
-        if (attResult.error) throw attResult.error;
         if (corrResult.error) throw corrResult.error;
 
-        // Aggregate per worker
         const map = new Map<string, {
             workerName: string; hourlyRate: number; trasfertaRate: number;
-            normalHours: number; transferHours: number; transferDates: Set<string>;
+            dayMap: Map<string, { normal: number; transfer: number }>;
         }>();
+        const dayOf = (wid: string, date: string) => {
+            const e = map.get(wid)!;
+            let d = e.dayMap.get(date);
+            if (!d) { d = { normal: 0, transfer: 0 }; e.dayMap.set(date, d); }
+            return d;
+        };
 
-        (attResult.data || []).forEach((r: any) => {
+        (attResult || []).forEach((r: any) => {
             const wid = r.worker_id;
             if (!map.has(wid)) {
                 const w = r.workers;
@@ -325,36 +338,34 @@ export const attendanceApi = {
                     workerName: w ? `${w.first_name} ${w.last_name || ''}`.trim() : wid,
                     hourlyRate: Number(w?.hourly_rate ?? 25),
                     trasfertaRate: Number(w?.trasferta_rate ?? 15),
-                    normalHours: 0,
-                    transferHours: 0,
-                    transferDates: new Set<string>(),
+                    dayMap: new Map(),
                 });
             }
-            const entry = map.get(wid)!;
+            const d = dayOf(wid, r.date);
             const h = Number(r.hours) || 0;
-            if (r.status === 'transfer') {
-                entry.transferHours += h;
-                if (r.date) entry.transferDates.add(r.date);
-            } else {
-                entry.normalHours += h;
-            }
+            if (r.status === 'transfer') d.transfer += h; else d.normal += h;
         });
 
-        // Apply corrections to normal hours
+        // Rettifiche sulle ore normali, giorno per giorno (mai sotto zero), come nel calcolo per periodo
         (corrResult.data || []).forEach((r: any) => {
-            const wid = r.worker_id;
-            if (map.has(wid)) {
-                map.get(wid)!.normalHours += Number(r.hours_delta) || 0;
-            }
+            if (!map.has(r.worker_id) || !r.date) return;
+            const d = dayOf(r.worker_id, r.date);
+            d.normal = Math.max(0, d.normal + (Number(r.hours_delta) || 0));
         });
 
         let totalCost = 0;
         const rows = Array.from(map.entries()).map(([workerId, e]) => {
-            const normalCost = Math.max(0, e.normalHours) * e.hourlyRate;
-            const trasfertaCost = e.transferHours * e.hourlyRate + e.transferDates.size * e.trasfertaRate;
+            const days = Array.from(e.dayMap.entries())
+                .sort((a, b) => a[0].localeCompare(b[0]))
+                .map(([date, h]) => ({ date, normalHours: h.normal, transferHours: h.transfer }));
+            const normalHours = days.reduce((x, d) => x + d.normalHours, 0);
+            const transferHours = days.reduce((x, d) => x + d.transferHours, 0);
+            const transferDays = days.filter(d => d.transferHours > 0).length;
+            const normalCost = normalHours * e.hourlyRate;
+            const trasfertaCost = transferHours * e.hourlyRate + transferDays * e.trasfertaRate;
             const total = normalCost + trasfertaCost;
             totalCost += total;
-            return { workerId, workerName: e.workerName, normalHours: e.normalHours, transferHours: e.transferHours, normalCost, trasfertaCost, total };
+            return { workerId, workerName: e.workerName, normalHours, transferHours, normalCost, trasfertaCost, total, hourlyRate: e.hourlyRate, trasfertaRate: e.trasfertaRate, days };
         }).sort((a, b) => b.total - a.total);
 
         return { rows, totalCost };
