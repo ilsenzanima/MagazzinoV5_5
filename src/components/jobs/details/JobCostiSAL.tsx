@@ -26,6 +26,7 @@ import * as XLSX from "xlsx-js-style"
 import { useBatchUpload } from "@/hooks/useBatchUpload"
 import { UploadStatusBar } from "@/components/ui/upload-status-row"
 import { formatNumber } from "@/lib/utils/format"
+import { FloatingAddButton } from "@/components/ui/floating-add-button"
 import { NotchTabs, NotchActions, NotchButton, NotchStat } from "@/components/ui/notch-tabs"
 
 interface JobCostiSALProps {
@@ -1240,6 +1241,35 @@ export function JobCostiSAL({ jobId, jobCode, jobName, materialCost, movements }
             ]}
         >
 
+            {/* Tasto azione nella barra scura: Gestisci TAG ed Esporta Excel */}
+            <NotchActions>
+                    <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                            <NotchButton className="w-8 px-0" title="Gestisci TAG ed esporta in Excel" aria-label="Gestisci TAG ed esporta in Excel">
+                                <Settings />
+                            </NotchButton>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                            <DropdownMenuItem onClick={() => {
+                                setEditingNames(Object.fromEntries(salNames.map(n => [n, n])))
+                                setNewSalInput('')
+                                setIsManageSalOpen(true)
+                            }}>
+                                <Settings className="h-4 w-4 mr-2" />Gestisci TAG
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem onClick={() => handleExport('all')}>
+                                <Download className="h-4 w-4 mr-2" />Esporta Excel: tutti i dati
+                            </DropdownMenuItem>
+                            {salNames.map(name => (
+                                <DropdownMenuItem key={name} onClick={() => handleExport(name)}>
+                                    <Download className="h-4 w-4 mr-2" />Esporta Excel: solo TAG {name}
+                                </DropdownMenuItem>
+                            ))}
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+            </NotchActions>
+
             {/* ── TAG filter bar ─────────────────────────────────────────── */}
             <div className="flex items-center gap-2 flex-wrap">
                 <span className="text-xs text-slate-500 mr-1">TAG:</span>
@@ -1273,38 +1303,6 @@ export function JobCostiSAL({ jobId, jobCode, jobName, materialCost, movements }
                     senza TAG
                 </Button>
                 <div className="flex items-center gap-2 ml-auto">
-                    <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => {
-                            setEditingNames(Object.fromEntries(salNames.map(n => [n, n])))
-                            setNewSalInput('')
-                            setIsManageSalOpen(true)
-                        }}
-                    >
-                        <Settings className="h-4 w-4 mr-1" />
-                        Gestisci TAG
-                    </Button>
-                    <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                            <Button size="sm" variant="outline" title="Esporta in Excel">
-                                <Download className="h-4 w-4 mr-1" />
-                                Excel
-                                <ChevronDown className="h-3 w-3 ml-1" />
-                            </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                            <DropdownMenuItem onClick={() => handleExport('all')}>
-                                Tutti i dati
-                            </DropdownMenuItem>
-                            {salNames.length > 0 && <DropdownMenuSeparator />}
-                            {salNames.map(name => (
-                                <DropdownMenuItem key={name} onClick={() => handleExport(name)}>
-                                    Solo TAG: {name}
-                                </DropdownMenuItem>
-                            ))}
-                        </DropdownMenuContent>
-                    </DropdownMenu>
                 </div>
             </div>
 
@@ -1314,13 +1312,6 @@ export function JobCostiSAL({ jobId, jobCode, jobName, materialCost, movements }
                 title="Materiali"
                 total={materialTotal}
                 visible={costTab === 'materiali'}
-                actions={
-                    <NotchButton onClick={handleOpenAddSal} disabled={selectedIds.size === 0} className="disabled:opacity-50">
-                        <Tag />
-                        Aggiungi al TAG
-                        {selectedIds.size > 0 && <span className="opacity-70">({selectedIds.size})</span>}
-                    </NotchButton>
-                }
             >
                 {filteredMaterialGroups.length === 0 ? (
                     <p className="text-sm text-slate-400 text-center py-6">
@@ -1500,12 +1491,6 @@ export function JobCostiSAL({ jobId, jobCode, jobName, materialCost, movements }
                 title="Ore Operai"
                 total={workerTotal}
                 visible={costTab === 'ore'}
-                actions={
-                    <NotchButton onClick={handleOpenWorkerHours}>
-                        <Clock />
-                        Calcola ore operai
-                    </NotchButton>
-                }
             >
                 {(() => {
                     const whItems = salItems.filter(s =>
@@ -1662,16 +1647,6 @@ export function JobCostiSAL({ jobId, jobCode, jobName, materialCost, movements }
                 title="Altri Costi"
                 total={otherCostsTotal}
                 visible={costTab === 'altri'}
-                actions={
-                    <NotchButton onClick={() => {
-                        setNewCostDesc(''); setNewCostAmount('')
-                        setNewCostSal(activeFilter !== 'all' ? activeFilter : '__none__')
-                        setIsAddCostOpen(true)
-                    }}>
-                        <PlusCircle />
-                        Aggiungi costo
-                    </NotchButton>
-                }
             >
                 {filteredCosts.length === 0 ? (
                     <p className="text-sm text-slate-400 text-center py-6">
@@ -2173,6 +2148,21 @@ export function JobCostiSAL({ jobId, jobCode, jobName, materialCost, movements }
                 onConfirm={doDeleteSal}
             />
         </NotchTabs>
+        <FloatingAddButton
+            label="Azioni"
+            actions={[
+                { label: selectedIds.size > 0 ? `Aggiungi al TAG (${selectedIds.size})` : "Aggiungi al TAG", onClick: () => {
+                    if (selectedIds.size === 0) { notify.error("Seleziona prima le voci dei Materiali da aggiungere al TAG"); setCostTab('materiali'); return }
+                    handleOpenAddSal()
+                } },
+                { label: "Calcola ore operai", onClick: handleOpenWorkerHours },
+                { label: "Aggiungi costo", onClick: () => {
+                    setNewCostDesc(''); setNewCostAmount('')
+                    setNewCostSal(activeFilter !== 'all' ? activeFilter : '__none__')
+                    setIsAddCostOpen(true)
+                } },
+            ]}
+        />
         </div>
     )
 }
