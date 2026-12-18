@@ -236,8 +236,6 @@ export function JobCostiSAL({ jobId, jobCode, jobName, materialCost, movements }
     const [whDateFrom, setWhDateFrom] = useState('')
     const [whDateTo, setWhDateTo] = useState('')
     const [whSalName, setWhSalName] = useState('')
-    const [whPreview, setWhPreview] = useState<WorkerHoursSalData | null>(null)
-    const [whLoading, setWhLoading] = useState(false)
     const [whSaving, setWhSaving] = useState(false)
     const [whDateHint, setWhDateHint] = useState<{ first: string | null; last: string | null } | null>(null)
     const [viewingWH, setViewingWH] = useState<WorkerHoursSalData | null>(null)
@@ -820,10 +818,7 @@ export function JobCostiSAL({ jobId, jobCode, jobName, materialCost, movements }
     }
 
     // ── Worker hours: load preview ─────────────────────────────────────────────
-    const handleLoadWHPreview = async () => {
-        if (!whDateFrom || !whDateTo) return
-        try {
-            setWhLoading(true)
+    const buildWorkerHoursData = async (): Promise<WorkerHoursSalData> => {
             const [attData, corrData] = await Promise.all([
                 attendanceApi.getByJobIdAndDateRange(jobId, whDateFrom, whDateTo),
                 correctionsApi.getByJobIdAndDateRange(jobId, whDateFrom, whDateTo),
@@ -857,27 +852,39 @@ export function JobCostiSAL({ jobId, jobCode, jobName, materialCost, movements }
                 grandTotal += totalCost
                 return { workerId, workerName: e.workerName, days, totalNormal, totalTransfer, hourlyRate: e.hourlyRate, trasfertaRate: e.trasfertaRate, totalCost }
             })
-            setWhPreview({ dateFrom: whDateFrom, dateTo: whDateTo, workers, grandTotal })
+            return { dateFrom: whDateFrom, dateTo: whDateTo, workers, grandTotal }
+    }
+    // Un solo passaggio: calcola le ore del periodo e le salva nel TAG
+    const handleSaveWorkerHours = async () => {
+        if (!whDateFrom || !whDateTo) return
+        if (whDateFrom > whDateTo) { notify.error("La data di inizio è dopo la data di fine"); return }
+        let whPreview: WorkerHoursSalData
+        try {
+            setWhSaving(true)
+            whPreview = await buildWorkerHoursData()
         } catch (e) {
             console.error(e)
             notify.error("Errore nel caricamento delle presenze")
-        } finally {
-            setWhLoading(false)
+            setWhSaving(false)
+            return
         }
-    }
-    const handleSaveWorkerHours = async () => {
-        if (!whPreview) return
+        if (whPreview.workers.length === 0) {
+            notify.error("Nessuna presenza in questo periodo")
+            setWhSaving(false)
+            return
+        }
         // Blocco: niente doppioni, le ore già salvate in un TAG non si possono calcolare di nuovo
         const already = whPreview.workers.filter(w => w.days.some(d => savedWorkerDays.has(`${w.workerId}|${d.date}`)))
         if (already.length > 0) {
             notify.error(`Alcune ore di questo periodo sono già in un TAG (${already.map(w => w.workerName).join(', ')}). Scegli un periodo che non si sovrapponga.`)
+            setWhSaving(false)
             return
         }
         try {
             setWhSaving(true)
             await salApi.addWorkerHours(jobId, whSalName.trim(), whPreview)
             setIsWorkerHoursOpen(false)
-            setWhPreview(null); setWhDateFrom(''); setWhDateTo(''); setWhSalName('')
+            setWhDateFrom(''); setWhDateTo(''); setWhSalName('')
             await loadData()
             notify.success("Ore operai aggiunte al TAG")
         } catch (e) {
@@ -933,7 +940,7 @@ export function JobCostiSAL({ jobId, jobCode, jobName, materialCost, movements }
     const handleOpenWorkerHours = async () => {
         setWhDateFrom(''); setWhDateTo('')
         setWhSalName(activeFilter !== 'all' ? activeFilter : (salNames[0] || ''))
-        setWhPreview(null); setWhDateHint(null)
+        setWhDateHint(null)
         setIsWorkerHoursOpen(true)
         try {
             const range = await attendanceApi.getJobPresenceDateRange(jobId)
@@ -1898,24 +1905,24 @@ export function JobCostiSAL({ jobId, jobCode, jobName, materialCost, movements }
 
             {/* Worker Hours */}
             <Dialog open={isWorkerHoursOpen} onOpenChange={setIsWorkerHoursOpen}>
-                <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+                <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
                     <DialogHeader>
-                        <DialogTitle>Calcola ore operai</DialogTitle>
-                        <DialogDescription>Seleziona il periodo, carica le presenze e assegna un TAG (opzionale).</DialogDescription>
+                        <DialogTitle>Aggiungi ore operai al TAG</DialogTitle>
+                        <DialogDescription>Scegli il periodo e il TAG: le ore vengono calcolate e salvate in automatico. Le ore già salvate in un TAG non si possono aggiungere di nuovo.</DialogDescription>
                     </DialogHeader>
                     <div className="space-y-4 py-2">
                         {whDateHint?.first && (
                             <div className="flex items-center gap-2 text-xs text-slate-500 bg-slate-50 dark:bg-slate-800 rounded p-2">
                                 <span>Prima presenza:</span>
-                                <button className="font-semibold text-blue-600 hover:underline" onClick={() => { setWhDateFrom(whDateHint.first!); setWhPreview(null) }}>
+                                <button className="font-semibold text-blue-600 hover:underline" onClick={() => { setWhDateFrom(whDateHint.first!) }}>
                                     {new Date(whDateHint.first).toLocaleDateString('it-IT')}
                                 </button>
                                 <span className="mx-1">—</span>
                                 <span>Ultima:</span>
-                                <button className="font-semibold text-blue-600 hover:underline" onClick={() => { setWhDateTo(whDateHint.last!); setWhPreview(null) }}>
+                                <button className="font-semibold text-blue-600 hover:underline" onClick={() => { setWhDateTo(whDateHint.last!) }}>
                                     {new Date(whDateHint.last!).toLocaleDateString('it-IT')}
                                 </button>
-                                <button className="ml-auto text-blue-600 hover:underline font-medium" onClick={() => { setWhDateFrom(whDateHint.first!); setWhDateTo(whDateHint.last!); setWhPreview(null) }}>
+                                <button className="ml-auto text-blue-600 hover:underline font-medium" onClick={() => { setWhDateFrom(whDateHint.first!); setWhDateTo(whDateHint.last!) }}>
                                     Usa entrambe
                                 </button>
                             </div>
@@ -1923,11 +1930,11 @@ export function JobCostiSAL({ jobId, jobCode, jobName, materialCost, movements }
                         <div className="grid grid-cols-2 gap-4">
                             <div className="space-y-2">
                                 <Label>Data inizio</Label>
-                                <Input type="date" value={whDateFrom} onChange={e => { setWhDateFrom(e.target.value); setWhPreview(null) }} />
+                                <Input type="date" value={whDateFrom} onChange={e => setWhDateFrom(e.target.value)} />
                             </div>
                             <div className="space-y-2">
                                 <Label>Data fine</Label>
-                                <Input type="date" value={whDateTo} onChange={e => { setWhDateTo(e.target.value); setWhPreview(null) }} />
+                                <Input type="date" value={whDateTo} onChange={e => setWhDateTo(e.target.value)} />
                             </div>
                         </div>
                         <div className="space-y-2">
@@ -1947,16 +1954,11 @@ export function JobCostiSAL({ jobId, jobCode, jobName, materialCost, movements }
                                 />
                             </div>
                         </div>
-                        <Button onClick={handleLoadWHPreview} disabled={!whDateFrom || !whDateTo || whLoading} variant="outline">
-                            {whLoading ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null}
-                            Carica Presenze
-                        </Button>
-                        {whPreview && <WorkerHoursTable data={whPreview} />}
                     </div>
                     <DialogFooter>
                         <Button variant="outline" onClick={() => setIsWorkerHoursOpen(false)}>Annulla</Button>
-                        <Button onClick={handleSaveWorkerHours} disabled={!whPreview || whSaving || whPreview.workers.length === 0}>
-                            {whSaving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}Salva nel TAG
+                        <Button onClick={handleSaveWorkerHours} disabled={!whDateFrom || !whDateTo || whSaving}>
+                            {whSaving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}Calcola e aggiungi al TAG
                         </Button>
                     </DialogFooter>
                 </DialogContent>
@@ -2155,7 +2157,7 @@ export function JobCostiSAL({ jobId, jobCode, jobName, materialCost, movements }
                     if (selectedIds.size === 0) { notify.error("Seleziona prima le voci dei Materiali da aggiungere al TAG"); setCostTab('materiali'); return }
                     handleOpenAddSal()
                 } },
-                { label: "Calcola ore operai", onClick: handleOpenWorkerHours },
+                { label: "Aggiungi ore operai al TAG", onClick: handleOpenWorkerHours },
                 { label: "Aggiungi costo", onClick: () => {
                     setNewCostDesc(''); setNewCostAmount('')
                     setNewCostSal(activeFilter !== 'all' ? activeFilter : '__none__')
