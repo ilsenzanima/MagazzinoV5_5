@@ -296,6 +296,12 @@ export default function InventoryDetailPage() {
 
   // Conta inventario aperta (se c'e' una in corso, la discrepanza ci finisce dentro)
   const [openCount, setOpenCount] = useState<InventoryCount | null>(null);
+  const [lastCount, setLastCount] = useState<Awaited<ReturnType<typeof inventoryCountsApi.getLastForItem>>>(null);
+  useEffect(() => {
+    let alive = true;
+    inventoryCountsApi.getLastForItem(id as string).then(c => { if (alive) setLastCount(c); }).catch(() => { });
+    return () => { alive = false; };
+  }, [id]);
   const [discrepancyMsg, setDiscrepancyMsg] = useState<string | null>(null);
   useEffect(() => {
     let alive = true;
@@ -729,6 +735,15 @@ export default function InventoryDetailPage() {
                       {item.realQuantity - item.quantity > 0 ? "+" : ""}
                       {(item.realQuantity - item.quantity).toFixed(2).replace(/[.,]00$/, "")} {item.unit}
                     </span>
+                  </div>
+                )}
+                {lastCount && lastCount.pieces != null && (
+                  <div className="rounded-md border border-blue-200 bg-blue-50 px-2 py-1 text-xs text-blue-800 dark:border-blue-800 dark:bg-blue-900/30 dark:text-blue-300">
+                    <div className="font-medium">Ultima conta: «{lastCount.countName}» ({lastCount.referenceDate.split("-").reverse().join("/")}{lastCount.status !== "chiusa" ? ", in corso" : ""})</div>
+                    <div>
+                      Contati: <b>{lastCount.pieces} pezzi</b>
+                      {lastCount.systemPieces != null && <> · Sistema: {lastCount.systemPieces} · Differenza: <b>{lastCount.pieces - lastCount.systemPieces > 0 ? "+" : ""}{lastCount.pieces - lastCount.systemPieces}</b></>}
+                    </div>
                   </div>
                 )}
                 {discrepancyMsg && <p className="text-[10px] font-medium leading-tight text-emerald-600">{discrepancyMsg}</p>}
