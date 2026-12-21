@@ -19,7 +19,7 @@ import { CountReview } from "./CountReview"
 const POLL_MS = 20000 // gli altri contano insieme a te: l'elenco si aggiorna da solo
 const STEP = 60
 const NO_CAT = "Senza categoria"
-type Tab = "da_contare" | "contati" | "tutti"
+type Tab = "da_contare" | "da_contare_tutti" | "contati"
 
 const fmt = (n: number) => (Math.round(n * 1e5) / 1e5).toLocaleString("it-IT")
 const fmtDate = (d: string) => new Date(d + "T00:00:00").toLocaleDateString("it-IT", { day: "2-digit", month: "long", year: "numeric" })
@@ -74,6 +74,9 @@ export function InventoryCountView() {
   const summaries = useMemo(() => summarizeEntries(entries), [entries])
   const isDone = useCallback((l: CountLine) => summaries.has(l.id) && l.status !== "riconteggio", [summaries])
   const countedCount = useMemo(() => lines.filter(isDone).length, [lines, isDone])
+  // Articoli da contare per primi (giacenza o usati di recente) e quanti ne restano
+  const priorityTotal = useMemo(() => lines.filter(l => l.isPriority).length, [lines])
+  const priorityDone = useMemo(() => lines.filter(l => l.isPriority && isDone(l)).length, [lines, isDone])
   const categories = useMemo(
     () => Array.from(new Set(lines.map(l => l.category || NO_CAT))).sort((a, b) => a.localeCompare(b, "it")),
     [lines]
@@ -83,7 +86,8 @@ export function InventoryCountView() {
     const words = search.trim().toLowerCase().split(/\s+/).filter(Boolean)
     return lines.filter(l => {
       const done = isDone(l)
-      if (tab === "da_contare" && done) return false
+      if (tab === "da_contare" && (done || !l.isPriority)) return false
+      if (tab === "da_contare_tutti" && done) return false
       if (tab === "contati" && !done) return false
       if (category !== "all" && (l.category || NO_CAT) !== category) return false
       if (elsewhereOnly && !l.hasStockElsewhere) return false
@@ -100,7 +104,7 @@ export function InventoryCountView() {
   const onScanned = useCallback((text: string) => {
     const hit = lines.find(l => l.code.toLowerCase() === text.toLowerCase())
     if (hit) { setActive(hit); return }
-    setTab("tutti"); setSearch(text)
+    setTab("da_contare_tutti"); setSearch(text)
     notify.warning("Codice non trovato nell'elenco: ho cercato il testo letto")
   }, [lines])
   const closeScan = useCallback(() => setScanning(false), [])
@@ -149,24 +153,24 @@ export function InventoryCountView() {
   const inReview = count.status === "in_revisione"
 
   const elsewhereCount = lines.filter(l => l.hasStockElsewhere).length
-  const pct = lines.length > 0 ? Math.round((countedCount / lines.length) * 100) : 0
+  const pct = priorityTotal > 0 ? Math.round((priorityDone / priorityTotal) * 100) : (lines.length > 0 ? Math.round((countedCount / lines.length) * 100) : 0)
 
   return (
     <div className="space-y-4">
       <NotchTabs
         title="Conta inventario"
-        tabWidth={150}
+        tabWidth={210}
         items={[
-          { value: "da_contare", label: `Da contare (${lines.length - countedCount})`, icon: <ClipboardList /> },
+          { value: "da_contare", label: `Da contare (più usati) (${priorityTotal - priorityDone})`, icon: <ClipboardList /> },
+          { value: "da_contare_tutti", label: `Da contare (tutti) (${lines.length - countedCount})`, icon: <ClipboardCheck /> },
           { value: "contati", label: `Contati (${countedCount})`, icon: <CheckCircle2 /> },
-          { value: "tutti", label: "Tutti", icon: <ClipboardCheck /> },
         ]}
         value={tab}
         onValueChange={v => setTab(v as Tab)}
       >
         <NotchHelp wide title="Conta inventario" lines={[
           "Conta quello che trovi e scrivi la quantità: la giacenza del sistema non si vede, così la conta è indipendente. Tocca un articolo, inserisci i pezzi (oppure scatole per pezzi per scatola più sfusi) e salva. Se stai stimando, per esempio un pacco aperto, attiva «Stima». Puoi aggiungere una foto dell'articolo.",
-          "L'elenco parte dagli articoli che escono più spesso. Più persone possono contare insieme, anche da telefono: l'elenco si aggiorna da solo. Se due persone danno numeri diversi, l'articolo viene segnalato per un controllo.",
+          "«Da contare (più usati)» parte dagli articoli che escono più spesso o che hanno giacenza; «Da contare (tutti)» comprende anche quelli mai movimentati, utili se trovi materiale a scaffale o un numero che non torna. Più persone possono contare insieme, anche da telefono: l'elenco si aggiorna da solo. Se due persone danno numeri diversi, l'articolo viene segnalato per un controllo.",
         ]} />
         <NotchActions>
           <NotchSearch value={search} onChange={setSearch} placeholder="Cerca codice o nome..." />
@@ -190,7 +194,7 @@ export function InventoryCountView() {
           <div className="h-2 flex-1 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
             <div className="h-full bg-emerald-500 transition-all" style={{ width: `${pct}%` }} />
           </div>
-          <span className="shrink-0 text-xs text-slate-600">{countedCount} / {lines.length} articoli ({pct}%)</span>
+          <span className="shrink-0 text-xs text-slate-600">più usati {priorityDone} / {priorityTotal} ({pct}%) · totale contati {countedCount}</span>
         </div>
         {inReview && (
           <p className="mt-2 rounded-md border border-blue-200 bg-blue-50 px-2 py-1.5 text-xs text-blue-800">
@@ -226,7 +230,7 @@ export function InventoryCountView() {
         {rows.length === 0 ? (
           <div className="py-14 text-center text-slate-400">
             <ClipboardList className="mx-auto mb-2 h-10 w-10 opacity-20" />
-            {tab === "da_contare" && lines.length === countedCount ? "Hai contato tutto!" : "Nessun articolo con questi filtri"}
+            {(tab === "da_contare" && priorityTotal === priorityDone) || (tab === "da_contare_tutti" && lines.length === countedCount) ? "Hai contato tutto!" : "Nessun articolo con questi filtri"}
           </div>
         ) : (
           <ul className="divide-y">

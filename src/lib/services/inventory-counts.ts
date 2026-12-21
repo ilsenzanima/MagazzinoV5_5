@@ -47,6 +47,7 @@ export interface CountLine {
     sortRank: number;
     usageCount: number;
     hasStockElsewhere: boolean;
+    isPriority: boolean; // da contare per primi (giacenza o usato di recente); falso per gli articoli mai movimentati
     status: LineStatus;
     code: string;
     name: string;
@@ -89,7 +90,7 @@ const mapCount = (r: CountRow): InventoryCount => ({
 });
 
 interface LineRow {
-    id: string; item_id: string; sort_rank: number; usage_count: number; has_stock_elsewhere: boolean; status: LineStatus;
+    id: string; item_id: string; sort_rank: number; usage_count: number; has_stock_elsewhere: boolean; is_priority: boolean; status: LineStatus;
     final_pieces: number | string | null; note: string | null;
     inventory: { code: string | null; name: string | null; model: string | null; brand: string | null; category: string | null; unit: string | null; coefficient: number | null; pack_quantity: number | null; image_url: string | null } | null;
 }
@@ -191,14 +192,14 @@ export const inventoryCountsApi = {
         for (let from = 0; ; from += PAGE) {
             const { data, error } = await supabase
                 .from('inventory_count_lines')
-                .select('id, item_id, sort_rank, usage_count, has_stock_elsewhere, status, final_pieces, note, inventory:item_id(code, name, model, brand, category, unit, coefficient, pack_quantity, image_url)')
+                .select('id, item_id, sort_rank, usage_count, has_stock_elsewhere, is_priority, status, final_pieces, note, inventory:item_id(code, name, model, brand, category, unit, coefficient, pack_quantity, image_url)')
                 .eq('count_id', countId).order('sort_rank').range(from, from + PAGE - 1);
             if (error) throw error;
             for (const r of (data ?? []) as unknown as LineRow[]) {
                 const i = r.inventory ?? ({} as Partial<NonNullable<LineRow['inventory']>>);
                 out.push({
                     id: r.id, itemId: r.item_id, sortRank: r.sort_rank, usageCount: r.usage_count,
-                    hasStockElsewhere: r.has_stock_elsewhere, status: r.status,
+                    hasStockElsewhere: r.has_stock_elsewhere, isPriority: r.is_priority, status: r.status,
                     code: i.code ?? '', name: i.name ?? '', model: i.model ?? '', brand: i.brand ?? '',
                     category: i.category ?? '', unit: i.unit ?? '', coefficient: i.coefficient ?? 1,
                     packQuantity: i.pack_quantity ?? null, imageUrl: i.image_url ?? null,
@@ -234,6 +235,13 @@ export const inventoryCountsApi = {
             isEstimate: r.is_estimate, note: r.note, photoPath: r.photo_path,
             createdBy: r.created_by, createdByName: names.get(r.created_by) ?? null, createdAt: r.created_at,
         }));
+    },
+
+    // La riga di un articolo nella conta in corso; se manca (conta avviata prima, articolo mai mosso) la crea
+    ensureLine: async (countId: string, itemId: string): Promise<string> => {
+        const { data, error } = await supabase.rpc('ensure_inventory_count_line', { p_count_id: countId, p_item_id: itemId });
+        if (error) throw error;
+        return data as string;
     },
 
     // Aggiunge una conta. Ritorna true se la foto (se c'era) e' stata caricata

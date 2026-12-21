@@ -2,7 +2,7 @@ import { buildReviewRows, countedValue, reviewTotals } from "../review-utils"
 import { summarizeEntries, type CountEntry, type CountLine } from "@/lib/services/inventory-counts"
 
 const line = (id: string, over: Partial<CountLine> = {}): CountLine => ({
-  id, itemId: "item-" + id, sortRank: 1, usageCount: 0, hasStockElsewhere: false, status: "da_contare",
+  id, itemId: "item-" + id, sortRank: 1, usageCount: 0, hasStockElsewhere: false, isPriority: true, status: "da_contare",
   code: id, name: id, model: "", brand: "", category: "", unit: "pz", coefficient: 1, packQuantity: null, imageUrl: null,
   finalPieces: null, note: null, ...over,
 })

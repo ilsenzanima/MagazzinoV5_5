@@ -72,6 +72,7 @@ import { ItemAliases } from "@/components/inventory/ItemAliases";
 import { ItemStats } from "@/components/inventory/ItemStats";
 import { PageControls, paginate } from "@/components/ui/page-controls";
 import { supabase } from "@/lib/supabase";
+import { inventoryCountsApi, type InventoryCount } from "@/lib/services/inventory-counts";
 import { FieldTip } from "@/components/ui/field-tip";
 import { DuplicateItemsNotice } from "@/components/inventory/DuplicateItemsNotice";
 import { HelpTip } from "@/components/ui/help-tip";
@@ -293,6 +294,15 @@ export default function InventoryDetailPage() {
     loadData();
   }, [id]);
 
+  // Conta inventario aperta (se c'e' una in corso, la discrepanza ci finisce dentro)
+  const [openCount, setOpenCount] = useState<InventoryCount | null>(null);
+  const [discrepancyMsg, setDiscrepancyMsg] = useState<string | null>(null);
+  useEffect(() => {
+    let alive = true;
+    inventoryCountsApi.getOpen().then(c => { if (alive) setOpenCount(c); }).catch(() => { });
+    return () => { alive = false; };
+  }, [id]);
+
   const handleEdit = () => {
     if (item) {
       setEditForm({
@@ -450,7 +460,24 @@ export default function InventoryDetailPage() {
       await inventoryApi.update(item.id, { realQuantity: val });
       // Refresh item locally
       setItem({ ...item, realQuantity: val });
-      // alert("Quantità reale aggiornata"); // Optional feedback
+      setDiscrepancyMsg(null);
+      // Se c'e' una conta in corso, scrive anche li' (resta nello storico di quella conta)
+      if (val !== null && openCount && openCount.status === "in_corso") {
+        try {
+          const lineId = await inventoryCountsApi.ensureLine(openCount.id, item.id);
+          const coeff = item.coefficient && item.coefficient > 0 ? item.coefficient : 1;
+          await inventoryCountsApi.addEntry(openCount.id, lineId, {
+            countedPieces: val / coeff,
+            note: "Inserito dalla scheda articolo",
+          });
+          setDiscrepancyMsg(`Salvato anche nella conta «${openCount.name}».`);
+        } catch (err) {
+          console.error("Failed to add to open count", err);
+          setDiscrepancyMsg("Discrepanza salvata sull'articolo, ma non nella conta aperta.");
+        }
+      } else if (val !== null) {
+        setDiscrepancyMsg("Salvata sull'articolo. Nessuna conta aperta: sarà sovrascritta dalla prossima.");
+      }
     } catch (error) {
       console.error("Failed to update real quantity", error);
       alert("Errore durante l'aggiornamento");
@@ -460,7 +487,7 @@ export default function InventoryDetailPage() {
   // Handle Reset Real Quantity
   const handleResetRealQty = async () => {
     if (!item) return;
-    if (!await confirmDialog("Vuoi resettare la verifica inventario?")) return;
+    if (!await confirmDialog("Vuoi cancellare la discrepanza segnata su questo articolo? (Le conte già registrate in un inventario restano.)")) return;
 
     try {
       await inventoryApi.update(item.id, { realQuantity: null });
@@ -674,20 +701,20 @@ export default function InventoryDetailPage() {
           {(userRole === 'admin' || userRole === 'operativo') && (
             <Card>
               <CardContent className="space-y-1.5 p-3">
-                <Label className="text-xs font-semibold text-blue-600">Verifica Inventario (Reale)</Label>
+                <Label className="text-xs font-semibold text-blue-600">Discrepanze inventario</Label>
                 <div className="flex gap-1.5">
                   <Input
                     type="number"
                     value={realQtyInput}
                     onChange={(e) => setRealQtyInput(e.target.value)}
-                    placeholder="Q.tà fisica"
+                    placeholder="Q.tà reale (contata)"
                     className="h-8 bg-white dark:bg-card"
                   />
                   <Button size="icon" variant="outline" className="h-8 w-8 shrink-0" onClick={handleUpdateRealQty} title="Salva quantità reale">
                     <Save className="h-4 w-4" />
                   </Button>
                   {item.realQuantity !== null && item.realQuantity !== undefined && (
-                    <Button size="icon" variant="outline" onClick={handleResetRealQty} title="Resetta verifica" className="h-8 w-8 shrink-0 text-slate-500 hover:text-red-600 dark:text-slate-400 dark:hover:text-red-500">
+                    <Button size="icon" variant="outline" onClick={handleResetRealQty} title="Cancella discrepanza" className="h-8 w-8 shrink-0 text-slate-500 hover:text-red-600 dark:text-slate-400 dark:hover:text-red-500">
                       <RotateCcw className="h-4 w-4" />
                     </Button>
                   )}
@@ -704,7 +731,12 @@ export default function InventoryDetailPage() {
                     </span>
                   </div>
                 )}
-                <p className="text-[10px] leading-tight text-slate-400 dark:text-slate-500">Solo Admin e Operativi: indica discrepanze tra sistema e realtà.</p>
+                {discrepancyMsg && <p className="text-[10px] font-medium leading-tight text-emerald-600">{discrepancyMsg}</p>}
+                <p className="text-[10px] leading-tight text-slate-400 dark:text-slate-500">
+                  {openCount?.status === "in_corso"
+                    ? `Conta aperta: «${openCount.name}». Il valore inserito va anche nella conta.`
+                    : "Solo Admin e Operativi: segna la differenza (positiva o negativa) tra sistema e realtà. Senza una conta aperta resta solo sull'articolo."}
+                </p>
               </CardContent>
             </Card>
           )}
