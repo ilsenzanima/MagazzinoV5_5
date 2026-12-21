@@ -1,0 +1,242 @@
+import { supabase } from '@/lib/supabase';
+
+// Inventario collaborativo (conta). Tabelle: inventory_counts, inventory_count_lines, inventory_count_entries.
+// La giacenza teorica (inventory_count_theory) la legge solo l'admin: qui non serve, la conta e' alla cieca.
+
+export type CountStatus = 'in_corso' | 'in_revisione' | 'chiusa' | 'annullata';
+export type LineStatus = 'da_contare' | 'contato' | 'riconteggio' | 'confermato';
+
+export const COUNT_BUCKET = 'inventory-count-photos';
+export const MAX_COUNT_PHOTO_BYTES = 5 * 1024 * 1024;
+export const COUNT_PHOTO_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
+
+export const checkCountPhoto = (f: File): string | null => {
+    if (!COUNT_PHOTO_TYPES.includes(f.type)) return 'Sono accettate solo immagini PNG, JPG o WebP';
+    if (f.size > MAX_COUNT_PHOTO_BYTES) return 'La foto può pesare al massimo 5 MB';
+    return null;
+};
+
+export interface InventoryCount {
+    id: string;
+    name: string;
+    referenceDate: string; // yyyy-mm-dd
+    status: CountStatus;
+    notes: string | null;
+    createdAt: string;
+}
+
+export interface CountEntry {
+    id: string;
+    lineId: string;
+    countedPieces: number;
+    packs: number | null;
+    packSize: number | null;
+    loosePieces: number | null;
+    isEstimate: boolean;
+    note: string | null;
+    photoPath: string | null;
+    createdBy: string;
+    createdByName: string | null;
+    createdAt: string;
+}
+
+export interface CountLine {
+    id: string;
+    itemId: string;
+    sortRank: number;
+    usageCount: number;
+    hasStockElsewhere: boolean;
+    status: LineStatus;
+    code: string;
+    name: string;
+    model: string;
+    brand: string;
+    category: string;
+    unit: string;
+    coefficient: number;
+    packQuantity: number | null;
+    imageUrl: string | null;
+}
+
+export interface EntryInput {
+    countedPieces: number;
+    packs?: number | null;
+    packSize?: number | null;
+    loosePieces?: number | null;
+    isEstimate?: boolean;
+    note?: string | null;
+    photo?: File | null;
+}
+
+type CountRow = { id: string; name: string; reference_date: string; status: CountStatus; notes: string | null; created_at: string };
+const mapCount = (r: CountRow): InventoryCount => ({
+    id: r.id, name: r.name, referenceDate: r.reference_date, status: r.status, notes: r.notes, createdAt: r.created_at,
+});
+
+interface LineRow {
+    id: string; item_id: string; sort_rank: number; usage_count: number; has_stock_elsewhere: boolean; status: LineStatus;
+    inventory: { code: string | null; name: string | null; model: string | null; brand: string | null; category: string | null; unit: string | null; coefficient: number | null; pack_quantity: number | null; image_url: string | null } | null;
+}
+interface EntryRow {
+    id: string; line_id: string; counted_pieces: number | string; packs: number | string | null; pack_size: number | string | null;
+    loose_pieces: number | string | null; is_estimate: boolean; note: string | null; photo_path: string | null; created_by: string; created_at: string;
+}
+
+const PAGE = 1000; // limite di righe per richiesta del database
+
+export const inventoryCountsApi = {
+    // La conta aperta (in corso o in revisione), se c'e': ne esiste al massimo una
+    getOpen: async (): Promise<InventoryCount | null> => {
+        const { data, error } = await supabase
+            .from('inventory_counts').select('*').in('status', ['in_corso', 'in_revisione'])
+            .order('created_at', { ascending: false }).limit(1);
+        if (error) throw error;
+        return data && data.length > 0 ? mapCount(data[0]) : null;
+    },
+
+    // Ultime conte chiuse o annullate (storico)
+    getPast: async (limit = 10): Promise<InventoryCount[]> => {
+        const { data, error } = await supabase
+            .from('inventory_counts').select('*').in('status', ['chiusa', 'annullata'])
+            .order('created_at', { ascending: false }).limit(limit);
+        if (error) throw error;
+        return (data ?? []).map(mapCount);
+    },
+
+    // Solo admin: fotografa le giacenze alla data e prepara l'elenco
+    start: async (name: string, referenceDate: string, notes?: string): Promise<string> => {
+        const { data, error } = await supabase.rpc('start_inventory_count', {
+            p_name: name.trim(), p_reference_date: referenceDate, p_notes: notes?.trim() || null,
+        });
+        if (error) throw error;
+        return data as string;
+    },
+
+    // Solo admin
+    cancel: async (id: string): Promise<void> => {
+        const { error } = await supabase.from('inventory_counts').update({ status: 'annullata' }).eq('id', id);
+        if (error) throw error;
+    },
+
+    // Elenco articoli della conta, dai piu usati (a pagine da 1000, il limite del database)
+    getLines: async (countId: string): Promise<CountLine[]> => {
+        const out: CountLine[] = [];
+        for (let from = 0; ; from += PAGE) {
+            const { data, error } = await supabase
+                .from('inventory_count_lines')
+                .select('id, item_id, sort_rank, usage_count, has_stock_elsewhere, status, inventory:item_id(code, name, model, brand, category, unit, coefficient, pack_quantity, image_url)')
+                .eq('count_id', countId).order('sort_rank').range(from, from + PAGE - 1);
+            if (error) throw error;
+            for (const r of (data ?? []) as unknown as LineRow[]) {
+                const i = r.inventory ?? ({} as Partial<NonNullable<LineRow['inventory']>>);
+                out.push({
+                    id: r.id, itemId: r.item_id, sortRank: r.sort_rank, usageCount: r.usage_count,
+                    hasStockElsewhere: r.has_stock_elsewhere, status: r.status,
+                    code: i.code ?? '', name: i.name ?? '', model: i.model ?? '', brand: i.brand ?? '',
+                    category: i.category ?? '', unit: i.unit ?? '', coefficient: i.coefficient ?? 1,
+                    packQuantity: i.pack_quantity ?? null, imageUrl: i.image_url ?? null,
+                });
+            }
+            if (!data || data.length < PAGE) break;
+        }
+        return out;
+    },
+
+    // Tutte le conte inserite, con il nome di chi le ha fatte
+    getEntries: async (countId: string): Promise<CountEntry[]> => {
+        const rows: EntryRow[] = [];
+        for (let from = 0; ; from += PAGE) {
+            const { data, error } = await supabase
+                .from('inventory_count_entries').select('*').eq('count_id', countId)
+                .order('created_at', { ascending: false }).range(from, from + PAGE - 1);
+            if (error) throw error;
+            rows.push(...((data ?? []) as EntryRow[]));
+            if (!data || data.length < PAGE) break;
+        }
+        const names = new Map<string, string>();
+        const ids = Array.from(new Set(rows.map(r => r.created_by)));
+        if (ids.length > 0) {
+            const { data: profiles } = await supabase.from('profiles').select('id, full_name, email').in('id', ids);
+            (profiles ?? []).forEach(p => names.set(p.id as string, (p.full_name as string | null) || (p.email as string | null) || ''));
+        }
+        return rows.map(r => ({
+            id: r.id, lineId: r.line_id, countedPieces: Number(r.counted_pieces),
+            packs: r.packs === null ? null : Number(r.packs), packSize: r.pack_size === null ? null : Number(r.pack_size),
+            loosePieces: r.loose_pieces === null ? null : Number(r.loose_pieces),
+            isEstimate: r.is_estimate, note: r.note, photoPath: r.photo_path,
+            createdBy: r.created_by, createdByName: names.get(r.created_by) ?? null, createdAt: r.created_at,
+        }));
+    },
+
+    // Aggiunge una conta. Ritorna true se la foto (se c'era) e' stata caricata
+    addEntry: async (countId: string, lineId: string, input: EntryInput): Promise<boolean> => {
+        const { data: userData } = await supabase.auth.getUser();
+        const uid = userData.user?.id;
+        if (!uid) throw new Error('Non sei collegato');
+        let photoPath: string | null = null;
+        let photoOk = true;
+        if (input.photo) {
+            const problem = checkCountPhoto(input.photo);
+            if (problem) photoOk = false;
+            else {
+                const ext = input.photo.type === 'image/png' ? 'png' : input.photo.type === 'image/webp' ? 'webp' : 'jpg';
+                const path = `${uid}/${countId}/${crypto.randomUUID()}.${ext}`;
+                const up = await supabase.storage.from(COUNT_BUCKET).upload(path, input.photo, { contentType: input.photo.type, upsert: false });
+                if (up.error) photoOk = false; else photoPath = path;
+            }
+        }
+        const { error } = await supabase.from('inventory_count_entries').insert({
+            line_id: lineId,
+            counted_pieces: input.countedPieces,
+            packs: input.packs ?? null,
+            pack_size: input.packSize ?? null,
+            loose_pieces: input.loosePieces ?? null,
+            is_estimate: !!input.isEstimate,
+            note: input.note?.trim() || null,
+            photo_path: photoPath,
+        });
+        if (error) {
+            if (photoPath) await supabase.storage.from(COUNT_BUCKET).remove([photoPath]);
+            throw error;
+        }
+        return photoOk;
+    },
+
+    // Toglie una propria conta (finche la conta e in corso) o, per l'admin, qualsiasi conta
+    removeEntry: async (entry: CountEntry): Promise<void> => {
+        const { error } = await supabase.from('inventory_count_entries').delete().eq('id', entry.id);
+        if (error) throw error;
+        if (entry.photoPath) await supabase.storage.from(COUNT_BUCKET).remove([entry.photoPath]);
+    },
+
+    // Link temporaneo (1 ora) di una foto: l'archivio e privato
+    photoUrl: async (path: string): Promise<string | null> => {
+        const { data } = await supabase.storage.from(COUNT_BUCKET).createSignedUrl(path, 3600);
+        return data?.signedUrl ?? null;
+    },
+};
+
+// Ultima conta di ogni articolo e se le conte sono discordanti (persone diverse, quantita diverse)
+export interface LineSummary {
+    last: CountEntry;
+    entries: CountEntry[];
+    discordant: boolean;
+}
+
+export const summarizeEntries = (entries: CountEntry[]): Map<string, LineSummary> => {
+    const byLine = new Map<string, CountEntry[]>();
+    for (const e of entries) {
+        const arr = byLine.get(e.lineId) ?? [];
+        arr.push(e); // entries arrivano dalla piu recente
+        byLine.set(e.lineId, arr);
+    }
+    const out = new Map<string, LineSummary>();
+    byLine.forEach((arr, lineId) => {
+        // l'ultima conta di ogni persona
+        const lastPerUser = new Map<string, CountEntry>();
+        for (const e of arr) if (!lastPerUser.has(e.createdBy)) lastPerUser.set(e.createdBy, e);
+        const values = Array.from(lastPerUser.values()).map(e => e.countedPieces);
+        out.set(lineId, { last: arr[0], entries: arr, discordant: new Set(values).size > 1 });
+    });
+    return out;
+};

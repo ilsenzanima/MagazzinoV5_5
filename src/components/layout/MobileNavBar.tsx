@@ -6,12 +6,13 @@ import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import {
     Building2, CalendarDays, Calendar, ClipboardList, History, LayoutDashboard, LogOut,
-    Package, Search, Settings, ShieldCheck, ShoppingCart, Store, Truck, Users, Wrench, BookOpen, X, Zap, HardHat, UserRound, LayoutGrid, MessageSquareText,
+    Package, Search, Settings, ShieldCheck, ShoppingCart, Store, Truck, Users, Wrench, BookOpen, X, Zap, HardHat, UserRound, LayoutGrid, MessageSquareText, ClipboardCheck,
 } from "lucide-react";
 import { useAuth } from "@/components/auth-provider";
 import { useMobileSearch, useRegisteredActions, useRegisteredNavSection } from "./mobile-actions";
 import { MobileSearchSheet } from "./MobileSearchSheet";
 import { NotificationBell } from "./NotificationBell";
+import { useOpenInventoryCount } from "@/hooks/useOpenInventoryCount";
 
 interface NavItem {
     label: string;
@@ -19,12 +20,14 @@ interface NavItem {
     icon: ComponentType<{ className?: string }>;
     staff?: boolean;  // solo admin e operativo
     admin?: boolean;  // solo admin
+    count?: boolean;  // a tutti con un inventario aperto, all'admin sempre
 }
 
 // Pagine del pannello «Naviga» da telefono
 const NAV_ITEMS: NavItem[] = [
     { label: "Home", href: "/dashboard", icon: LayoutDashboard },
     { label: "Inventario", href: "/inventory", icon: Package },
+    { label: "Conta inventario", href: "/inventory/conta", icon: ClipboardCheck, count: true },
     { label: "Acquisti", href: "/purchases", icon: ShoppingCart },
     { label: "Movimentazione", href: "/movements", icon: Truck },
     { label: "Note di Carico", href: "/load-notes", icon: ClipboardList },
@@ -120,7 +123,8 @@ export function MobileNavBar() {
     const [recents, setRecents] = useState<string[]>([]);
 
     const staff = userRole === "admin" || userRole === "operativo";
-    const items = NAV_ITEMS.filter(i => (!i.staff || staff) && (!i.admin || userRole === "admin"));
+    const countOpen = useOpenInventoryCount();
+    const items = NAV_ITEMS.filter(i => (!i.staff || staff) && (!i.admin || userRole === "admin") && (!i.count || countOpen || userRole === "admin"));
     const labelOf = (base: string) => NAV_ITEMS.find(i => i.href === base)?.label;
 
     const readRecents = (): string[] => {
