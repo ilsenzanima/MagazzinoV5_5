@@ -202,6 +202,14 @@ export const inventoryCountsApi = {
         return photoOk;
     },
 
+    // Salva sull'articolo i pezzi per scatola (solo admin/operativo, lo impone il database).
+    // Sull'articolo la confezione e' in unita' dell'articolo (pezzi x coefficiente), come nelle altre schermate.
+    savePackSize: async (itemId: string, piecesPerPack: number, coefficient: number): Promise<void> => {
+        const { error } = await supabase.from('inventory')
+            .update({ pack_quantity: Math.round(piecesPerPack * coefficient * 1e5) / 1e5 }).eq('id', itemId);
+        if (error) throw error;
+    },
+
     // Toglie una propria conta (finche la conta e in corso) o, per l'admin, qualsiasi conta
     removeEntry: async (entry: CountEntry): Promise<void> => {
         const { error } = await supabase.from('inventory_count_entries').delete().eq('id', entry.id);

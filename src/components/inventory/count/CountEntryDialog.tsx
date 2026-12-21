@@ -17,6 +17,9 @@ const num = (v: string): number | null => {
   const n = parseFloat(v.replace(",", "."))
   return Number.isFinite(n) ? n : null
 }
+// Pezzi per scatola noti sull'articolo: la confezione e' salvata in unita' dell'articolo, quindi si divide per il coefficiente
+const piecesPerPackOf = (l: CountLine | null): number | null =>
+  l?.packQuantity && l.packQuantity > 0 ? Math.round((l.packQuantity / (l.coefficient || 1)) * 1e4) / 1e4 : null
 const fmt = (n: number) => (Math.round(n * 1e5) / 1e5).toLocaleString("it-IT")
 const fmtTime = (iso: string) =>
   new Date(iso).toLocaleString("it-IT", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })
@@ -36,7 +39,10 @@ export function CountEntryDialog({ countId, line, summary, onClose, onSaved, onN
   const { user, userRole } = useAuth()
   const isAdmin = userRole === "admin"
   const [packs, setPacks] = useState("")
-  const [packSize, setPackSize] = useState(line?.packQuantity ? String(line.packQuantity) : "")
+  const savedPerPack = piecesPerPackOf(line)
+  const [packSize, setPackSize] = useState(savedPerPack ? String(savedPerPack) : "")
+  // Aggiorna anche l'articolo: acceso se l'articolo non ha ancora i pezzi per scatola, spento se si tratta di una correzione
+  const [savePack, setSavePack] = useState(!savedPerPack)
   const [loose, setLoose] = useState("")
   const [total, setTotal] = useState("")
   const [estimate, setEstimate] = useState(false)
@@ -53,14 +59,23 @@ export function CountEntryDialog({ countId, line, summary, onClose, onSaved, onN
   if (!line) return null
 
   // Il totale si calcola da pacchi, pezzi per pacco e sfusi finche si usano quei campi
+  // Con scatole ma senza pezzi per scatola non si calcola nulla (prima il totale andava a zero)
   const recompute = (p: string, s: string, l: string) => {
     const pn = num(p), sn = num(s), ln = num(l)
     if (pn === null && ln === null) return
+    if (pn !== null && sn === null) return
     setTotal(String(Math.round(((pn ?? 0) * (sn ?? 0) + (ln ?? 0)) * 1e5) / 1e5))
   }
 
+  const sizeNum = num(packSize)
+  const staff = userRole === "admin" || userRole === "operativo"
+  const packDiffers = sizeNum !== null && (savedPerPack === null || Math.abs(sizeNum - savedPerPack) > 0.0001)
+  const canSavePack = staff && packDiffers
+  const packsNum = num(packs), looseNum = num(loose)
+
   const save = async (andNext = false) => {
     const t = num(total)
+    if (num(packs) !== null && num(packSize) === null) { notify.error("Scrivi quanti pezzi ci sono in una scatola"); return }
     if (t === null || t < 0) { notify.error("Scrivi quanti pezzi hai contato (anche 0)"); return }
     setSaving(true)
     try {
@@ -68,7 +83,12 @@ export function CountEntryDialog({ countId, line, summary, onClose, onSaved, onN
         countedPieces: t, packs: num(packs), packSize: num(packSize), loosePieces: num(loose),
         isEstimate: estimate, note, photo,
       })
-      if (!photoOk) notify.warning("Conta salvata, ma la foto non è stata caricata")
+      let packFailed = false
+      if (canSavePack && savePack && sizeNum !== null) {
+        try { await inventoryCountsApi.savePackSize(line.itemId, sizeNum, line.coefficient || 1) } catch { packFailed = true }
+      }
+      if (packFailed) notify.warning("Conta salvata, ma i pezzi per scatola non sono stati aggiornati sull'articolo")
+      else if (!photoOk) notify.warning("Conta salvata, ma la foto non è stata caricata")
       else notify.success("Conta salvata")
       onSaved()
       if (andNext && onNext) onNext(); else onClose()
@@ -111,17 +131,37 @@ export function CountEntryDialog({ countId, line, summary, onClose, onSaved, onN
           </div>
 
           <div className="rounded-lg border bg-slate-50 p-2.5 dark:bg-slate-900">
-            <p className="mb-2 text-xs font-medium text-slate-600 dark:text-slate-300">Oppure conta a pacchi (calcola il totale da solo)</p>
+            <p className="mb-2 text-xs font-medium text-slate-600 dark:text-slate-300">Oppure conta a scatole (il totale si calcola da solo)</p>
             <div className="grid grid-cols-3 gap-2">
-              <div className="grid gap-1"><Label className="text-xs">Pacchi</Label>
+              <div className="grid gap-1"><Label className="text-xs">Scatole</Label>
                 <Input inputMode="decimal" value={packs} onChange={e => { setPacks(e.target.value); recompute(e.target.value, packSize, loose) }} /></div>
-              <div className="grid gap-1"><Label className="text-xs">Pezzi per pacco</Label>
-                <Input inputMode="decimal" value={packSize} onChange={e => { setPackSize(e.target.value); recompute(packs, e.target.value, loose) }} /></div>
+              <div className="grid gap-1"><Label className="text-xs">Pezzi per scatola</Label>
+                <Input inputMode="decimal" value={packSize} onChange={e => { setPackSize(e.target.value); recompute(packs, e.target.value, loose) }}
+                  className={packsNum !== null && sizeNum === null ? "border-amber-500" : ""} /></div>
               <div className="grid gap-1"><Label className="text-xs">Sfusi</Label>
                 <Input inputMode="decimal" value={loose} onChange={e => { setLoose(e.target.value); recompute(packs, packSize, e.target.value) }} /></div>
             </div>
-            {!line.packQuantity && num(packSize) !== null && (
-              <p className="mt-1.5 text-xs text-slate-500">I pezzi per pacco vengono salvati con la conta: l&apos;admin potrà metterli sull&apos;articolo.</p>
+            {packsNum !== null && sizeNum === null && (
+              <p className="mt-1.5 text-xs text-amber-700">Scrivi quanti pezzi ci sono in una scatola per calcolare il totale.</p>
+            )}
+            {packsNum !== null && sizeNum !== null && (
+              <p className="mt-1.5 text-xs text-slate-600">{fmt(packsNum)} × {fmt(sizeNum)}{looseNum ? ` + ${fmt(looseNum)}` : ""} = <strong>{fmt(packsNum * sizeNum + (looseNum ?? 0))} pezzi</strong></p>
+            )}
+            {savedPerPack !== null && !packDiffers && (
+              <p className="mt-1.5 text-xs text-slate-500">Sull&apos;articolo: {fmt(savedPerPack)} pezzi per scatola. Puoi cambiarlo se oggi è diverso.</p>
+            )}
+            {packDiffers && staff && (
+              <label className="mt-1.5 flex items-start gap-2 text-xs text-slate-700">
+                <input type="checkbox" className="mt-0.5" checked={savePack} onChange={e => setSavePack(e.target.checked)} />
+                <span>
+                  {savedPerPack === null
+                    ? "Salva i pezzi per scatola anche sull'articolo (ora non sono indicati)"
+                    : `Correggi anche sull'articolo (ora: ${fmt(savedPerPack)} pezzi per scatola)`}
+                </span>
+              </label>
+            )}
+            {packDiffers && !staff && (
+              <p className="mt-1.5 text-xs text-slate-500">Il valore resta salvato con la conta: l&apos;admin potrà metterlo sull&apos;articolo.</p>
             )}
           </div>
 

@@ -107,7 +107,6 @@ function RailSidebar() {
     [{ key: "dashboard", label: "Dashboard", icon: LayoutDashboard, href: "/dashboard", active: pathname === "/dashboard" }],
     [
       { key: "inventory", label: "Inventario", icon: Package, href: "/inventory", active: is("/inventory") && pathname !== "/inventory/verifica" && !is("/inventory/conta") },
-      ...(showCount ? [{ key: "inventory-count", label: "Conta inventario", icon: ClipboardCheck, href: "/inventory/conta", active: is("/inventory/conta") }] : []),
       { key: "purchases", label: "Acquisti", icon: ShoppingCart, href: "/purchases", active: is("/purchases") },
       { key: "movements", label: "Movimentazione", icon: Truck, href: "/movements", active: is("/movements") },
       { key: "load-notes", label: "Note di carico", icon: ClipboardList, href: "/load-notes", active: is("/load-notes") },
@@ -129,7 +128,11 @@ function RailSidebar() {
       ...(staff ? [{ key: "proposals", label: "Offerte generali", icon: FileText, href: "/proposals", active: pathname === "/proposals" }] : []),
       ...(staff ? [{ key: "analisi-costi", label: "Archivio analisi costi", icon: Calculator, href: "/analisi-costi", active: is("/analisi-costi") }] : []),
     ],
-    ...(staff ? [[{ key: "report", label: "Report", icon: BarChart3, href: "/reports", active: is("/report-analisi", "/reports") }]] : []),
+    // «Conta inventario» sta subito prima di Report (per chi non vede i report resta da sola)
+    ...((staff || showCount) ? [[
+      ...(showCount ? [{ key: "inventory-count", label: "Conta inventario", icon: ClipboardCheck, href: "/inventory/conta", active: is("/inventory/conta") }] : []),
+      ...(staff ? [{ key: "report", label: "Report", icon: BarChart3, href: "/reports", active: is("/report-analisi", "/reports") }] : []),
+    ]] : []),
   ]
   const items = groups.flat()
   // Le voci si stringono se la finestra è bassa, così stanno tutte senza barra di scorrimento

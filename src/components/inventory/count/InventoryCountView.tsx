@@ -143,7 +143,7 @@ export function InventoryCountView() {
         onValueChange={v => setTab(v as Tab)}
       >
         <NotchHelp wide title="Conta inventario" lines={[
-          "Conta quello che trovi e scrivi la quantità: la giacenza del sistema non si vede, così la conta è indipendente. Tocca un articolo, inserisci i pezzi (oppure pacchi per pezzi per pacco più sfusi) e salva. Se stai stimando, per esempio un pacco aperto, attiva «Stima». Puoi aggiungere una foto dell'articolo.",
+          "Conta quello che trovi e scrivi la quantità: la giacenza del sistema non si vede, così la conta è indipendente. Tocca un articolo, inserisci i pezzi (oppure scatole per pezzi per scatola più sfusi) e salva. Se stai stimando, per esempio un pacco aperto, attiva «Stima». Puoi aggiungere una foto dell'articolo.",
           "L'elenco parte dagli articoli che escono più spesso. Più persone possono contare insieme, anche da telefono: l'elenco si aggiorna da solo. Se due persone danno numeri diversi, l'articolo viene segnalato per un controllo.",
         ]} />
         <NotchActions>
