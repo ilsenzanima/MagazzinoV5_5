@@ -23,6 +23,7 @@ export interface InventoryCount {
     status: CountStatus;
     notes: string | null;
     createdAt: string;
+    closedAt: string | null;
 }
 
 export interface CountEntry {
@@ -56,7 +57,21 @@ export interface CountLine {
     coefficient: number;
     packQuantity: number | null;
     imageUrl: string | null;
+    finalPieces: number | null; // valore deciso dall'admin in revisione
+    note: string | null;
 }
+
+// Giacenza salvata all'avvio (solo admin)
+export interface CountTheory {
+    lineId: string;
+    systemPieces: number;
+    systemQuantity: number;
+    systemValue: number;
+    otherWarehousesPieces: number;
+}
+
+// Pezzi mossi dopo la data di riferimento e movimenti registrati in ritardo (indicativi)
+export interface CountMovements { itemId: string; movedAfter: number; movedLate: number }
 
 export interface EntryInput {
     countedPieces: number;
@@ -68,13 +83,14 @@ export interface EntryInput {
     photo?: File | null;
 }
 
-type CountRow = { id: string; name: string; reference_date: string; status: CountStatus; notes: string | null; created_at: string };
+type CountRow = { id: string; name: string; reference_date: string; status: CountStatus; notes: string | null; created_at: string; closed_at: string | null };
 const mapCount = (r: CountRow): InventoryCount => ({
-    id: r.id, name: r.name, referenceDate: r.reference_date, status: r.status, notes: r.notes, createdAt: r.created_at,
+    id: r.id, name: r.name, referenceDate: r.reference_date, status: r.status, notes: r.notes, createdAt: r.created_at, closedAt: r.closed_at,
 });
 
 interface LineRow {
     id: string; item_id: string; sort_rank: number; usage_count: number; has_stock_elsewhere: boolean; status: LineStatus;
+    final_pieces: number | string | null; note: string | null;
     inventory: { code: string | null; name: string | null; model: string | null; brand: string | null; category: string | null; unit: string | null; coefficient: number | null; pack_quantity: number | null; image_url: string | null } | null;
 }
 interface EntryRow {
@@ -112,6 +128,57 @@ export const inventoryCountsApi = {
         return data as string;
     },
 
+    // Una conta qualsiasi (anche chiusa), per rivederla
+    getById: async (id: string): Promise<InventoryCount | null> => {
+        const { data, error } = await supabase.from('inventory_counts').select('*').eq('id', id).maybeSingle();
+        if (error) throw error;
+        return data ? mapCount(data as CountRow) : null;
+    },
+
+    // Solo admin: in_corso <-> in_revisione, poi chiusa (il database controlla i passaggi)
+    setStatus: async (id: string, status: CountStatus): Promise<void> => {
+        const { error } = await supabase.from('inventory_counts').update({ status }).eq('id', id);
+        if (error) throw error;
+    },
+
+    // Solo admin: la giacenza salvata all'avvio, per confrontarla con la conta
+    getTheory: async (countId: string): Promise<CountTheory[]> => {
+        const out: CountTheory[] = [];
+        for (let from = 0; ; from += PAGE) {
+            const { data, error } = await supabase
+                .from('inventory_count_theory')
+                .select('line_id, system_pieces, system_quantity, system_value, other_warehouses_pieces, inventory_count_lines!inner(count_id)')
+                .eq('inventory_count_lines.count_id', countId).range(from, from + PAGE - 1);
+            if (error) throw error;
+            for (const r of (data ?? []) as unknown as Record<string, number | string>[]) {
+                out.push({
+                    lineId: String(r.line_id), systemPieces: Number(r.system_pieces), systemQuantity: Number(r.system_quantity),
+                    systemValue: Number(r.system_value), otherWarehousesPieces: Number(r.other_warehouses_pieces),
+                });
+            }
+            if (!data || data.length < PAGE) break;
+        }
+        return out;
+    },
+
+    // Solo admin: movimenti dopo la data di riferimento e registrati in ritardo
+    getMovementsAfter: async (countId: string): Promise<CountMovements[]> => {
+        const { data, error } = await supabase.rpc('inventory_count_movements_after', { p_count_id: countId });
+        if (error) throw error;
+        return ((data ?? []) as { item_id: string; moved_after: number | string; moved_late: number | string }[])
+            .map(r => ({ itemId: r.item_id, movedAfter: Number(r.moved_after), movedLate: Number(r.moved_late) }));
+    },
+
+    // Solo admin: decisione su una riga (confermata con un valore, oppure da riconteggiare)
+    updateLine: async (lineId: string, patch: { status?: LineStatus; finalPieces?: number | null; note?: string | null }): Promise<void> => {
+        const row: Record<string, unknown> = {};
+        if (patch.status !== undefined) row.status = patch.status;
+        if (patch.finalPieces !== undefined) row.final_pieces = patch.finalPieces;
+        if (patch.note !== undefined) row.note = patch.note;
+        const { error } = await supabase.from('inventory_count_lines').update(row).eq('id', lineId);
+        if (error) throw error;
+    },
+
     // Solo admin
     cancel: async (id: string): Promise<void> => {
         const { error } = await supabase.from('inventory_counts').update({ status: 'annullata' }).eq('id', id);
@@ -124,7 +191,7 @@ export const inventoryCountsApi = {
         for (let from = 0; ; from += PAGE) {
             const { data, error } = await supabase
                 .from('inventory_count_lines')
-                .select('id, item_id, sort_rank, usage_count, has_stock_elsewhere, status, inventory:item_id(code, name, model, brand, category, unit, coefficient, pack_quantity, image_url)')
+                .select('id, item_id, sort_rank, usage_count, has_stock_elsewhere, status, final_pieces, note, inventory:item_id(code, name, model, brand, category, unit, coefficient, pack_quantity, image_url)')
                 .eq('count_id', countId).order('sort_rank').range(from, from + PAGE - 1);
             if (error) throw error;
             for (const r of (data ?? []) as unknown as LineRow[]) {
@@ -135,6 +202,7 @@ export const inventoryCountsApi = {
                     code: i.code ?? '', name: i.name ?? '', model: i.model ?? '', brand: i.brand ?? '',
                     category: i.category ?? '', unit: i.unit ?? '', coefficient: i.coefficient ?? 1,
                     packQuantity: i.pack_quantity ?? null, imageUrl: i.image_url ?? null,
+                    finalPieces: r.final_pieces === null ? null : Number(r.final_pieces), note: r.note,
                 });
             }
             if (!data || data.length < PAGE) break;

@@ -12,7 +12,7 @@ import { CountEntryDialog } from "../CountEntryDialog"
 
 const line = {
   id: "l1", itemId: "i1", sortRank: 1, usageCount: 0, hasStockElsewhere: false, status: "da_contare" as const,
-  code: "A1", name: "Tassello", model: "", brand: "", category: "", unit: "pz", coefficient: 1, packQuantity: null, imageUrl: null,
+  code: "A1", name: "Tassello", model: "", brand: "", category: "", unit: "pz", coefficient: 1, packQuantity: null, imageUrl: null, finalPieces: null, note: null,
 }
 
 describe("CountEntryDialog: scatole e pezzi per scatola", () => {

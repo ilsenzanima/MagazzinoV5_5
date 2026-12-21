@@ -14,6 +14,7 @@ import {
 import { CountEntryDialog } from "./CountEntryDialog"
 import { CountScanDialog } from "./CountScanDialog"
 import { StartCountCard } from "./StartCountCard"
+import { CountReview } from "./CountReview"
 
 const POLL_MS = 20000 // gli altri contano insieme a te: l'elenco si aggiorna da solo
 const STEP = 60
@@ -30,6 +31,7 @@ export function InventoryCountView() {
   const [loading, setLoading] = useState(true)
   const [count, setCount] = useState<InventoryCount | null>(null)
   const [past, setPast] = useState<InventoryCount[]>([])
+  const [pastId, setPastId] = useState<string | null>(null) // inventario chiuso aperto in sola lettura (admin)
   const [lines, setLines] = useState<CountLine[]>([])
   const [entries, setEntries] = useState<CountEntry[]>([])
 
@@ -45,10 +47,10 @@ export function InventoryCountView() {
   // Carica la conta aperta; con `quiet` non mostra il giro di caricamento (aggiornamento automatico)
   const load = useCallback(async (quiet = false) => {
     try {
-      const open = await inventoryCountsApi.getOpen()
-      setCount(open)
-      if (open) {
-        const [l, e] = await Promise.all([inventoryCountsApi.getLines(open.id), inventoryCountsApi.getEntries(open.id)])
+      const target = pastId ? await inventoryCountsApi.getById(pastId) : await inventoryCountsApi.getOpen()
+      setCount(target)
+      if (target) {
+        const [l, e] = await Promise.all([inventoryCountsApi.getLines(target.id), inventoryCountsApi.getEntries(target.id)])
         setLines(l); setEntries(e)
       } else {
         setLines([]); setEntries([])
@@ -60,17 +62,18 @@ export function InventoryCountView() {
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [pastId])
 
   useEffect(() => { if (user) load() }, [user, load])
   useEffect(() => {
-    if (!count) return
+    if (!count || pastId || count.status === "chiusa" || count.status === "annullata") return
     const t = setInterval(() => { if (!document.hidden) load(true) }, POLL_MS)
     return () => clearInterval(t)
-  }, [count, load])
+  }, [count, pastId, load])
 
   const summaries = useMemo(() => summarizeEntries(entries), [entries])
-  const countedCount = useMemo(() => lines.filter(l => summaries.has(l.id)).length, [lines, summaries])
+  const isDone = useCallback((l: CountLine) => summaries.has(l.id) && l.status !== "riconteggio", [summaries])
+  const countedCount = useMemo(() => lines.filter(isDone).length, [lines, isDone])
   const categories = useMemo(
     () => Array.from(new Set(lines.map(l => l.category || NO_CAT))).sort((a, b) => a.localeCompare(b, "it")),
     [lines]
@@ -79,7 +82,7 @@ export function InventoryCountView() {
   const rows = useMemo(() => {
     const words = search.trim().toLowerCase().split(/\s+/).filter(Boolean)
     return lines.filter(l => {
-      const done = summaries.has(l.id)
+      const done = isDone(l)
       if (tab === "da_contare" && done) return false
       if (tab === "contati" && !done) return false
       if (category !== "all" && (l.category || NO_CAT) !== category) return false
@@ -88,7 +91,7 @@ export function InventoryCountView() {
       const hay = `${l.code} ${l.name} ${l.model} ${l.brand}`.toLowerCase()
       return words.every(w => hay.includes(w))
     })
-  }, [lines, summaries, tab, search, category, elsewhereOnly])
+  }, [lines, isDone, tab, search, category, elsewhereOnly])
 
   const filterKey = `${tab}|${search}|${category}|${elsewhereOnly}`
   const visible = shown.key === filterKey ? shown.n : STEP
@@ -117,14 +120,33 @@ export function InventoryCountView() {
     try { await inventoryCountsApi.cancel(count.id); await load() } catch { notify.error("Annullamento non riuscito") }
   }
 
+  const toReview = async () => {
+    if (!count) return
+    if (!await confirmDialog(`Passare alla revisione? Nessuno potrà più inserire quantità (finché non riapri la conta). Contati ora: ${countedCount} su ${lines.length}.`)) return
+    try { await inventoryCountsApi.setStatus(count.id, "in_revisione"); await load() } catch { notify.error("Passaggio alla revisione non riuscito") }
+  }
+
   if (!user) return <div className="py-24 text-center text-slate-500">Accedi per partecipare all&apos;inventario.</div>
   if (loading) return <div className="flex justify-center py-24"><Loader2 className="h-7 w-7 animate-spin text-slate-400" /></div>
 
   if (!count) {
     return (
-      <StartCountCard isAdmin={isAdmin} past={past} onStarted={() => load()} fmtDate={fmtDate} />
+      <StartCountCard isAdmin={isAdmin} past={past} onStarted={() => load()} fmtDate={fmtDate}
+        onOpenPast={isAdmin ? id => { setLoading(true); setPastId(id) } : undefined} />
     )
   }
+
+  // Revisione (admin) o inventario chiuso aperto per consultarlo
+  const finished = count.status === "chiusa" || count.status === "annullata"
+  if (isAdmin && (count.status === "in_revisione" || finished)) {
+    return (
+      <div className="space-y-3">
+        {pastId && <Button variant="outline" size="sm" onClick={() => { setLoading(true); setPastId(null) }}>← Torna all&apos;inventario</Button>}
+        <CountReview count={count} lines={lines} entries={entries} readOnly={finished} onChanged={() => load(true)} />
+      </div>
+    )
+  }
+  const inReview = count.status === "in_revisione"
 
   const elsewhereCount = lines.filter(l => l.hasStockElsewhere).length
   const pct = lines.length > 0 ? Math.round((countedCount / lines.length) * 100) : 0
@@ -157,7 +179,12 @@ export function InventoryCountView() {
             <div className="text-sm font-semibold">{count.name}</div>
             <div className="text-xs text-slate-500">Giacenza al {fmtDate(count.referenceDate)}</div>
           </div>
-          {isAdmin && <Button variant="outline" size="sm" onClick={cancel}>Annulla inventario</Button>}
+          {isAdmin && (
+            <div className="flex gap-2">
+              <Button size="sm" onClick={toReview}>Passa alla revisione</Button>
+              <Button variant="outline" size="sm" onClick={cancel}>Annulla inventario</Button>
+            </div>
+          )}
         </div>
         <div className="mt-2 flex items-center gap-3">
           <div className="h-2 flex-1 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
@@ -165,6 +192,11 @@ export function InventoryCountView() {
           </div>
           <span className="shrink-0 text-xs text-slate-600">{countedCount} / {lines.length} articoli ({pct}%)</span>
         </div>
+        {inReview && (
+          <p className="mt-2 rounded-md border border-blue-200 bg-blue-50 px-2 py-1.5 text-xs text-blue-800">
+            La conta è terminata ed è in revisione: non si possono più inserire quantità.
+          </p>
+        )}
         {elsewhereCount > 0 && (
           <p className="mt-2 flex items-start gap-1.5 text-xs text-amber-700">
             <Warehouse className="mt-0.5 h-3.5 w-3.5 shrink-0" />
@@ -202,7 +234,7 @@ export function InventoryCountView() {
               const s = summaries.get(l.id)
               return (
                 <li key={l.id}>
-                  <button type="button" onClick={() => setActive(l)}
+                  <button type="button" onClick={() => { if (!inReview) setActive(l) }}
                     className="flex w-full items-center gap-3 px-3 py-2.5 text-left hover:bg-slate-50 dark:hover:bg-slate-900">
                     <div className="h-11 w-11 shrink-0 overflow-hidden rounded-md border bg-slate-50">
                       {/* eslint-disable-next-line @next/next/no-img-element */}

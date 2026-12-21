@@ -17,10 +17,11 @@ interface Props {
   past: InventoryCount[]
   onStarted: () => void
   fmtDate: (d: string) => string
+  onOpenPast?: (id: string) => void // solo admin: rivede un inventario chiuso
 }
 
 // Quando non c'e una conta aperta: l'admin la avvia (nome + data della giacenza), gli altri trovano un avviso
-export function StartCountCard({ isAdmin, past, onStarted, fmtDate }: Props) {
+export function StartCountCard({ isAdmin, past, onStarted, fmtDate, onOpenPast }: Props) {
   const [name, setName] = useState("")
   const [date, setDate] = useState(todayIso())
   const [notes, setNotes] = useState("")
@@ -84,7 +85,10 @@ export function StartCountCard({ isAdmin, past, onStarted, fmtDate }: Props) {
             {past.map(p => (
               <li key={p.id} className="flex items-center justify-between gap-2 py-1.5">
                 <span>{p.name} <span className="text-xs text-slate-500">· giacenza al {fmtDate(p.referenceDate)}</span></span>
-                <span className="text-xs text-slate-500">{STATUS_LABEL[p.status] ?? p.status}</span>
+                <span className="flex items-center gap-2 text-xs text-slate-500">
+                  {STATUS_LABEL[p.status] ?? p.status}
+                  {onOpenPast && <Button size="sm" variant="outline" onClick={() => onOpenPast(p.id)}>Apri</Button>}
+                </span>
               </li>
             ))}
           </ul>
