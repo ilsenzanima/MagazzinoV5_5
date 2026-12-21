@@ -55,7 +55,11 @@ export function CountReview({ count, lines, entries, readOnly, onChanged }: Prop
 
   const loadExtra = useCallback(async () => {
     try {
-      const [t, m] = await Promise.all([inventoryCountsApi.getTheory(count.id), inventoryCountsApi.getMovementsAfter(count.id)])
+      // I movimenti dopo la data sono un di piu: se manca la funzione del database la revisione funziona lo stesso
+      const [t, m] = await Promise.all([
+        inventoryCountsApi.getTheory(count.id),
+        inventoryCountsApi.getMovementsAfter(count.id).catch(() => [] as CountMovements[]),
+      ])
       setTheory(t); setMovements(m)
     } catch (e) {
       console.error(e)
