@@ -1,7 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { AlertTriangle, Camera, CheckCircle2, ClipboardCheck, ClipboardList, Loader2, Warehouse } from "lucide-react"
+import { AlertTriangle, Camera, CheckCircle2, ClipboardCheck, ClipboardList, Loader2, ScanLine, Warehouse } from "lucide-react"
 import { NotchTabs, NotchActions, NotchHelp, NotchSearch } from "@/components/ui/notch-tabs"
 import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -12,6 +12,7 @@ import {
   CountEntry, CountLine, InventoryCount, inventoryCountsApi, summarizeEntries,
 } from "@/lib/services/inventory-counts"
 import { CountEntryDialog } from "./CountEntryDialog"
+import { CountScanDialog } from "./CountScanDialog"
 import { StartCountCard } from "./StartCountCard"
 
 const POLL_MS = 20000 // gli altri contano insieme a te: l'elenco si aggiorna da solo
@@ -39,6 +40,7 @@ export function InventoryCountView() {
   // Quante righe mostrare: riparte da STEP a ogni cambio di filtro (la chiave dei filtri cambia)
   const [shown, setShown] = useState({ key: "", n: STEP })
   const [active, setActive] = useState<CountLine | null>(null)
+  const [scanning, setScanning] = useState(false)
 
   // Carica la conta aperta; con `quiet` non mostra il giro di caricamento (aggiornamento automatico)
   const load = useCallback(async (quiet = false) => {
@@ -90,6 +92,24 @@ export function InventoryCountView() {
 
   const filterKey = `${tab}|${search}|${category}|${elsewhereOnly}`
   const visible = shown.key === filterKey ? shown.n : STEP
+
+  // Dopo la lettura del codice: se coincide con un articolo dell'elenco si apre subito, altrimenti si cerca il testo
+  const onScanned = useCallback((text: string) => {
+    const hit = lines.find(l => l.code.toLowerCase() === text.toLowerCase())
+    if (hit) { setActive(hit); return }
+    setTab("tutti"); setSearch(text)
+    notify.warning("Codice non trovato nell'elenco: ho cercato il testo letto")
+  }, [lines])
+  const closeScan = useCallback(() => setScanning(false), [])
+
+  // "Salva e prossimo": il primo articolo ancora da contare dopo quello aperto, nell'ordine dell'elenco filtrato
+  const openNext = () => {
+    const idx = rows.findIndex(r => r.id === active?.id)
+    const after = rows.slice(idx + 1).concat(rows.slice(0, Math.max(idx, 0)))
+    const next = after.find(r => !summaries.has(r.id) && r.id !== active?.id)
+    if (next) setActive(next)
+    else { setActive(null); notify.success("Non ci sono altri articoli da contare con questi filtri") }
+  }
 
   const cancel = async () => {
     if (!count) return
@@ -155,12 +175,13 @@ export function InventoryCountView() {
 
       <div className="flex flex-wrap items-center gap-2">
         <Select value={category} onValueChange={setCategory}>
-          <SelectTrigger className="h-9 w-56"><SelectValue placeholder="Tipologia" /></SelectTrigger>
+          <SelectTrigger className="h-9 w-full sm:w-56"><SelectValue placeholder="Tipologia" /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">Tutte le tipologie</SelectItem>
             {categories.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
           </SelectContent>
         </Select>
+        <Button size="sm" onClick={() => setScanning(true)}><ScanLine className="mr-1.5 h-4 w-4" />Scansiona</Button>
         {elsewhereCount > 0 && (
           <Button variant={elsewhereOnly ? "default" : "outline"} size="sm" onClick={() => setElsewhereOnly(v => !v)}>
             <Warehouse className="mr-1.5 h-4 w-4" />Anche in altre sedi
@@ -223,7 +244,9 @@ export function InventoryCountView() {
         summary={active ? summaries.get(active.id) : undefined}
         onClose={() => setActive(null)}
         onSaved={() => load(true)}
+        onNext={openNext}
       />
+      <CountScanDialog open={scanning} onClose={closeScan} onResult={onScanned} />
     </div>
   )
 }

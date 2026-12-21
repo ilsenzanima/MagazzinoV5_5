@@ -27,10 +27,12 @@ interface Props {
   summary?: LineSummary
   onClose: () => void
   onSaved: () => void
+  // Dopo "Salva e prossimo": il genitore apre l'articolo successivo da contare
+  onNext?: () => void
 }
 
 // Inserimento di una conta: pezzi totali, oppure pacchi x pezzi per pacco + sfusi. "Stima" per i pacchi aperti.
-export function CountEntryDialog({ countId, line, summary, onClose, onSaved }: Props) {
+export function CountEntryDialog({ countId, line, summary, onClose, onSaved, onNext }: Props) {
   const { user, userRole } = useAuth()
   const isAdmin = userRole === "admin"
   const [packs, setPacks] = useState("")
@@ -57,7 +59,7 @@ export function CountEntryDialog({ countId, line, summary, onClose, onSaved }: P
     setTotal(String(Math.round(((pn ?? 0) * (sn ?? 0) + (ln ?? 0)) * 1e5) / 1e5))
   }
 
-  const save = async () => {
+  const save = async (andNext = false) => {
     const t = num(total)
     if (t === null || t < 0) { notify.error("Scrivi quanti pezzi hai contato (anche 0)"); return }
     setSaving(true)
@@ -69,7 +71,7 @@ export function CountEntryDialog({ countId, line, summary, onClose, onSaved }: P
       if (!photoOk) notify.warning("Conta salvata, ma la foto non è stata caricata")
       else notify.success("Conta salvata")
       onSaved()
-      onClose()
+      if (andNext && onNext) onNext(); else onClose()
     } catch (e) {
       console.error(e)
       notify.error("Salvataggio non riuscito: la conta potrebbe essere stata chiusa")
@@ -180,7 +182,8 @@ export function CountEntryDialog({ countId, line, summary, onClose, onSaved }: P
 
         <DialogFooter className="gap-2 sm:gap-0">
           <Button variant="outline" onClick={onClose}>Annulla</Button>
-          <Button onClick={save} disabled={saving}>{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : "Salva conta"}</Button>
+          {onNext && <Button variant="secondary" onClick={() => save(true)} disabled={saving}>Salva e prossimo</Button>}
+          <Button onClick={() => save(false)} disabled={saving}>{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : "Salva"}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
