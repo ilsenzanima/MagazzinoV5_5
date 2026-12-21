@@ -266,11 +266,12 @@ function RailSidebar() {
         </div>
 
         {/* Testata */}
-        <Link href="/dashboard" className="absolute left-0 top-0 z-10 flex items-center" style={{ height: HEAD }} title="OPI Firesafe">
+        <Link href="/dashboard" className="absolute left-0 top-0 z-10 flex items-center" style={{ height: HEAD, width: expanded ? undefined : W0 }} title="OPI Firesafe">
           <span className="flex shrink-0 items-center justify-center" style={{ width: W0 }}>
             <Image src="/icons/flame.png" alt="OPI Firesafe" width={34} height={34} className="h-[34px] w-[34px] object-contain" priority />
           </span>
-          <span className={cn("whitespace-nowrap text-sm font-semibold text-white transition-opacity duration-200", expanded ? "opacity-100" : "opacity-0")}>OPI Firesafe</span>
+          {/* A menu chiuso la scritta è invisibile ma sporge dalla barra: non deve reagire al mouse, altrimenti apre il menu in anticipo */}
+          <span className={cn("whitespace-nowrap text-sm font-semibold text-white transition-opacity duration-200", expanded ? "opacity-100" : "pointer-events-none opacity-0")}>OPI Firesafe</span>
         </Link>
 
         {/* Voci */}
