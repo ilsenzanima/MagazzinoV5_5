@@ -146,7 +146,8 @@ export function InventoryCountView() {
     return (
       <div className="space-y-3">
         {pastId && <Button variant="outline" size="sm" onClick={() => { setLoading(true); setPastId(null) }}>← Torna all&apos;inventario</Button>}
-        <CountReview count={count} lines={lines} entries={entries} readOnly={finished} onChanged={() => load(true)} />
+        <CountReview count={count} lines={lines} entries={entries} readOnly={finished} onChanged={() => load(true)}
+          onDeleted={() => { setLoading(true); setPastId(null); load() }} />
       </div>
     )
   }

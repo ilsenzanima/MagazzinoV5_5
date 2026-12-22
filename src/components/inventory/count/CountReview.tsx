@@ -1,7 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { AlertTriangle, CheckCircle2, FileDown, Loader2, RotateCcw, Warehouse } from "lucide-react"
+import { AlertTriangle, CheckCircle2, FileDown, Loader2, RotateCcw, Trash2, Warehouse } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -38,10 +38,11 @@ interface Props {
   entries: CountEntry[]
   readOnly: boolean            // inventario chiuso o annullato: solo consultazione
   onChanged: () => void        // ricarica conta, righe e conte
+  onDeleted?: () => void       // dopo l'eliminazione dell'inventario
 }
 
 // Revisione dell'admin: giacenza del sistema contro quanto contato, decisioni riga per riga e chiusura
-export function CountReview({ count, lines, entries, readOnly, onChanged }: Props) {
+export function CountReview({ count, lines, entries, readOnly, onChanged, onDeleted }: Props) {
   const [theory, setTheory] = useState<CountTheory[]>([])
   const [movements, setMovements] = useState<CountMovements[]>([])
   const [loading, setLoading] = useState(true)
@@ -138,6 +139,19 @@ export function CountReview({ count, lines, entries, readOnly, onChanged }: Prop
     await run(() => inventoryCountsApi.setStatus(count.id, "chiusa"), "Inventario chiuso")
   }
 
+  const deleteCount = async () => {
+    const closed = count.status === "chiusa"
+    const msg = `Eliminare l'inventario «${count.name}»?\n\nVerranno cancellati per sempre${closed ? " anche i risultati dell'inventario chiuso:" : ":"} le quantità contate, le note e le foto. Non si può tornare indietro.\n\nLe giacenze del magazzino non vengono toccate.`
+    if (!await confirmDialog(msg)) return
+    setBusy(true)
+    try {
+      await inventoryCountsApi.remove(count.id)
+      notify.success("Inventario eliminato")
+      if (onDeleted) onDeleted(); else onChanged()
+    } catch (e) { console.error(e); notify.error("Eliminazione non riuscita") }
+    finally { setBusy(false) }
+  }
+
   if (loading) return <div className="flex justify-center py-14"><Loader2 className="h-6 w-6 animate-spin text-slate-400" /></div>
 
   const tabBtn = (v: Tab, label: string, n?: number) => (
@@ -157,6 +171,7 @@ export function CountReview({ count, lines, entries, readOnly, onChanged }: Prop
             <Button variant="outline" size="sm" disabled={busy} onClick={async () => {
               try { await generateInventoryCountPDF(count, rows) } catch (e) { console.error(e); notify.error("Non riesco a creare il PDF") }
             }}><FileDown className="mr-1.5 h-4 w-4" />Scarica PDF</Button>
+            <Button variant="outline" size="sm" disabled={busy} onClick={deleteCount} className="text-red-600 hover:text-red-700"><Trash2 className="mr-1.5 h-4 w-4" />Elimina inventario</Button>
             {!readOnly && (<>
               <Button variant="outline" size="sm" disabled={busy} onClick={reopenCount}><RotateCcw className="mr-1.5 h-4 w-4" />Riapri la conta</Button>
               <Button size="sm" disabled={busy} onClick={closeCount}>Chiudi inventario</Button>

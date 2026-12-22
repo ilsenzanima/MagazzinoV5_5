@@ -39,6 +39,9 @@ Con il pulsante **Scarica PDF** (in revisione e a inventario chiuso) ottieni il 
 ### Inventari precedenti
 A destra nella pagina (admin): gli inventari **chiusi** si riaprono in **sola lettura** con **Apri**. Eventuali inventari annullati rimasti da prima hanno il pulsante **Elimina**.
 
+### Eliminare un inventario (admin)
+Aprendo la scheda di un inventario (in revisione o chiuso) c'è il pulsante rosso **Elimina inventario**. Il programma chiede conferma con un avviso chiaro: vengono cancellati **per sempre** le quantità contate, le note e le foto, e **non si può tornare indietro**. Le giacenze del magazzino non cambiano. Per una conta ancora in corso il pulsante è **Annulla inventario**, che elimina allo stesso modo.
+
 ## Cose da sapere
 - Le differenze **non diventano ancora rettifiche**: come compensarle (in bolla) si decide dopo.
 - Le differenze si dicono **rispetto al magazzino**: **Eccesso a sistema** (a sistema c'è più merce di quella trovata) e **Difetto a sistema** (la merce trovata è più di quella a sistema). Lo stesso testo compare in revisione, nel PDF e nella scheda articolo (riquadro **Discrepanze inventario**).
