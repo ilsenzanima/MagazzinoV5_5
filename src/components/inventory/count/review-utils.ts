@@ -81,3 +81,22 @@ export const reviewTotals = (rows: ReviewRow[]): ReviewTotals => {
   t.plusValue = round5(t.plusValue); t.minusValue = round5(t.minusValue)
   return t
 }
+
+// Discrepanza espressa rispetto al MAGAZZINO (sistema), non rispetto al contato:
+// contati < sistema  -> la merce risulta a sistema ma non c'e': "Eccesso a sistema"
+// contati > sistema  -> la merce c'e' ma non risulta a sistema: "Difetto a sistema"
+export interface Discrepancy {
+  kind: "eccesso" | "difetto" | "nessuna"
+  qty: number     // sempre positiva
+  text: string
+}
+
+export const discrepancyOf = (counted: number, system: number): Discrepancy => {
+  const diff = round5(counted - system)
+  if (Math.abs(diff) <= EPS) return { kind: "nessuna", qty: 0, text: "Nessuna discrepanza" }
+  const qty = Math.abs(diff)
+  const n = qty.toLocaleString("it-IT")
+  return diff < 0
+    ? { kind: "eccesso", qty, text: `Eccesso a sistema: ${n}` }
+    : { kind: "difetto", qty, text: `Difetto a sistema: ${n}` }
+}

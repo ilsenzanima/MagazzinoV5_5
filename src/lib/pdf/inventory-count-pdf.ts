@@ -1,9 +1,8 @@
 import type { InventoryCount } from "@/lib/services/inventory-counts"
 import type { ReviewRow } from "@/components/inventory/count/review-utils"
-import { reviewTotals } from "@/components/inventory/count/review-utils"
+import { discrepancyOf, reviewTotals } from "@/components/inventory/count/review-utils"
 
 const fmt = (n: number) => (Math.round(n * 1e5) / 1e5).toLocaleString("it-IT")
-const sign = (n: number) => (n > 0 ? "+" : "") + fmt(n)
 const eur = (n: number) => n.toLocaleString("it-IT", { style: "currency", currency: "EUR" })
 const itDate = (d: string) => d.split("-").reverse().join("/")
 
@@ -49,9 +48,9 @@ export async function generateInventoryCountPDF(count: InventoryCount, rows: Rev
       ["Non contati", String(totals.notCounted)],
       ["Con differenza", String(totals.withDiff)],
       ["Conte diverse / da riconteggiare", `${totals.discordant} / ${totals.recount}`],
-      ["Differenze in più", eur(totals.plusValue)],
-      ["Differenze in meno", eur(totals.minusValue)],
-      ["Netto", eur(totals.plusValue + totals.minusValue)],
+      ["Difetto a sistema (merce in più del previsto)", eur(totals.plusValue)],
+      ["Eccesso a sistema (merce a sistema non trovata)", eur(Math.abs(totals.minusValue))],
+      ["Netto (difetto - eccesso)", eur(totals.plusValue + totals.minusValue)],
     ],
     theme: "grid",
     styles: { fontSize: 9 },
@@ -76,8 +75,8 @@ export async function generateInventoryCountPDF(count: InventoryCount, rows: Rev
   const after = () => ((doc as unknown as Last).lastAutoTable?.finalY ?? 40) + 8
   autoTable(doc, {
     startY: after(),
-    head: [["Categoria", "Articoli", "Con differenza", "In più", "In meno"]],
-    body: Array.from(byCat.entries()).sort((a, b) => a[0].localeCompare(b[0], "it")).map(([c, e]) => [c, String(e.n), String(e.diffs), eur(e.plus), eur(e.minus)]),
+    head: [["Categoria", "Articoli", "Con discrepanza", "Difetto a sistema", "Eccesso a sistema"]],
+    body: Array.from(byCat.entries()).sort((a, b) => a[0].localeCompare(b[0], "it")).map(([c, e]) => [c, String(e.n), String(e.diffs), eur(e.plus), eur(Math.abs(e.minus))]),
     theme: "striped",
     styles: { fontSize: 8 },
     headStyles: { fillColor: [30, 41, 59] },
@@ -88,17 +87,17 @@ export async function generateInventoryCountPDF(count: InventoryCount, rows: Rev
   const diffRows = rows.filter(r => r.diff !== null && Math.abs(r.diff) > 0.0001)
     .sort((a, b) => Math.abs(b.diffValue ?? 0) - Math.abs(a.diffValue ?? 0))
   doc.setFontSize(11); doc.setFont("helvetica", "bold")
-  doc.text(`Differenze (${diffRows.length})`, margin, after())
+  doc.text(`Discrepanze (${diffRows.length})`, margin, after())
   autoTable(doc, {
     startY: after() + 3,
-    head: [["Codice", "Articolo", "Sistema", "Contati", "Differenza", "Valore", "Esito"]],
+    head: [["Codice", "Articolo", "Sistema", "Contati", "Discrepanza (rispetto al magazzino)", "Valore", "Esito"]],
     body: diffRows.map(r => [
       r.line.code,
       [r.line.name, r.line.model].filter(Boolean).join(" "),
       fmt(r.theory?.systemPieces ?? 0),
       fmt(r.counted ?? 0),
-      sign(r.diff ?? 0),
-      r.diffValue !== null ? eur(r.diffValue) : "-",
+      discrepancyOf(r.counted ?? 0, r.theory?.systemPieces ?? 0).text,
+      r.diffValue !== null ? eur(Math.abs(r.diffValue)) : "-",
       KIND_TEXT[r.kind],
     ]),
     theme: "striped",

@@ -1,4 +1,4 @@
-import { buildReviewRows, countedValue, reviewTotals } from "../review-utils"
+import { discrepancyOf, buildReviewRows, countedValue, reviewTotals } from "../review-utils"
 import { summarizeEntries, type CountEntry, type CountLine } from "@/lib/services/inventory-counts"
 
 const line = (id: string, over: Partial<CountLine> = {}): CountLine => ({
@@ -44,5 +44,17 @@ describe("revisione inventario", () => {
     const s = summarizeEntries([entry("w", "u1", 7, "2026-12-31T11:00:00Z"), entry("w", "u1", 5, "2026-12-31T10:00:00Z")]).get("w")!
     expect(s.discordant).toBe(false)
     expect(s.last.countedPieces).toBe(7)
+  })
+})
+
+describe("discrepancyOf", () => {
+  it("dice eccesso a sistema se i contati sono meno del sistema", () => {
+    expect(discrepancyOf(200, 362)).toEqual({ kind: "eccesso", qty: 162, text: "Eccesso a sistema: 162" })
+  })
+  it("dice difetto a sistema se i contati sono piu del sistema", () => {
+    expect(discrepancyOf(10, 4).text).toBe("Difetto a sistema: 6")
+  })
+  it("nessuna discrepanza se coincidono", () => {
+    expect(discrepancyOf(5, 5).kind).toBe("nessuna")
   })
 })

@@ -13,7 +13,7 @@ import {
   CountEntry, CountLine, CountMovements, CountTheory, InventoryCount, inventoryCountsApi, summarizeEntries,
 } from "@/lib/services/inventory-counts"
 import { generateInventoryCountPDF } from "@/lib/pdf/inventory-count-pdf"
-import { ReviewKind, ReviewRow, buildReviewRows, reviewTotals } from "./review-utils"
+import { ReviewKind, ReviewRow, buildReviewRows, discrepancyOf, reviewTotals } from "./review-utils"
 
 const STEP = 60
 const NO_CAT = "Senza categoria"
@@ -166,10 +166,10 @@ export function CountReview({ count, lines, entries, readOnly, onChanged }: Prop
         <div className="mt-3 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
           <Stat label="Contati" value={`${totals.counted} / ${totals.total}`} />
           <Stat label="Non contati" value={String(totals.notCounted)} warn={totals.notCounted > 0} />
-          <Stat label="Con differenza" value={String(totals.withDiff)} warn={totals.withDiff > 0} />
+          <Stat label="Con discrepanza" value={String(totals.withDiff)} warn={totals.withDiff > 0} />
           <Stat label="Conte diverse" value={String(totals.discordant)} warn={totals.discordant > 0} />
-          <Stat label="In più" value={eur(totals.plusValue)} />
-          <Stat label="In meno" value={eur(totals.minusValue)} />
+          <Stat label="Difetto a sistema" value={eur(totals.plusValue)} />
+          <Stat label="Eccesso a sistema" value={eur(Math.abs(totals.minusValue))} />
           <Stat label="Netto" value={eur(totals.plusValue + totals.minusValue)} />
           <Stat label="Confermati" value={String(totals.confirmed)} />
         </div>
@@ -269,7 +269,10 @@ function ReviewItem({ r, readOnly, busy, onConfirm, onRecount, onReopen, onValue
       <div className="mt-1.5 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm">
         <span>Sistema: <strong>{sys !== undefined ? fmt(sys) : "—"}</strong></span>
         <span>Contato: <strong>{r.counted !== null ? fmt(r.counted) : "—"}</strong>{r.summary?.last.isEstimate && r.line.finalPieces === null ? " ~" : ""}</span>
-        {r.diff !== null && <span className={Math.abs(r.diff) > 0.0001 ? (r.diff > 0 ? "text-emerald-700" : "text-red-700") : ""}>Differenza: <strong>{sign(r.diff)}</strong>{r.diffValue !== null && Math.abs(r.diff) > 0.0001 ? ` (${eur(r.diffValue)})` : ""}</span>}
+        {r.diff !== null && r.counted !== null && r.theory && (() => {
+          const d = discrepancyOf(r.counted, r.theory.systemPieces)
+          return <span className={d.kind === "eccesso" ? "text-red-700" : d.kind === "difetto" ? "text-emerald-700" : ""}><strong>{d.text}</strong>{r.diffValue !== null && d.kind !== "nessuna" ? ` (${eur(Math.abs(r.diffValue))})` : ""}</span>
+        })()}
       </div>
       {(r.movedAfter !== 0 || r.movedLate !== 0 || (r.theory && r.theory.otherWarehousesPieces > 0)) && (
         <div className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-xs text-amber-700">

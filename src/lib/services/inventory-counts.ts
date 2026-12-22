@@ -238,27 +238,16 @@ export const inventoryCountsApi = {
     },
 
     // La riga di un articolo nella conta in corso; se manca (conta avviata prima, articolo mai mosso) la crea
-    // Ultimo risultato di conta di un articolo (conte non annullate): mostrato nella scheda articolo
+    // Ultima conta in revisione o chiusa di un articolo, con giacenza del sistema e valore contato (admin e operativi)
     getLastForItem: async (itemId: string): Promise<{ countName: string; referenceDate: string; status: CountStatus; pieces: number | null; systemPieces: number | null } | null> => {
-        const { data: lines, error } = await supabase
-            .from('inventory_count_lines')
-            .select('id, final_pieces, inventory_counts!inner(name, reference_date, status, created_at)')
-            .eq('item_id', itemId).neq('inventory_counts.status', 'annullata')
-            .order('created_at', { referencedTable: 'inventory_counts', ascending: false }).limit(10);
+        const { data, error } = await supabase.rpc('inventory_item_discrepancy', { p_item_id: itemId });
         if (error) throw error;
-        type L = { id: string; final_pieces: number | null; inventory_counts: { name: string; reference_date: string; status: CountStatus; created_at: string } };
-        const rows = ((lines ?? []) as unknown as L[]).sort((a, b) => b.inventory_counts.created_at.localeCompare(a.inventory_counts.created_at));
-        const line = rows[0];
-        if (!line) return null;
-        const { data: ent } = await supabase.from('inventory_count_entries').select('counted_pieces')
-            .eq('line_id', line.id).order('created_at', { ascending: false }).limit(1);
-        const { data: th } = await supabase.from('inventory_count_theory').select('system_pieces').eq('line_id', line.id).limit(1);
-        const last = ent && ent.length > 0 ? Number(ent[0].counted_pieces) : null;
-        const pieces = line.final_pieces != null ? Number(line.final_pieces) : last;
+        const r = (data as { count_name: string; reference_date: string; status: CountStatus; system_pieces: number | string | null; counted_pieces: number | string | null }[] | null)?.[0];
+        if (!r) return null;
         return {
-            countName: line.inventory_counts.name, referenceDate: line.inventory_counts.reference_date,
-            status: line.inventory_counts.status, pieces,
-            systemPieces: th && th.length > 0 ? Number(th[0].system_pieces) : null,
+            countName: r.count_name, referenceDate: r.reference_date, status: r.status,
+            pieces: r.counted_pieces === null ? null : Number(r.counted_pieces),
+            systemPieces: r.system_pieces === null ? null : Number(r.system_pieces),
         };
     },
 

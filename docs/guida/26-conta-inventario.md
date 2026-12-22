@@ -34,11 +34,11 @@ Contare la merce **tutti insieme**, da PC o da telefono, su un elenco condiviso.
 4. **Chiudi inventario**: da qui non si modifica più.
 
 ### Il PDF
-Con il pulsante **Scarica PDF** (in revisione e a inventario chiuso) ottieni il **verbale**: riepilogo, differenze per categoria e per articolo, articoli più usati non contati, spazio per le **firme**. In revisione il PDF è una bozza.
+Con il pulsante **Scarica PDF** (in revisione e a inventario chiuso) ottieni il **verbale**: riepilogo, discrepanze per categoria e per articolo, articoli più usati non contati, spazio per le **firme**. In revisione il PDF è una bozza.
 
 ### Inventari precedenti
 In fondo alla pagina (admin): gli inventari chiusi si riaprono in **sola lettura**.
 
 ## Cose da sapere
 - Le differenze **non diventano ancora rettifiche**: come compensarle (in bolla) si decide dopo.
-- Nella scheda articolo, il riquadro **Discrepanze inventario** mostra l'ultima conta di quell'articolo.
+- Le differenze si dicono **rispetto al magazzino**: **Eccesso a sistema** (a sistema c'è più merce di quella trovata) e **Difetto a sistema** (la merce trovata è più di quella a sistema). Lo stesso testo compare in revisione, nel PDF e nella scheda articolo (riquadro **Discrepanze inventario**).

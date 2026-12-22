@@ -72,7 +72,8 @@ import { ItemAliases } from "@/components/inventory/ItemAliases";
 import { ItemStats } from "@/components/inventory/ItemStats";
 import { PageControls, paginate } from "@/components/ui/page-controls";
 import { supabase } from "@/lib/supabase";
-import { inventoryCountsApi, type InventoryCount } from "@/lib/services/inventory-counts";
+import { inventoryCountsApi } from "@/lib/services/inventory-counts";
+import { discrepancyOf } from "@/components/inventory/count/review-utils";
 import { FieldTip } from "@/components/ui/field-tip";
 import { DuplicateItemsNotice } from "@/components/inventory/DuplicateItemsNotice";
 import { HelpTip } from "@/components/ui/help-tip";
@@ -128,7 +129,6 @@ export default function InventoryDetailPage() {
   const [movementJob, setMovementJob] = useState("");
   const [activeJobs, setActiveJobs] = useState<Job[]>([]);
   const [submittingMovement, setSubmittingMovement] = useState(false);
-  const [realQtyInput, setRealQtyInput] = useState<string>("");
 
   // Lots State
   const [lotsData, setLotsData] = useState<any>(null);
@@ -190,7 +190,6 @@ export default function InventoryDetailPage() {
         setItem(itemData);
         // Alias nati dal collegamento di altri articoli (non si tolgono a mano)
         inventoryApi.getLinkedClones(id).then(c => setLockedAliases(c.flatMap(x => x.linkedAliases))).catch(() => setLockedAliases([]));
-        setRealQtyInput(itemData.realQuantity?.toString() || "");
 
         // Unblock UI immediately after item is loaded
         setLoading(false);
@@ -294,18 +293,11 @@ export default function InventoryDetailPage() {
     loadData();
   }, [id]);
 
-  // Conta inventario aperta (se c'e' una in corso, la discrepanza ci finisce dentro)
-  const [openCount, setOpenCount] = useState<InventoryCount | null>(null);
+  // Ultima conta inventario in revisione o chiusa: da qui la discrepanza (rispetto al magazzino)
   const [lastCount, setLastCount] = useState<Awaited<ReturnType<typeof inventoryCountsApi.getLastForItem>>>(null);
   useEffect(() => {
     let alive = true;
     inventoryCountsApi.getLastForItem(id as string).then(c => { if (alive) setLastCount(c); }).catch(() => { });
-    return () => { alive = false; };
-  }, [id]);
-  const [discrepancyMsg, setDiscrepancyMsg] = useState<string | null>(null);
-  useEffect(() => {
-    let alive = true;
-    inventoryCountsApi.getOpen().then(c => { if (alive) setOpenCount(c); }).catch(() => { });
     return () => { alive = false; };
   }, [id]);
 
@@ -455,54 +447,6 @@ export default function InventoryDetailPage() {
     } catch (error) {
       console.error("Failed to remove image", error);
       alert("Errore durante la rimozione dell'immagine");
-    }
-  };
-
-  // Handle Update Real Quantity
-  const handleUpdateRealQty = async () => {
-    if (!item) return;
-    try {
-      const val = realQtyInput === "" ? null : parseFloat(realQtyInput);
-      await inventoryApi.update(item.id, { realQuantity: val });
-      // Refresh item locally
-      setItem({ ...item, realQuantity: val });
-      setDiscrepancyMsg(null);
-      // Se c'e' una conta in corso, scrive anche li' (resta nello storico di quella conta)
-      if (val !== null && openCount && openCount.status === "in_corso") {
-        try {
-          const lineId = await inventoryCountsApi.ensureLine(openCount.id, item.id);
-          const coeff = item.coefficient && item.coefficient > 0 ? item.coefficient : 1;
-          await inventoryCountsApi.addEntry(openCount.id, lineId, {
-            countedPieces: val / coeff,
-            note: "Inserito dalla scheda articolo",
-          });
-          setDiscrepancyMsg(`Salvato anche nella conta «${openCount.name}».`);
-        } catch (err) {
-          console.error("Failed to add to open count", err);
-          setDiscrepancyMsg("Discrepanza salvata sull'articolo, ma non nella conta aperta.");
-        }
-      } else if (val !== null) {
-        setDiscrepancyMsg("Salvata sull'articolo. Nessuna conta aperta: sarà sovrascritta dalla prossima.");
-      }
-    } catch (error) {
-      console.error("Failed to update real quantity", error);
-      alert("Errore durante l'aggiornamento");
-    }
-  };
-
-  // Handle Reset Real Quantity
-  const handleResetRealQty = async () => {
-    if (!item) return;
-    if (!await confirmDialog("Vuoi cancellare la discrepanza segnata su questo articolo? (Le conte già registrate in un inventario restano.)")) return;
-
-    try {
-      await inventoryApi.update(item.id, { realQuantity: null });
-      // Refresh item locally
-      setItem({ ...item, realQuantity: null }); // Force update local state
-      setRealQtyInput(""); // Clear input
-    } catch (error) {
-      console.error("Failed to reset real quantity", error);
-      alert("Errore durante il reset");
     }
   };
 
@@ -708,49 +652,29 @@ export default function InventoryDetailPage() {
             <Card>
               <CardContent className="space-y-1.5 p-3">
                 <Label className="text-xs font-semibold text-blue-600">Discrepanze inventario</Label>
-                <div className="flex gap-1.5">
-                  <Input
-                    type="number"
-                    value={realQtyInput}
-                    onChange={(e) => setRealQtyInput(e.target.value)}
-                    placeholder="Q.tà reale (contata)"
-                    className="h-8 bg-white dark:bg-card"
-                  />
-                  <Button size="icon" variant="outline" className="h-8 w-8 shrink-0" onClick={handleUpdateRealQty} title="Salva quantità reale">
-                    <Save className="h-4 w-4" />
-                  </Button>
-                  {item.realQuantity !== null && item.realQuantity !== undefined && (
-                    <Button size="icon" variant="outline" onClick={handleResetRealQty} title="Cancella discrepanza" className="h-8 w-8 shrink-0 text-slate-500 hover:text-red-600 dark:text-slate-400 dark:hover:text-red-500">
-                      <RotateCcw className="h-4 w-4" />
-                    </Button>
-                  )}
-                </div>
-                {item.realQuantity !== null && item.realQuantity !== undefined && (
-                  <div className={`flex items-center justify-between rounded-md px-2 py-1 text-xs ${(item.realQuantity - item.quantity) === 0
-                    ? "border border-green-200 bg-green-50 text-green-700 dark:border-green-800 dark:bg-green-900/30 dark:text-green-300"
-                    : "border border-red-200 bg-red-50 text-red-700 dark:border-red-800 dark:bg-red-900/30 dark:text-red-300"
-                    }`}>
-                    <span className="font-medium">Differenza:</span>
-                    <span className="font-bold">
-                      {item.realQuantity - item.quantity > 0 ? "+" : ""}
-                      {(item.realQuantity - item.quantity).toFixed(2).replace(/[.,]00$/, "")} {item.unit}
-                    </span>
-                  </div>
+                {lastCount && lastCount.pieces != null && lastCount.systemPieces != null ? (() => {
+                  const d = discrepancyOf(lastCount.pieces, lastCount.systemPieces)
+                  return (
+                    <>
+                      <div className={`flex items-center justify-between rounded-md border px-2 py-1.5 text-sm font-bold ${d.kind === "nessuna"
+                        ? "border-green-200 bg-green-50 text-green-700 dark:border-green-800 dark:bg-green-900/30 dark:text-green-300"
+                        : d.kind === "eccesso"
+                          ? "border-red-200 bg-red-50 text-red-700 dark:border-red-800 dark:bg-red-900/30 dark:text-red-300"
+                          : "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300"}`}>
+                        <span>{d.text}</span>
+                        {d.kind !== "nessuna" && <span className="text-xs font-medium">{item.unit}</span>}
+                      </div>
+                      <div className="rounded-md border border-blue-200 bg-blue-50 px-2 py-1 text-xs text-blue-800 dark:border-blue-800 dark:bg-blue-900/30 dark:text-blue-300">
+                        <div className="font-medium">Ultima conta: «{lastCount.countName}» ({lastCount.referenceDate.split("-").reverse().join("/")}{lastCount.status !== "chiusa" ? ", in revisione" : ""})</div>
+                        <div>Contati: <b>{lastCount.pieces}</b> · Sistema: <b>{lastCount.systemPieces}</b></div>
+                      </div>
+                    </>
+                  )
+                })() : (
+                  <p className="text-xs text-slate-500 dark:text-slate-400">Nessuna discrepanza registrata: l'articolo non è in nessuna conta inventario in revisione o chiusa.</p>
                 )}
-                {lastCount && lastCount.pieces != null && (
-                  <div className="rounded-md border border-blue-200 bg-blue-50 px-2 py-1 text-xs text-blue-800 dark:border-blue-800 dark:bg-blue-900/30 dark:text-blue-300">
-                    <div className="font-medium">Ultima conta: «{lastCount.countName}» ({lastCount.referenceDate.split("-").reverse().join("/")}{lastCount.status !== "chiusa" ? ", in corso" : ""})</div>
-                    <div>
-                      Contati: <b>{lastCount.pieces} pezzi</b>
-                      {lastCount.systemPieces != null && <> · Sistema: {lastCount.systemPieces} · Differenza: <b>{lastCount.pieces - lastCount.systemPieces > 0 ? "+" : ""}{lastCount.pieces - lastCount.systemPieces}</b></>}
-                    </div>
-                  </div>
-                )}
-                {discrepancyMsg && <p className="text-[10px] font-medium leading-tight text-emerald-600">{discrepancyMsg}</p>}
                 <p className="text-[10px] leading-tight text-slate-400 dark:text-slate-500">
-                  {openCount?.status === "in_corso"
-                    ? `Conta aperta: «${openCount.name}». Il valore inserito va anche nella conta.`
-                    : "Solo Admin e Operativi: segna la differenza (positiva o negativa) tra sistema e realtà. Senza una conta aperta resta solo sull'articolo."}
+                  Il valore è rispetto al magazzino: «Eccesso a sistema» = a sistema c&apos;è più merce di quella trovata (da scaricare); «Difetto a sistema» = la merce trovata è più di quella a sistema (da caricare). Serve per compensare le bolle.
                 </p>
               </CardContent>
             </Card>
