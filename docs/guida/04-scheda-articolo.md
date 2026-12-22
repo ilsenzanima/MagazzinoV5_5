@@ -48,7 +48,7 @@ Pulsante **+** in basso → **Aggiungi alias**, scrivi il nome (es. «viti nere�
 **Crea variante da questo articolo** copia l'articolo e chiede solo ciò che cambia (misura, colore...).
 
 ### Contare la merce a scaffale
-Scrivi la quantità nel riquadro **Discrepanze inventario**, salva: vedi subito la differenza (+/−) rispetto al programma. Non cambia la giacenza. Se c'è una **conta inventario aperta**, il valore va anche nella conta; altrimenti resta solo sull'articolo e sarà sovrascritto dal prossimo. Sotto compare l'**ultima conta** dell'articolo (contati, e per l'admin anche sistema e differenza).
+Scrivi la quantità nel riquadro **Discrepanze inventario**, salva: vedi subito la differenza (+/−) rispetto al programma. Non cambia la giacenza. Se c'è una **conta inventario aperta**, il valore va anche nella conta; altrimenti resta solo sull'articolo e sarà sovrascritto dal prossimo. Sotto compare l'**ultima conta** dell'articolo, segnando se ci sono variazioni tra inventario e magazzino (contati, e per l'admin anche sistema e differenza).
 
 ### Capire da dove arriva la merce
 Scheda **Lotti**: per ogni lotto vedi acquisto, fornitore, quantità, prezzo e quanto ne resta. Se una quantità non è agganciata a nessun lotto la puoi **riassegnare** da qui. Un lotto con **reso al fornitore** è segnato.

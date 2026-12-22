@@ -18,9 +18,9 @@ export const CHANGELOG: ChangelogEntry[] = [
     title: "Conta inventario insieme",
     intro: "Ora l'inventario si fa tutti insieme, da PC e da telefono:",
     items: [
-      "Nuova voce «Conta inventario» nel menu: l'admin avvia la conta con una data (es. 31/12) e tutti inseriscono le quantità, anche contando a pacchi e con la foto.",
+      "Nuova voce «Conta inventario» nel menu: l'admin avvia la conta con una data (es. 31/12) e tutti inseriscono le quantità: è possibile annotare le quantità nelle confezioni e fare una foto agli articoli mancanti.",
       "Schede «Da contare (più usati)» e «Da contare (tutti)»; l'admin rivede le differenze, chiude l'inventario e scarica il PDF con le firme.",
-      "Nella scheda articolo il riquadro si chiama «Discrepanze inventario» e mostra l'ultima conta.",
+      "Nella scheda articolo il riquadro si chiama «Discrepanze inventario» e mostra l'ultima conta, segnando se ci sono variazioni tra inventario e magazzino.",
     ],
   },
   {
