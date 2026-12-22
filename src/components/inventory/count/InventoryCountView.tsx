@@ -9,7 +9,7 @@ import { useAuth } from "@/components/auth-provider"
 import { confirmDialog } from "@/components/ui/confirm-host"
 import { notify } from "@/lib/notify"
 import {
-  CountEntry, CountLine, InventoryCount, inventoryCountsApi, summarizeEntries,
+  CountEntry, CountLine, InventoryCount, countErrorMessage, inventoryCountsApi, summarizeEntries,
 } from "@/lib/services/inventory-counts"
 import { CountEntryDialog } from "./CountEntryDialog"
 import { CountScanDialog } from "./CountScanDialog"
@@ -121,7 +121,7 @@ export function InventoryCountView() {
   const cancel = async () => {
     if (!count) return
     if (!await confirmDialog("Annullare questo inventario? Verrà eliminato insieme a tutte le quantità inserite (le foto restano sull'articolo). Non si può tornare indietro.")) return
-    try { await inventoryCountsApi.cancel(count.id); await load() } catch { notify.error("Annullamento non riuscito") }
+    try { await inventoryCountsApi.cancel(count.id); await load() } catch (e) { notify.error(countErrorMessage(e, "Annullamento non riuscito")) }
   }
 
   const toReview = async () => {

@@ -28,6 +28,7 @@ import { InventoryItem, Job } from "@/lib/types";
 import { MovementMaterialDialog } from "./MovementMaterialDialog";
 import { MovementLineDialog } from "./MovementLineDialog";
 import { FieldTip } from "@/components/ui/field-tip";
+import { adjustCapacity } from "@/lib/utils/discrepancy-adjust";
 
 interface MovementInlineTableProps {
     lines: MovementLine[];
@@ -55,6 +56,9 @@ interface MovementInlineTableProps {
     onSplit: (rowId: string, patches: Partial<MovementLine>[]) => void;
     onPurchaseItemsImport: (items: PurchaseItemToImport[]) => void;
     onNoteItemsImport: (items: NoteLineToImport[]) => void;
+    // Discrepanze di inventario residue per articolo (pezzi) e quota gia rettificata da questa bolla (se si modifica)
+    residualByItem?: Record<string, number>;
+    originalAdjustSigned?: Record<string, number>;
 }
 
 export function MovementInlineTable({
@@ -74,6 +78,8 @@ export function MovementInlineTable({
     onSplit,
     onPurchaseItemsImport,
     onNoteItemsImport,
+    residualByItem = {},
+    originalAdjustSigned = {},
 }: MovementInlineTableProps) {
     const [dialogOpen, setDialogOpen] = useState(false);
     const [activeRowId, setActiveRowId] = useState<string>("");
@@ -105,6 +111,8 @@ export function MovementInlineTable({
     const showLotto = activeTab === "exit" || activeTab === "sale" || activeTab === "entry" || activeTab === "transfer";
     const showFittizio = activeTab !== "waste" && activeTab !== "transfer";
     const showKgEccedenza = activeTab === "waste";
+    // Colonna "Sistemo la discrepanza": solo se almeno un articolo ha una discrepanza compensabile con questo tipo di bolla
+    const showRettifica = lines.some((l) => adjustCapacity(l, lines, activeTab, residualByItem, originalAdjustSigned).eligible || l.adjustsDiscrepancy);
     const showPiecesAndQty = activeTab !== "waste";
 
     return (
@@ -143,6 +151,14 @@ export function MovementInlineTable({
                                             <span className="inline-flex items-center">
                                                 Fittizio
                                                 <FieldTip text="Registra il movimento senza scalare da un lotto specifico né spostare merce reale: serve per pareggiare i conti. Si blocca da solo quando tutti i lotti disponibili sono esauriti." />
+                                            </span>
+                                        </TableHead>
+                                    )}
+                                    {showRettifica && (
+                                        <TableHead className="w-[96px] text-center">
+                                            <span className="inline-flex items-center">
+                                                Sistemo discrepanza
+                                                <FieldTip text="Per gli articoli con una discrepanza d'inventario: la riga diventa fittizia (non muove la giacenza) e scala la discrepanza. Eccesso a sistema si sistema con un'uscita, difetto a sistema con un'entrata; al massimo i pezzi della discrepanza residua." />
                                             </span>
                                         </TableHead>
                                     )}
@@ -364,7 +380,7 @@ export function MovementInlineTable({
                                                     {line.itemId ? (
                                                         <Checkbox
                                                             checked={line.isFictitious}
-                                                            disabled={allBatchesExhausted}
+                                                            disabled={allBatchesExhausted || !!line.adjustsDiscrepancy}
                                                             onCheckedChange={(v) =>
                                                                 onLineChange(
                                                                     line.tempId,
@@ -376,6 +392,24 @@ export function MovementInlineTable({
                                                     ) : null}
                                                 </TableCell>
                                             )}
+
+                                            {/* Sistemo la discrepanza */}
+                                            {showRettifica && (() => {
+                                                const cap = adjustCapacity(line, lines, activeTab, residualByItem, originalAdjustSigned);
+                                                return (
+                                                    <TableCell className="py-1 text-center">
+                                                        {line.itemId && (cap.eligible || line.adjustsDiscrepancy) ? (
+                                                            <div className="flex flex-col items-center gap-0.5">
+                                                                <Checkbox
+                                                                    checked={!!line.adjustsDiscrepancy}
+                                                                    onCheckedChange={(v) => onLineChange(line.tempId, "adjustsDiscrepancy", v as boolean)}
+                                                                />
+                                                                <span className="text-[10px] leading-none text-slate-500">max {cap.max} pz</span>
+                                                            </div>
+                                                        ) : null}
+                                                    </TableCell>
+                                                );
+                                            })()}
 
                                             {/* Pezzi */}
                                             {showPiecesAndQty && (

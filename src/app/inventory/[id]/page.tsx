@@ -655,11 +655,13 @@ export default function InventoryDetailPage() {
               <CardContent className="space-y-1.5 p-3">
                 <Label className="text-xs font-semibold text-blue-600">Discrepanze inventario</Label>
                 {(() => {
-                  const sum = sumDiscrepancies(countDiscrepancies)
-                  if (sum.used === 0) {
+                  const countRows = countDiscrepancies.filter(c => c.kind === "count")
+                  if (countRows.length === 0) {
                     return <p className="text-xs text-slate-500 dark:text-slate-400">Nessuna discrepanza registrata: l&apos;articolo non è in nessuna conta inventario in revisione o chiusa.</p>
                   }
-                  const d = discrepancyFromDiff(sum.total)
+                  const total = sumDiscrepancies(countDiscrepancies)
+                  const d = discrepancyFromDiff(total)
+                  const fmtDate = (x: string | null) => (x ? x.slice(0, 10).split("-").reverse().join("/") : "")
                   return (
                     <>
                       <div className={`flex items-center justify-between rounded-md border px-2 py-1.5 text-sm font-bold ${d.kind === "nessuna"
@@ -671,15 +673,22 @@ export default function InventoryDetailPage() {
                         {d.kind !== "nessuna" && <span className="text-xs font-medium">{item.unit}</span>}
                       </div>
                       <div className="space-y-1 rounded-md border border-blue-200 bg-blue-50 px-2 py-1 text-xs text-blue-800 dark:border-blue-800 dark:bg-blue-900/30 dark:text-blue-300">
-                        <div className="font-medium">{sum.used > 1 ? `Somma di ${sum.used} conte:` : "Deriva dalla conta:"}</div>
-                        {countDiscrepancies.filter(c => c.systemPieces !== null && c.countedPieces !== null).map(c => {
-                          const cd = discrepancyFromDiff((c.countedPieces as number) - (c.systemPieces as number))
-                          return (
-                            <div key={c.countId}>
-                              «{c.countName}» ({c.referenceDate.split("-").reverse().join("/")}{c.status !== "chiusa" ? ", in revisione" : ""}): contati <b>{c.countedPieces}</b> · sistema <b>{c.systemPieces}</b> → {cd.text}
-                            </div>
-                          )
-                        })}
+                        <div className="font-medium">{countRows.length > 1 ? `Somma di ${countRows.length} conte:` : "Deriva dalla conta:"}</div>
+                        {countRows.map(c => (
+                          <div key={c.refId}>
+                            «{c.label}» ({fmtDate(c.referenceDate)}{c.status !== "chiusa" ? ", in revisione" : ""}): contati <b>{c.countedPieces ?? "—"}</b> · sistema <b>{c.systemPieces ?? "—"}</b> → {discrepancyFromDiff(c.diffPieces).text}
+                          </div>
+                        ))}
+                        {countDiscrepancies.filter(c => c.kind === "adjustment").length > 0 && (
+                          <div className="border-t border-blue-200 pt-1 dark:border-blue-800">
+                            <div className="font-medium">Rettifiche già fatte in bolla:</div>
+                            {countDiscrepancies.filter(c => c.kind === "adjustment").map(c => (
+                              <div key={c.refId}>
+                                {c.docType === "entry" ? "Entrata" : c.docType === "sale" ? "Vendita" : "Uscita"} {c.docNumber ? `n. ${c.docNumber}` : ""} ({fmtDate(c.eventAt)}): {Math.abs(c.diffPieces)} pezzi sistemati
+                              </div>
+                            ))}
+                          </div>
+                        )}
                       </div>
                     </>
                   )

@@ -10,7 +10,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { confirmDialog } from "@/components/ui/confirm-host"
 import { notify } from "@/lib/notify"
 import {
-  CountEntry, CountLine, CountMovements, CountTheory, InventoryCount, inventoryCountsApi, summarizeEntries,
+  CountEntry, CountLine, CountMovements, CountTheory, InventoryCount, countErrorMessage, inventoryCountsApi, summarizeEntries,
 } from "@/lib/services/inventory-counts"
 import { generateInventoryCountPDF } from "@/lib/pdf/inventory-count-pdf"
 import { ReviewKind, ReviewRow, buildReviewRows, discrepancyOf, reviewTotals } from "./review-utils"
@@ -148,7 +148,7 @@ export function CountReview({ count, lines, entries, readOnly, onChanged, onDele
       await inventoryCountsApi.remove(count.id)
       notify.success("Inventario eliminato")
       if (onDeleted) onDeleted(); else onChanged()
-    } catch (e) { console.error(e); notify.error("Eliminazione non riuscita") }
+    } catch (e) { console.error(e); notify.error(countErrorMessage(e, "Eliminazione non riuscita")) }
     finally { setBusy(false) }
   }
 

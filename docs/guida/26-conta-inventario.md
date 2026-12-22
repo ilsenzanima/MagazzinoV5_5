@@ -42,6 +42,17 @@ A destra nella pagina (admin): gli inventari **chiusi** si riaprono in **sola le
 ### Eliminare un inventario (admin)
 Aprendo la scheda di un inventario (in revisione o chiuso) c'è il pulsante rosso **Elimina inventario**. Il programma chiede conferma con un avviso chiaro: vengono cancellati **per sempre** le quantità contate e le note della conta, e **non si può tornare indietro**. Le **foto** scattate durante la conta **restano sull'articolo** e i **pezzi per confezione** salvati restano. Le giacenze del magazzino non cambiano. Per una conta ancora in corso il pulsante è **Annulla inventario**, che elimina allo stesso modo.
 
+### Sistemare una discrepanza in bolla (admin e operativi)
+Se un articolo ha una discrepanza (in una conta in revisione o chiusa), nelle bolle di **uscita**, **vendita** ed **entrata** compare la colonna **Sistemo discrepanza**: spunta la riga e scrivi i pezzi.
+- La riga diventa **fittizia**: **non muove la giacenza** e non scala i lotti. Scala invece la discrepanza dell'articolo.
+- **Direzione obbligata:** «Eccesso a sistema» si sistema solo con **uscita o vendita**; «Difetto a sistema» solo con **entrata**.
+- **Quantità massima:** i pezzi della discrepanza residua (la colonna mostra «max N pz»). Il controllo è anche nel database.
+- Una riga per volta: se in una bolla ci sono più righe dello stesso articolo, il massimo vale per la somma.
+- Per annullare una rettifica **si elimina la riga di quella bolla**: la discrepanza torna com'era.
+- Una rettifica vale per le conte **create prima** della rettifica. Nella scheda articolo, riquadro **Discrepanze inventario**, compare l'elenco delle rettifiche già fatte.
+- Per i costi di commessa la riga è trattata come una riga fittizia normale.
+- **Protezione:** se per un articolo di una conta esiste una rettifica fatta dopo la creazione della conta, quella conta **non si può eliminare** (il programma lo spiega).
+
 ## Cose da sapere
 - Le differenze **non diventano ancora rettifiche**: come compensarle (in bolla) si decide dopo.
 - Se un articolo è in **più conte attive** (in revisione o chiuse), le discrepanze si **sommano**: conta A = −1 e conta B = −10 → «Eccesso a sistema: 11». Eliminando la conta B resta 1.

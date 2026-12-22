@@ -221,6 +221,7 @@ export default function MovementDetailContent({ initialMovement }: MovementDetai
                 coefficient: item.coefficient,
                 purchaseItemId: item.purchaseItemId || undefined,
                 isFictitious: item.isFictitious,
+                adjustsInventoryDiscrepancy: item.adjustsInventoryDiscrepancy || undefined,
                 price: item.price
             })) as any);
 

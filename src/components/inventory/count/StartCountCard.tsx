@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { notify } from "@/lib/notify"
 import { confirmDialog } from "@/components/ui/confirm-host"
-import { InventoryCount, inventoryCountsApi } from "@/lib/services/inventory-counts"
+import { InventoryCount, countErrorMessage, inventoryCountsApi } from "@/lib/services/inventory-counts"
 
 const STATUS_LABEL: Record<string, string> = { chiusa: "Chiuso", annullata: "Annullato", in_corso: "In corso", in_revisione: "In revisione" }
 const todayIso = () => new Date().toISOString().slice(0, 10)
@@ -49,7 +49,7 @@ export function StartCountCard({ isAdmin, past, onStarted, onChanged, fmtDate, o
   const removePast = async (p: InventoryCount) => {
     if (!await confirmDialog(`Eliminare «${p.name}»? Verrà cancellato del tutto, con le quantità inserite (le foto restano sull'articolo).`)) return
     try { await inventoryCountsApi.cancel(p.id); notify.success("Inventario eliminato"); onChanged?.() }
-    catch (e) { console.error(e); notify.error("Eliminazione non riuscita") }
+    catch (e) { console.error(e); notify.error(countErrorMessage(e, "Eliminazione non riuscita")) }
   }
 
   return (

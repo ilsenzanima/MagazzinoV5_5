@@ -61,14 +61,12 @@ describe("discrepancyOf", () => {
 
 describe("sumDiscrepancies", () => {
   it("somma le differenze di piu conte attive", () => {
-    const r = sumDiscrepancies([
-      { systemPieces: 10, countedPieces: 9 },
-      { systemPieces: 20, countedPieces: 10 },
-    ])
-    expect(r).toEqual({ total: -11, used: 2 })
-    expect(discrepancyFromDiff(r.total).text).toBe("Eccesso a sistema: 11")
+    const total = sumDiscrepancies([{ diffPieces: -1 }, { diffPieces: -10 }])
+    expect(total).toBe(-11)
+    expect(discrepancyFromDiff(total).text).toBe("Eccesso a sistema: 11")
   })
-  it("eliminando una conta resta solo l'altra e ignora le righe senza dati", () => {
-    expect(sumDiscrepancies([{ systemPieces: 10, countedPieces: 9 }, { systemPieces: null, countedPieces: 5 }])).toEqual({ total: -1, used: 1 })
+  it("una rettifica in uscita scala l'eccesso, eliminando la conta resta il resto", () => {
+    expect(sumDiscrepancies([{ diffPieces: -162 }, { diffPieces: 100 }])).toBe(-62)
+    expect(sumDiscrepancies([{ diffPieces: -1 }])).toBe(-1)
   })
 })

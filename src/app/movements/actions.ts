@@ -14,6 +14,7 @@ interface MovementLine {
   price?: number
   purchaseItemId?: string
   isFictitious?: boolean
+  adjustsInventoryDiscrepancy?: boolean
 }
 
 interface MovementData {
@@ -129,7 +130,8 @@ export async function createMovement(data: MovementData, lines: MovementLine[]):
           coefficient: item.coefficient || 1,
           price: item.price || 0,
           purchase_item_id: item.purchaseItemId || null,
-          is_fictitious: item.isFictitious || false
+          is_fictitious: item.isFictitious || false,
+          ...(item.adjustsInventoryDiscrepancy ? { adjusts_inventory_discrepancy: true } : {}) // solo se serve: prima della migrazione la colonna non c'e'
         };
       })
       console.log('Items to insert:', JSON.stringify(itemsToInsert, null, 2))
@@ -316,7 +318,8 @@ export async function updateMovement(id: string, data: MovementData, lines: Move
             coefficient: item.coefficient,
             price: item.price,
             purchase_item_id: item.purchaseItemId || null,
-            is_fictitious: item.isFictitious || false
+            is_fictitious: item.isFictitious || false,
+            ...(item.adjustsInventoryDiscrepancy !== undefined ? { adjusts_inventory_discrepancy: item.adjustsInventoryDiscrepancy } : {}) // false solo per togliere una rettifica; senza il campo non si tocca (la colonna esiste dopo la migrazione)
           })
           .eq('id', item.id!) // We know it has ID
 
@@ -343,7 +346,8 @@ export async function updateMovement(id: string, data: MovementData, lines: Move
           coefficient: item.coefficient,
           price: item.price,
           purchase_item_id: item.purchaseItemId || null,
-          is_fictitious: item.isFictitious || false
+          is_fictitious: item.isFictitious || false,
+          ...(item.adjustsInventoryDiscrepancy ? { adjusts_inventory_discrepancy: true } : {}) // solo se serve: prima della migrazione la colonna non c'e'
         }
       })
 

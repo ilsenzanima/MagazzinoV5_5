@@ -101,17 +101,10 @@ export const discrepancyOf = (counted: number, system: number): Discrepancy => {
     : { kind: "difetto", qty, text: `Difetto a sistema: ${n}` }
 }
 
-// Somma delle discrepanze di piu conte attive sullo stesso articolo (contati - sistema, conta per conta).
-// Esempio: conta A = -1, conta B = -10 -> -11 = "Eccesso a sistema: 11". Eliminando B resta -1.
-export const sumDiscrepancies = (items: { systemPieces: number | null; countedPieces: number | null }[]): { total: number; used: number } => {
-  let total = 0, used = 0
-  for (const i of items) {
-    if (i.systemPieces === null || i.countedPieces === null) continue
-    total += i.countedPieces - i.systemPieces
-    used++
-  }
-  return { total: round5(total), used }
-}
+// Somma delle discrepanze dell'articolo: conte attive (contati - sistema) e rettifiche gia fatte in bolla.
+// Esempio: conta A = -1, conta B = -10 -> -11 = "Eccesso a sistema: 11". Una rettifica con uscita di 5 -> -6.
+export const sumDiscrepancies = (items: { diffPieces: number }[]): number =>
+  round5(items.reduce((s, i) => s + i.diffPieces, 0))
 
 // Come discrepancyOf, ma partendo dalla differenza gia calcolata (contati - sistema)
 export const discrepancyFromDiff = (diff: number): Discrepancy => discrepancyOf(diff, 0)

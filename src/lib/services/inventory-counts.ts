@@ -17,12 +17,17 @@ export const checkCountPhoto = (f: File): string | null => {
 };
 
 export interface ItemDiscrepancy {
-    countId: string;
-    countName: string;
-    referenceDate: string;
-    status: CountStatus;
+    kind: 'count' | 'adjustment';   // conta attiva oppure rettifica fatta con una riga di bolla
+    refId: string;
+    label: string;
+    eventAt: string;
+    referenceDate: string | null;
+    status: CountStatus | null;
     systemPieces: number | null;
     countedPieces: number | null;
+    diffPieces: number;             // conte: contati - sistema; rettifiche: uscita +pezzi, entrata -pezzi
+    docType: string | null;
+    docNumber: string | null;
 }
 
 export interface ItemCountPhoto {
@@ -265,16 +270,27 @@ export const inventoryCountsApi = {
     },
 
     // La riga di un articolo nella conta in corso; se manca (conta avviata prima, articolo mai mosso) la crea
-    // Conte attive (in revisione o chiuse) di un articolo, una per riga: l'app somma le differenze (admin e operativi)
+    // Conte attive (in revisione o chiuse) e rettifiche di un articolo; la discrepanza e' la somma di diffPieces (admin e operativi)
     getDiscrepancies: async (itemId: string): Promise<ItemDiscrepancy[]> => {
-        const { data, error } = await supabase.rpc('inventory_item_discrepancies', { p_item_id: itemId });
+        const { data, error } = await supabase.rpc('inventory_item_discrepancy_state', { p_item_id: itemId });
         if (error) throw error;
-        type R = { count_id: string; count_name: string; reference_date: string; status: CountStatus; system_pieces: number | string | null; counted_pieces: number | string | null };
+        type R = { kind: 'count' | 'adjustment'; ref_id: string; label: string; event_at: string; ref_date: string | null; status: CountStatus | null; system_pieces: number | string | null; counted_pieces: number | string | null; diff_pieces: number | string | null; doc_type: string | null; doc_number: string | null };
         return ((data ?? []) as R[]).map(r => ({
-            countId: r.count_id, countName: r.count_name, referenceDate: r.reference_date, status: r.status,
+            kind: r.kind, refId: r.ref_id, label: r.label, eventAt: r.event_at, referenceDate: r.ref_date, status: r.status,
             systemPieces: r.system_pieces === null ? null : Number(r.system_pieces),
             countedPieces: r.counted_pieces === null ? null : Number(r.counted_pieces),
+            diffPieces: Number(r.diff_pieces ?? 0), docType: r.doc_type, docNumber: r.doc_number,
         }));
+    },
+
+    // Discrepanza residua (in pezzi, contati - sistema meno rettifiche) per piu articoli; solo quelli con residuo diverso da 0
+    getResiduals: async (itemIds: string[]): Promise<Record<string, number>> => {
+        if (itemIds.length === 0) return {};
+        const { data, error } = await supabase.rpc('inventory_items_discrepancy_residual', { p_item_ids: itemIds });
+        if (error) throw error;
+        const out: Record<string, number> = {};
+        for (const r of (data ?? []) as { item_id: string; residual_diff: number | string }[]) out[r.item_id] = Number(r.residual_diff);
+        return out;
     },
 
     // Foto dell'articolo scattate durante le conte (restano anche se la conta viene eliminata)
@@ -360,6 +376,12 @@ export interface LineSummary {
     entries: CountEntry[];
     discordant: boolean;
 }
+
+// Messaggio del database leggibile (es. l'eliminazione bloccata dalle rettifiche)
+export const countErrorMessage = (e: unknown, fallback: string): string => {
+    const m = (e as { message?: string })?.message ?? '';
+    return m.includes('rettific') ? m : fallback;
+};
 
 export const summarizeEntries = (entries: CountEntry[]): Map<string, LineSummary> => {
     const byLine = new Map<string, CountEntry[]>();

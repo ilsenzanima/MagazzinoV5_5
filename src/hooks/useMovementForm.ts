@@ -9,6 +9,8 @@ import { notify } from "@/lib/notify";
 import { isElsewhere, locateLot, WarehouseQty } from "@/lib/utils/lot-warehouse";
 import { deliveryNoteDraftsApi } from "@/lib/services/delivery-note-drafts";
 import { buildNoteNumber } from "@/lib/utils/note-number";
+import { inventoryCountsApi } from "@/lib/services/inventory-counts";
+import { adjustCapacity } from "@/lib/utils/discrepancy-adjust";
 
 export interface PurchaseItemToImport {
     purchaseItemId: string;
@@ -60,6 +62,7 @@ export interface MovementLine {
     purchaseItemId?: string;
     purchaseRef?: string;
     isFictitious: boolean;
+    adjustsDiscrepancy?: boolean; // "Sistemo la discrepanza": riga fittizia che scala la discrepanza di inventario
     availableBatches: any[];
     batchesLoading: boolean;
 }
@@ -137,6 +140,12 @@ export function useMovementForm({ initialInventory, initialJobs, initialNote, dr
     const [transportMean, setTransportMean] = useState(initialNote?.transportMean || "Mittente");
     const [transportTime, setTransportTime] = useState(initialNote?.transportTime || "");
     const [appearance, setAppearance] = useState(initialNote?.appearance || "A VISTA");
+    // Righe che questa bolla (in modifica) rettificava gia: servono per poter togliere la rettifica
+    const originalAdjustIds = useMemo(
+        () => new Set((initialNote && !draftId ? initialNote.items ?? [] : []).filter((it) => it.adjustsInventoryDiscrepancy).map((it) => it.id)),
+        [initialNote, draftId]
+    );
+
     const [packagesCount, setPackagesCount] = useState<string>(
         initialNote?.packagesCount?.toString() || "1"
     );
@@ -162,7 +171,8 @@ export function useMovementForm({ initialInventory, initialJobs, initialNote, dr
                     kgEccedenza: item.kgEccedenza?.toString() || "",
                     purchaseItemId: item.purchaseItemId,
                     purchaseRef: item.purchaseNumber || undefined,
-                    isFictitious: item.isFictitious || false,
+                    isFictitious: item.isFictitious || item.adjustsInventoryDiscrepancy === true || false,
+                    adjustsDiscrepancy: item.adjustsInventoryDiscrepancy === true,
                     availableBatches: [],
                     batchesLoading: false,
                 }))
@@ -170,6 +180,20 @@ export function useMovementForm({ initialInventory, initialJobs, initialNote, dr
         }
         return [emptyLine()];
     });
+
+    // Discrepanze di inventario residue (pezzi) degli articoli nelle righe: servono alla spunta "Sistemo la discrepanza"
+    const [residualByItem, setResidualByItem] = useState<Record<string, number>>({});
+    const originalAdjustSigned = useMemo(() => {
+        const out: Record<string, number> = {};
+        if (initialNote && !draftId && (initialNote.type === "exit" || initialNote.type === "sale" || initialNote.type === "entry")) {
+            for (const it of initialNote.items ?? []) {
+                if (!it.adjustsInventoryDiscrepancy) continue;
+                const p = it.pieces ?? 0;
+                out[it.inventoryId] = (out[it.inventoryId] ?? 0) + (initialNote.type === "entry" ? -p : p);
+            }
+        }
+        return out;
+    }, [initialNote, draftId]);
 
     const [jobInventory, setJobInventory] = useState<any[]>([]);
     const [jobBatchAvailability, setJobBatchAvailability] = useState<any[]>([]);
@@ -679,6 +703,19 @@ export function useMovementForm({ initialInventory, initialJobs, initialNote, dr
         [jobBatchAvailability]
     );
 
+    // Carica la discrepanza residua degli articoli presenti nelle righe (solo uscite, vendite, entrate)
+    const itemIdsKey = Array.from(new Set(lines.map((l) => l.itemId).filter(Boolean))).sort().join(",");
+    useEffect(() => {
+        if (activeTab !== "exit" && activeTab !== "sale" && activeTab !== "entry") return;
+        if (!itemIdsKey) return;
+        let alive = true;
+        inventoryCountsApi
+            .getResiduals(itemIdsKey.split(","))
+            .then((r) => { if (alive) setResidualByItem((prev) => ({ ...prev, ...r })); })
+            .catch(() => { /* funzione non ancora creata o utente senza permessi: nessuna spunta */ });
+        return () => { alive = false; };
+    }, [itemIdsKey, activeTab]);
+
     const handleInlineLineChange = useCallback((rowId: string, field: string, value: any) => {
         // Capture item info for async batch reload (needed for isFictitious toggle)
         let itemIdForBatchReload: string | undefined;
@@ -708,6 +745,9 @@ export function useMovementForm({ initialInventory, initialJobs, initialNote, dr
                 } else if (field === "purchaseItemId") {
                     const batch = line.availableBatches.find((b: any) => b.id === value);
                     updates.purchaseRef = batch?.purchaseRef;
+                } else if (field === "adjustsDiscrepancy") {
+                    // La rettifica e' sempre una riga fittizia: non muove la giacenza
+                    updates.isFictitious = value === true;
                 } else if (
                     field === "isFictitious" &&
                     (activeTab === "exit" || activeTab === "sale") &&
@@ -944,6 +984,7 @@ export function useMovementForm({ initialInventory, initialJobs, initialNote, dr
                             purchaseItemId: l.purchaseItemId,
                             purchaseNumber: l.purchaseRef,
                             isFictitious: l.isFictitious,
+                            adjustsInventoryDiscrepancy: l.adjustsDiscrepancy === true,
                         })),
                 },
                 draftId
@@ -1009,6 +1050,21 @@ export function useMovementForm({ initialInventory, initialJobs, initialNote, dr
                     : "Inserisci almeno una riga"
             );
             return;
+        }
+
+        for (const line of validLines) {
+            if (line.adjustsDiscrepancy) {
+                const cap = adjustCapacity(line, lines, activeTab, residualByItem, originalAdjustSigned);
+                const pcs = parseFloat(line.pieces) || 0;
+                if (!cap.eligible) {
+                    notify.warning(`«${line.itemName}»: non c'è nessuna discrepanza da sistemare con questo tipo di movimento. Togli la spunta.`);
+                    return;
+                }
+                if (pcs > cap.max + 0.0001) {
+                    notify.warning(`«${line.itemName}»: puoi sistemare al massimo ${cap.max} pezzi di discrepanza.`);
+                    return;
+                }
+            }
         }
 
         for (const line of validLines) {
@@ -1121,6 +1177,13 @@ export function useMovementForm({ initialInventory, initialJobs, initialNote, dr
             coefficient: l.coefficient,
             purchaseItemId: l.purchaseItemId,
             isFictitious: l.isFictitious,
+            // true = rettifica; false solo per togliere la rettifica da una riga che l'aveva; altrimenti non si manda nulla
+            adjustsInventoryDiscrepancy:
+                l.adjustsDiscrepancy === true && (activeTab === "exit" || activeTab === "sale" || activeTab === "entry")
+                    ? true
+                    : l.id && originalAdjustIds.has(l.id)
+                        ? false
+                        : undefined,
             price: 0,
         }));
 
@@ -1196,6 +1259,8 @@ export function useMovementForm({ initialInventory, initialJobs, initialNote, dr
         handleInlineItemSelect,
         handleInlineReturnBatchSelect,
         handleInlineLineChange,
+        residualByItem,
+        originalAdjustSigned,
         handleInlineLineRemove,
         handleInlineLineDuplicate,
         handleInlineLineSplit,
