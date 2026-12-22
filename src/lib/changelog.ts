@@ -13,6 +13,17 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "5.8.0",
+    date: "2026-12-22",
+    title: "Conta inventario insieme",
+    intro: "Ora l'inventario si fa tutti insieme, da PC e da telefono:",
+    items: [
+      "Nuova voce «Conta inventario» nel menu: l'admin avvia la conta con una data (es. 31/12) e tutti inseriscono le quantità, anche contando a pacchi e con la foto.",
+      "Schede «Da contare (più usati)» e «Da contare (tutti)»; l'admin rivede le differenze, chiude l'inventario e scarica il PDF con le firme.",
+      "Nella scheda articolo il riquadro si chiama «Discrepanze inventario» e mostra l'ultima conta.",
+    ],
+  },
+  {
     version: "5.7.1",
     date: "2026-12-16",
     title: "Gli articoli più usati salgono in cima",

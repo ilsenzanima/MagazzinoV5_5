@@ -1,7 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { AlertTriangle, CheckCircle2, Loader2, RotateCcw, Warehouse } from "lucide-react"
+import { AlertTriangle, CheckCircle2, FileDown, Loader2, RotateCcw, Warehouse } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -12,6 +12,7 @@ import { notify } from "@/lib/notify"
 import {
   CountEntry, CountLine, CountMovements, CountTheory, InventoryCount, inventoryCountsApi, summarizeEntries,
 } from "@/lib/services/inventory-counts"
+import { generateInventoryCountPDF } from "@/lib/pdf/inventory-count-pdf"
 import { ReviewKind, ReviewRow, buildReviewRows, reviewTotals } from "./review-utils"
 
 const STEP = 60
@@ -152,12 +153,15 @@ export function CountReview({ count, lines, entries, readOnly, onChanged }: Prop
             <div className="text-sm font-semibold">{count.name} · {readOnly ? (count.status === "chiusa" ? "chiuso" : "annullato") : "in revisione"}</div>
             <div className="text-xs text-slate-500">Giacenza del sistema al {refDate}</div>
           </div>
-          {!readOnly && (
-            <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" size="sm" disabled={busy} onClick={async () => {
+              try { await generateInventoryCountPDF(count, rows) } catch (e) { console.error(e); notify.error("Non riesco a creare il PDF") }
+            }}><FileDown className="mr-1.5 h-4 w-4" />Scarica PDF</Button>
+            {!readOnly && (<>
               <Button variant="outline" size="sm" disabled={busy} onClick={reopenCount}><RotateCcw className="mr-1.5 h-4 w-4" />Riapri la conta</Button>
               <Button size="sm" disabled={busy} onClick={closeCount}>Chiudi inventario</Button>
-            </div>
-          )}
+            </>)}
+          </div>
         </div>
         <div className="mt-3 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
           <Stat label="Contati" value={`${totals.counted} / ${totals.total}`} />

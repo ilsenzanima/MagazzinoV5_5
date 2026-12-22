@@ -1,0 +1,44 @@
+---
+title: Conta inventario
+summary: Contare la merce insieme (PC e telefono), rivedere le differenze, chiudere e scaricare il PDF
+group: Controllo
+---
+
+# Conta inventario
+
+Menu: **Conta inventario** (prima di Report). Gli admin lo vedono sempre; operativi e utenti **solo quando c'è una conta aperta**.
+
+## A cosa serve
+
+Contare la merce **tutti insieme**, da PC o da telefono, su un elenco condiviso. Alla fine l'admin controlla le differenze, chiude l'inventario e scarica il **PDF**. La conta **non cambia le giacenze** del programma.
+
+## Come si fa
+
+### Avviare (solo admin)
+1. Apri **Conta inventario** (o il riquadro verde in **Report → Inventario**).
+2. Scegli **nome** e **data di riferimento** (es. 31/12): il programma fotografa la giacenza a quella data.
+3. Premi **Avvia inventario**. Per una nuova conta (es. a giugno) si chiude o annulla la precedente e se ne avvia un'altra: ogni inventario resta salvato a parte.
+
+### Contare
+- La conta è **alla cieca**: non vedi la giacenza del sistema.
+- Schede: **Da contare (più usati)**, **Da contare (tutti)** (anche gli articoli mai mossi), **Contati**. I più usati sono in cima.
+- Apri un articolo, scrivi i **pezzi**, oppure **confezioni × pezzi per confezione** + pezzi sfusi. Il pulsante **Stima** segna che il valore è approssimato (es. pacco aperto).
+- Puoi aggiungere una **foto** e una nota. Con **Salva e prossimo** vai al successivo; sul telefono c'è anche la **scansione del QR**.
+- Se i pezzi per confezione mancano, puoi scriverli e salvarli sull'articolo (operativi e admin).
+- Più persone possono contare lo stesso articolo: se i valori non coincidono l'admin lo vede in revisione.
+
+### Rivedere e chiudere (admin)
+1. **Passa alla revisione**: nessuno può più inserire quantità.
+2. Controlla le schede **Da rivedere**, **Non contati**, **Coincidono**, **Confermati**. Per ogni riga: **Conferma**, **Imposta valore**, **Riconteggio**.
+3. **Riapri la conta** se serve un riconteggio.
+4. **Chiudi inventario**: da qui non si modifica più.
+
+### Il PDF
+Con il pulsante **Scarica PDF** (in revisione e a inventario chiuso) ottieni il **verbale**: riepilogo, differenze per categoria e per articolo, articoli più usati non contati, spazio per le **firme**. In revisione il PDF è una bozza.
+
+### Inventari precedenti
+In fondo alla pagina (admin): gli inventari chiusi si riaprono in **sola lettura**.
+
+## Cose da sapere
+- Le differenze **non diventano ancora rettifiche**: come compensarle (in bolla) si decide dopo.
+- Nella scheda articolo, il riquadro **Discrepanze inventario** mostra l'ultima conta di quell'articolo.
