@@ -20,7 +20,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     items: [
       "Nuova voce «Conta inventario» nel menu: l'admin avvia la conta con una data (es. 31/12) e tutti inseriscono le quantità: è possibile annotare le quantità nelle confezioni e fare una foto agli articoli mancanti.",
       "Schede «Da contare (più usati)» e «Da contare (tutti)»; l'admin rivede le differenze, chiude l'inventario e scarica il PDF con le firme.",
-      "Nella scheda articolo il riquadro «Discrepanze inventario» mostra l'ultima conta e dice se la merce è in «Eccesso a sistema» (a sistema ce n'è più di quella trovata) o in «Difetto a sistema» (ce n'è di più di quella a sistema): serve a chi fa le bolle per compensare.",
+      "Nella scheda articolo il riquadro «Discrepanze inventario» mostra l'ultima conta (sommando le conte attive e mostrando da quali deriva) e dice se la merce è in «Eccesso a sistema» (a sistema ce n'è più di quella trovata) o in «Difetto a sistema» (ce n'è di più di quella a sistema): serve a chi fa le bolle per compensare. Le foto scattate durante la conta restano sull'articolo.",
     ],
   },
   {

@@ -141,7 +141,7 @@ export function CountReview({ count, lines, entries, readOnly, onChanged, onDele
 
   const deleteCount = async () => {
     const closed = count.status === "chiusa"
-    const msg = `Eliminare l'inventario «${count.name}»?\n\nVerranno cancellati per sempre${closed ? " anche i risultati dell'inventario chiuso:" : ":"} le quantità contate, le note e le foto. Non si può tornare indietro.\n\nLe giacenze del magazzino non vengono toccate.`
+    const msg = `Eliminare l'inventario «${count.name}»?\n\nVerranno cancellati per sempre${closed ? " anche i risultati dell'inventario chiuso:" : ":"} le quantità contate e le note della conta. Non si può tornare indietro.\n\nLe foto scattate restano sull'articolo. Le giacenze del magazzino non vengono toccate.`
     if (!await confirmDialog(msg)) return
     setBusy(true)
     try {

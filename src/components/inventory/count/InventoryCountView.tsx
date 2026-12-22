@@ -120,7 +120,7 @@ export function InventoryCountView() {
 
   const cancel = async () => {
     if (!count) return
-    if (!await confirmDialog("Annullare questo inventario? Verrà eliminato insieme a tutte le quantità inserite (e le foto). Non si può tornare indietro.")) return
+    if (!await confirmDialog("Annullare questo inventario? Verrà eliminato insieme a tutte le quantità inserite (le foto restano sull'articolo). Non si può tornare indietro.")) return
     try { await inventoryCountsApi.cancel(count.id); await load() } catch { notify.error("Annullamento non riuscito") }
   }
 

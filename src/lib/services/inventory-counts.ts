@@ -16,6 +16,22 @@ export const checkCountPhoto = (f: File): string | null => {
     return null;
 };
 
+export interface ItemDiscrepancy {
+    countId: string;
+    countName: string;
+    referenceDate: string;
+    status: CountStatus;
+    systemPieces: number | null;
+    countedPieces: number | null;
+}
+
+export interface ItemCountPhoto {
+    id: string;
+    url: string;
+    countName: string | null;
+    createdAt: string;
+}
+
 export interface InventoryCount {
     id: string;
     name: string;
@@ -181,14 +197,12 @@ export const inventoryCountsApi = {
     },
 
     // Solo admin
-    // Elimina davvero una conta (righe, conte e foto comprese). Solo admin; non si torna indietro.
+    // Elimina davvero una conta (righe e conte comprese). Solo admin; non si torna indietro.
+    // Le foto scattate NON si cancellano: sono gia collegate all'articolo (tabella inventory_item_photos) e restano nell'archivio.
     remove: async (id: string): Promise<void> => {
-        const { data: photos } = await supabase.from('inventory_count_entries').select('photo_path').eq('count_id', id).not('photo_path', 'is', null);
-        const paths = (photos ?? []).map(p => p.photo_path as string);
         const { data, error } = await supabase.from('inventory_counts').delete().eq('id', id).select('id');
         if (error) throw error;
         if (!data || data.length === 0) throw new Error('Eliminazione non riuscita (solo admin)');
-        if (paths.length > 0) await supabase.storage.from(COUNT_BUCKET).remove(paths); // foto orfane: se fallisce, nessun danno
     },
 
     // Annullare un inventario in corso = eliminarlo. Un inventario chiuso si elimina solo con remove (scelta esplicita).
@@ -251,17 +265,31 @@ export const inventoryCountsApi = {
     },
 
     // La riga di un articolo nella conta in corso; se manca (conta avviata prima, articolo mai mosso) la crea
-    // Ultima conta in revisione o chiusa di un articolo, con giacenza del sistema e valore contato (admin e operativi)
-    getLastForItem: async (itemId: string): Promise<{ countName: string; referenceDate: string; status: CountStatus; pieces: number | null; systemPieces: number | null } | null> => {
-        const { data, error } = await supabase.rpc('inventory_item_discrepancy', { p_item_id: itemId });
+    // Conte attive (in revisione o chiuse) di un articolo, una per riga: l'app somma le differenze (admin e operativi)
+    getDiscrepancies: async (itemId: string): Promise<ItemDiscrepancy[]> => {
+        const { data, error } = await supabase.rpc('inventory_item_discrepancies', { p_item_id: itemId });
         if (error) throw error;
-        const r = (data as { count_name: string; reference_date: string; status: CountStatus; system_pieces: number | string | null; counted_pieces: number | string | null }[] | null)?.[0];
-        if (!r) return null;
-        return {
-            countName: r.count_name, referenceDate: r.reference_date, status: r.status,
-            pieces: r.counted_pieces === null ? null : Number(r.counted_pieces),
+        type R = { count_id: string; count_name: string; reference_date: string; status: CountStatus; system_pieces: number | string | null; counted_pieces: number | string | null };
+        return ((data ?? []) as R[]).map(r => ({
+            countId: r.count_id, countName: r.count_name, referenceDate: r.reference_date, status: r.status,
             systemPieces: r.system_pieces === null ? null : Number(r.system_pieces),
-        };
+            countedPieces: r.counted_pieces === null ? null : Number(r.counted_pieces),
+        }));
+    },
+
+    // Foto dell'articolo scattate durante le conte (restano anche se la conta viene eliminata)
+    getItemPhotos: async (itemId: string, limit = 12): Promise<ItemCountPhoto[]> => {
+        const { data, error } = await supabase.from('inventory_item_photos')
+            .select('id, photo_path, source_count_name, created_at').eq('item_id', itemId)
+            .order('created_at', { ascending: false }).limit(limit);
+        if (error) throw error;
+        const rows = (data ?? []) as { id: string; photo_path: string; source_count_name: string | null; created_at: string }[];
+        const out: ItemCountPhoto[] = [];
+        for (const r of rows) {
+            const { data: u } = await supabase.storage.from(COUNT_BUCKET).createSignedUrl(r.photo_path, 3600);
+            if (u?.signedUrl) out.push({ id: r.id, url: u.signedUrl, countName: r.source_count_name, createdAt: r.created_at });
+        }
+        return out;
     },
 
     ensureLine: async (countId: string, itemId: string): Promise<string> => {

@@ -47,7 +47,7 @@ export function StartCountCard({ isAdmin, past, onStarted, onChanged, fmtDate, o
 
   // Conte annullate rimaste da prima: si possono eliminare del tutto
   const removePast = async (p: InventoryCount) => {
-    if (!await confirmDialog(`Eliminare «${p.name}»? Verrà cancellato del tutto, con le quantità inserite.`)) return
+    if (!await confirmDialog(`Eliminare «${p.name}»? Verrà cancellato del tutto, con le quantità inserite (le foto restano sull'articolo).`)) return
     try { await inventoryCountsApi.cancel(p.id); notify.success("Inventario eliminato"); onChanged?.() }
     catch (e) { console.error(e); notify.error("Eliminazione non riuscita") }
   }

@@ -48,7 +48,7 @@ Pulsante **+** in basso → **Aggiungi alias**, scrivi il nome (es. «viti nere�
 **Crea variante da questo articolo** copia l'articolo e chiede solo ciò che cambia (misura, colore...).
 
 ### Contare la merce a scaffale
-Il riquadro **Discrepanze inventario** (admin e operativi) mostra l'esito dell'**ultima conta inventario** in revisione o chiusa: **Contati** e **Sistema**, e la discrepanza espressa **rispetto al magazzino**. **Eccesso a sistema: N** = a sistema c'è più merce di quella trovata (da scaricare in bolla). **Difetto a sistema: N** = la merce trovata è più di quella a sistema (da caricare). Non si scrive niente a mano e la giacenza non cambia: il valore servirà a compensare le bolle.
+Il riquadro **Discrepanze inventario** (admin e operativi) mostra l'esito dell'**ultima conta inventario** in revisione o chiusa: **Contati** e **Sistema**, e la discrepanza espressa **rispetto al magazzino**. **Eccesso a sistema: N** = a sistema c'è più merce di quella trovata (da scaricare in bolla). **Difetto a sistema: N** = la merce trovata è più di quella a sistema (da caricare). Se l'articolo è in più conte, le discrepanze si **sommano** e il riquadro elenca da quali conte derivano; eliminando una conta la sua parte sparisce. Sotto compaiono anche le **foto** scattate durante le conte: restano sull'articolo anche se la conta viene eliminata. Non si scrive niente a mano e la giacenza non cambia: il valore servirà a compensare le bolle.
 
 ### Capire da dove arriva la merce
 Scheda **Lotti**: per ogni lotto vedi acquisto, fornitore, quantità, prezzo e quanto ne resta. Se una quantità non è agganciata a nessun lotto la puoi **riassegnare** da qui. Un lotto con **reso al fornitore** è segnato.

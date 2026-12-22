@@ -72,8 +72,8 @@ import { ItemAliases } from "@/components/inventory/ItemAliases";
 import { ItemStats } from "@/components/inventory/ItemStats";
 import { PageControls, paginate } from "@/components/ui/page-controls";
 import { supabase } from "@/lib/supabase";
-import { inventoryCountsApi } from "@/lib/services/inventory-counts";
-import { discrepancyOf } from "@/components/inventory/count/review-utils";
+import { inventoryCountsApi, type ItemDiscrepancy, type ItemCountPhoto } from "@/lib/services/inventory-counts";
+import { discrepancyFromDiff, sumDiscrepancies } from "@/components/inventory/count/review-utils";
 import { FieldTip } from "@/components/ui/field-tip";
 import { DuplicateItemsNotice } from "@/components/inventory/DuplicateItemsNotice";
 import { HelpTip } from "@/components/ui/help-tip";
@@ -293,11 +293,13 @@ export default function InventoryDetailPage() {
     loadData();
   }, [id]);
 
-  // Ultima conta inventario in revisione o chiusa: da qui la discrepanza (rispetto al magazzino)
-  const [lastCount, setLastCount] = useState<Awaited<ReturnType<typeof inventoryCountsApi.getLastForItem>>>(null);
+  // Conte inventario attive (in revisione o chiuse): la discrepanza e' la SOMMA delle loro differenze, rispetto al magazzino
+  const [countDiscrepancies, setCountDiscrepancies] = useState<ItemDiscrepancy[]>([]);
+  const [countPhotos, setCountPhotos] = useState<ItemCountPhoto[]>([]);
   useEffect(() => {
     let alive = true;
-    inventoryCountsApi.getLastForItem(id as string).then(c => { if (alive) setLastCount(c); }).catch(() => { });
+    inventoryCountsApi.getDiscrepancies(id as string).then(c => { if (alive) setCountDiscrepancies(c); }).catch(() => { });
+    inventoryCountsApi.getItemPhotos(id as string).then(c => { if (alive) setCountPhotos(c); }).catch(() => { });
     return () => { alive = false; };
   }, [id]);
 
@@ -652,8 +654,12 @@ export default function InventoryDetailPage() {
             <Card>
               <CardContent className="space-y-1.5 p-3">
                 <Label className="text-xs font-semibold text-blue-600">Discrepanze inventario</Label>
-                {lastCount && lastCount.pieces != null && lastCount.systemPieces != null ? (() => {
-                  const d = discrepancyOf(lastCount.pieces, lastCount.systemPieces)
+                {(() => {
+                  const sum = sumDiscrepancies(countDiscrepancies)
+                  if (sum.used === 0) {
+                    return <p className="text-xs text-slate-500 dark:text-slate-400">Nessuna discrepanza registrata: l&apos;articolo non è in nessuna conta inventario in revisione o chiusa.</p>
+                  }
+                  const d = discrepancyFromDiff(sum.total)
                   return (
                     <>
                       <div className={`flex items-center justify-between rounded-md border px-2 py-1.5 text-sm font-bold ${d.kind === "nessuna"
@@ -664,17 +670,35 @@ export default function InventoryDetailPage() {
                         <span>{d.text}</span>
                         {d.kind !== "nessuna" && <span className="text-xs font-medium">{item.unit}</span>}
                       </div>
-                      <div className="rounded-md border border-blue-200 bg-blue-50 px-2 py-1 text-xs text-blue-800 dark:border-blue-800 dark:bg-blue-900/30 dark:text-blue-300">
-                        <div className="font-medium">Ultima conta: «{lastCount.countName}» ({lastCount.referenceDate.split("-").reverse().join("/")}{lastCount.status !== "chiusa" ? ", in revisione" : ""})</div>
-                        <div>Contati: <b>{lastCount.pieces}</b> · Sistema: <b>{lastCount.systemPieces}</b></div>
+                      <div className="space-y-1 rounded-md border border-blue-200 bg-blue-50 px-2 py-1 text-xs text-blue-800 dark:border-blue-800 dark:bg-blue-900/30 dark:text-blue-300">
+                        <div className="font-medium">{sum.used > 1 ? `Somma di ${sum.used} conte:` : "Deriva dalla conta:"}</div>
+                        {countDiscrepancies.filter(c => c.systemPieces !== null && c.countedPieces !== null).map(c => {
+                          const cd = discrepancyFromDiff((c.countedPieces as number) - (c.systemPieces as number))
+                          return (
+                            <div key={c.countId}>
+                              «{c.countName}» ({c.referenceDate.split("-").reverse().join("/")}{c.status !== "chiusa" ? ", in revisione" : ""}): contati <b>{c.countedPieces}</b> · sistema <b>{c.systemPieces}</b> → {cd.text}
+                            </div>
+                          )
+                        })}
                       </div>
                     </>
                   )
-                })() : (
-                  <p className="text-xs text-slate-500 dark:text-slate-400">Nessuna discrepanza registrata: l'articolo non è in nessuna conta inventario in revisione o chiusa.</p>
+                })()}
+                {countPhotos.length > 0 && (
+                  <div>
+                    <div className="mb-1 text-[10px] font-medium text-slate-500">Foto scattate durante le conte</div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {countPhotos.map(ph => (
+                        <a key={ph.id} href={ph.url} target="_blank" rel="noreferrer" title={ph.countName ? `Conta «${ph.countName}»` : "Foto conta"}>
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={ph.url} alt="Foto della conta" className="h-12 w-12 rounded border object-cover" />
+                        </a>
+                      ))}
+                    </div>
+                  </div>
                 )}
                 <p className="text-[10px] leading-tight text-slate-400 dark:text-slate-500">
-                  Il valore è rispetto al magazzino: «Eccesso a sistema» = a sistema c&apos;è più merce di quella trovata (da scaricare); «Difetto a sistema» = la merce trovata è più di quella a sistema (da caricare). Serve per compensare le bolle.
+                  Il valore è rispetto al magazzino: «Eccesso a sistema» = a sistema c&apos;è più merce di quella trovata (da scaricare); «Difetto a sistema» = la merce trovata è più di quella a sistema (da caricare). Serve per compensare le bolle. Se ci sono più conte attive, i valori si sommano; eliminando una conta la sua parte sparisce.
                 </p>
               </CardContent>
             </Card>
