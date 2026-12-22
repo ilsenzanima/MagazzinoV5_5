@@ -181,9 +181,16 @@ export const inventoryCountsApi = {
     },
 
     // Solo admin
+    // Annullare = eliminare davvero la conta (righe, conte e foto comprese). Solo admin; mai una conta chiusa.
     cancel: async (id: string): Promise<void> => {
-        const { error } = await supabase.from('inventory_counts').update({ status: 'annullata' }).eq('id', id);
+        const { data: c, error: e0 } = await supabase.from('inventory_counts').select('status').eq('id', id).single();
+        if (e0) throw e0;
+        if (c.status === 'chiusa') throw new Error('Un inventario chiuso resta nello storico');
+        const { data: photos } = await supabase.from('inventory_count_entries').select('photo_path').eq('count_id', id).not('photo_path', 'is', null);
+        const paths = (photos ?? []).map(p => p.photo_path as string);
+        const { error } = await supabase.from('inventory_counts').delete().eq('id', id);
         if (error) throw error;
+        if (paths.length > 0) await supabase.storage.from(COUNT_BUCKET).remove(paths); // foto orfane: se fallisce, nessun danno
     },
 
     // Elenco articoli della conta, dai piu usati (a pagine da 1000, il limite del database)

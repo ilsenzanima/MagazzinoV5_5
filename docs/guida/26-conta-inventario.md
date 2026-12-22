@@ -17,7 +17,7 @@ Contare la merce **tutti insieme**, da PC o da telefono, su un elenco condiviso.
 ### Avviare (solo admin)
 1. Apri **Conta inventario** (o il riquadro verde in **Report → Inventario**).
 2. Scegli **nome** e **data di riferimento** (es. 31/12): il programma fotografa la giacenza a quella data.
-3. Premi **Avvia inventario**. Per una nuova conta (es. a giugno) si chiude o annulla la precedente e se ne avvia un'altra: ogni inventario resta salvato a parte.
+3. Premi **Avvia inventario**. Per una nuova conta (es. a giugno) si chiude o annulla la precedente e se ne avvia un'altra. La pagina ha due colonne: a sinistra l'avvio della nuova conta, a destra gli **inventari precedenti**. Gli inventari **chiusi** restano nello storico; un inventario **annullato** viene **eliminato** con le sue quantità (non resta traccia).
 
 ### Contare
 - La conta è **alla cieca**: non vedi la giacenza del sistema.
@@ -37,7 +37,7 @@ Contare la merce **tutti insieme**, da PC o da telefono, su un elenco condiviso.
 Con il pulsante **Scarica PDF** (in revisione e a inventario chiuso) ottieni il **verbale**: riepilogo, discrepanze per categoria e per articolo, articoli più usati non contati, spazio per le **firme**. In revisione il PDF è una bozza.
 
 ### Inventari precedenti
-In fondo alla pagina (admin): gli inventari chiusi si riaprono in **sola lettura**.
+A destra nella pagina (admin): gli inventari **chiusi** si riaprono in **sola lettura** con **Apri**. Eventuali inventari annullati rimasti da prima hanno il pulsante **Elimina**.
 
 ## Cose da sapere
 - Le differenze **non diventano ancora rettifiche**: come compensarle (in bolla) si decide dopo.

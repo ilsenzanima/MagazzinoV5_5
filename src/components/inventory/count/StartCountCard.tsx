@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { notify } from "@/lib/notify"
+import { confirmDialog } from "@/components/ui/confirm-host"
 import { InventoryCount, inventoryCountsApi } from "@/lib/services/inventory-counts"
 
 const STATUS_LABEL: Record<string, string> = { chiusa: "Chiuso", annullata: "Annullato", in_corso: "In corso", in_revisione: "In revisione" }
@@ -16,12 +17,13 @@ interface Props {
   isAdmin: boolean
   past: InventoryCount[]
   onStarted: () => void
+  onChanged?: () => void // dopo l'eliminazione di una conta annullata
   fmtDate: (d: string) => string
   onOpenPast?: (id: string) => void // solo admin: rivede un inventario chiuso
 }
 
 // Quando non c'e una conta aperta: l'admin la avvia (nome + data della giacenza), gli altri trovano un avviso
-export function StartCountCard({ isAdmin, past, onStarted, fmtDate, onOpenPast }: Props) {
+export function StartCountCard({ isAdmin, past, onStarted, onChanged, fmtDate, onOpenPast }: Props) {
   const [name, setName] = useState("")
   const [date, setDate] = useState(todayIso())
   const [notes, setNotes] = useState("")
@@ -43,8 +45,15 @@ export function StartCountCard({ isAdmin, past, onStarted, fmtDate, onOpenPast }
     }
   }
 
+  // Conte annullate rimaste da prima: si possono eliminare del tutto
+  const removePast = async (p: InventoryCount) => {
+    if (!await confirmDialog(`Eliminare «${p.name}»? Verrà cancellato del tutto, con le quantità inserite.`)) return
+    try { await inventoryCountsApi.cancel(p.id); notify.success("Inventario eliminato"); onChanged?.() }
+    catch (e) { console.error(e); notify.error("Eliminazione non riuscita") }
+  }
+
   return (
-    <div className="mx-auto max-w-xl space-y-4">
+    <div className="mx-auto grid max-w-5xl gap-4 md:grid-cols-2 md:items-start">
       <div className="rounded-xl border bg-card p-5 shadow-sm">
         <div className="mb-3 flex items-center gap-2">
           <ClipboardCheck className="h-5 w-5 text-slate-500" />
@@ -78,22 +87,22 @@ export function StartCountCard({ isAdmin, past, onStarted, fmtDate, onOpenPast }
         )}
       </div>
 
-      {past.length > 0 && (
-        <div className="rounded-xl border bg-card p-4 shadow-sm">
+      <div className="rounded-xl border bg-card p-4 shadow-sm">
           <h2 className="mb-2 text-sm font-semibold">Inventari precedenti</h2>
+          {past.length === 0 && <p className="text-sm text-slate-500">Nessun inventario eseguito finora. Quelli chiusi compariranno qui.</p>}
           <ul className="divide-y text-sm">
             {past.map(p => (
               <li key={p.id} className="flex items-center justify-between gap-2 py-1.5">
                 <span>{p.name} <span className="text-xs text-slate-500">· giacenza al {fmtDate(p.referenceDate)}</span></span>
                 <span className="flex items-center gap-2 text-xs text-slate-500">
                   {STATUS_LABEL[p.status] ?? p.status}
-                  {onOpenPast && <Button size="sm" variant="outline" onClick={() => onOpenPast(p.id)}>Apri</Button>}
+                  {onOpenPast && p.status === "chiusa" && <Button size="sm" variant="outline" onClick={() => onOpenPast(p.id)}>Apri</Button>}
+                  {isAdmin && p.status === "annullata" && <Button size="sm" variant="outline" onClick={() => removePast(p)}>Elimina</Button>}
                 </span>
               </li>
             ))}
           </ul>
-        </div>
-      )}
+      </div>
     </div>
   )
 }

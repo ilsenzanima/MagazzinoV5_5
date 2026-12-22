@@ -120,7 +120,7 @@ export function InventoryCountView() {
 
   const cancel = async () => {
     if (!count) return
-    if (!await confirmDialog("Annullare questo inventario? Le conte inserite restano salvate ma non si potrà più contare.")) return
+    if (!await confirmDialog("Annullare questo inventario? Verrà eliminato insieme a tutte le quantità inserite (e le foto). Non si può tornare indietro.")) return
     try { await inventoryCountsApi.cancel(count.id); await load() } catch { notify.error("Annullamento non riuscito") }
   }
 
@@ -135,7 +135,7 @@ export function InventoryCountView() {
 
   if (!count) {
     return (
-      <StartCountCard isAdmin={isAdmin} past={past} onStarted={() => load()} fmtDate={fmtDate}
+      <StartCountCard isAdmin={isAdmin} past={past} onStarted={() => load()} onChanged={() => load()} fmtDate={fmtDate}
         onOpenPast={isAdmin ? id => { setLoading(true); setPastId(id) } : undefined} />
     )
   }
