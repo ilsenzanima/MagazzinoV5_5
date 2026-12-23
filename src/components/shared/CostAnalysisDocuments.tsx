@@ -9,8 +9,7 @@ import { Label } from "@/components/ui/label"
 import { Upload, Loader2, FileText, Pencil, Trash2, X, ArrowUp, ArrowDown, ArrowUpDown, ExternalLink, Printer, Download } from "lucide-react"
 import { Checkbox } from "@/components/ui/checkbox"
 import { InlineNote } from "@/components/jobs/details/JobDocuments"
-import { RowActionsButton } from "@/components/ui/row-actions"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { RowActionsMenu } from "@/components/ui/row-actions"
 import { DocumentBulkBar, useDocSelection, printOne, downloadOne } from "@/components/documents/DocumentBulkBar"
 import { costAnalysisDocumentsApi, CostAnalysisDocument } from "@/lib/services/cost-analysis-documents"
 import { createClient } from "@/lib/supabase/client"
@@ -250,17 +249,13 @@ export function CostAnalysisDocuments({ jobId, proposalId, jobLabel }: Props) {
                                 <TableCell className="border-r py-2 text-sm text-slate-600 dark:text-slate-300">{format(new Date(doc.createdAt), 'dd/MM/yyyy', { locale: it })}</TableCell>
                                 <TableCell className="py-2">
                                     <div className="flex justify-end">
-                                        <DropdownMenu>
-                                            <DropdownMenuTrigger asChild><RowActionsButton aria-label="Azioni documento" /></DropdownMenuTrigger>
-                                            <DropdownMenuContent align="end" onClick={e => e.stopPropagation()}>
-                                                <DropdownMenuItem onClick={() => handleOpenDocument(doc.fileUrl)}><ExternalLink className="mr-2 h-4 w-4" />Apri</DropdownMenuItem>
-                                                <DropdownMenuItem onClick={() => printOne(doc)}><Printer className="mr-2 h-4 w-4" />Stampa</DropdownMenuItem>
-                                                <DropdownMenuItem onClick={() => downloadOne(doc)}><Download className="mr-2 h-4 w-4" />Scarica</DropdownMenuItem>
-                                                <DropdownMenuItem onClick={() => openEdit(doc)}><Pencil className="mr-2 h-4 w-4" />Modifica</DropdownMenuItem>
-                                                <DropdownMenuSeparator />
-                                                <DropdownMenuItem onClick={() => { setActiveDoc(doc); setDeleteOpen(true) }} className="text-red-600 focus:text-red-600"><Trash2 className="mr-2 h-4 w-4" />Elimina</DropdownMenuItem>
-                                            </DropdownMenuContent>
-                                        </DropdownMenu>
+                                        <RowActionsMenu ariaLabel="Azioni documento" items={[
+                                            { label: "Apri", icon: <ExternalLink />, onClick: () => handleOpenDocument(doc.fileUrl) },
+                                            { label: "Stampa", icon: <Printer />, onClick: () => printOne(doc) },
+                                            { label: "Scarica", icon: <Download />, onClick: () => downloadOne(doc) },
+                                            { label: "Modifica", icon: <Pencil />, onClick: () => openEdit(doc) },
+                                            { label: "Elimina", icon: <Trash2 />, danger: true, onClick: () => { setActiveDoc(doc); setDeleteOpen(true) } },
+                                        ]} />
                                     </div>
                                 </TableCell>
                             </TableRow>

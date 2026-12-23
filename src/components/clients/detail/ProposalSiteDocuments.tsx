@@ -1,6 +1,6 @@
 "use client"
 
-import { RowActionsButton } from "@/components/ui/row-actions"
+import { RowActionsMenu } from "@/components/ui/row-actions"
 import { useState, useEffect, useRef, useMemo } from "react"
 import { Printer } from "lucide-react"
 import { DocumentBulkBar, useDocSelection, printOne, downloadOne } from "@/components/documents/DocumentBulkBar"
@@ -11,7 +11,6 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Upload, Trash2, Loader2, Pencil, X, FolderInput, FolderPlus, ArrowUp, ArrowDown, ArrowUpDown, MoreHorizontal, Images, ExternalLink, Download } from "lucide-react"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { JobPhotoCollection, PhotoThumb } from "@/components/jobs/details/JobPhotoCollection"
 import { InlineNote } from "@/components/jobs/details/JobDocuments"
 import { PaginationControls } from "@/components/ui/pagination-controls"
@@ -151,8 +150,8 @@ export function ProposalSiteDocuments({ proposalId }: Props) {
         } catch { window.open(fileUrl, '_blank') }
     }
 
-    const openEdit = (doc: SiteDocument, e: React.MouseEvent) => {
-        e.stopPropagation()
+    const openEdit = (doc: SiteDocument, e?: React.MouseEvent) => {
+        e?.stopPropagation()
         setActiveDoc(doc)
         setEditName(doc.name)
         setEditNotes(doc.notes || "")
@@ -489,44 +488,22 @@ export function ProposalSiteDocuments({ proposalId }: Props) {
     const allShownSelected = shownDocs.length > 0 && shownDocs.every(d => sel.ids.has(d.id))
 
     const rowMenu = (doc: SiteDocument, siblings: SiteDocument[] = shownDocs) => (
-        <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-                <RowActionsButton aria-label="Azioni documento" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" onClick={e => e.stopPropagation()}>
-                <DropdownMenuItem onClick={() => openDocument(doc, siblings)}><ExternalLink className="mr-2 h-4 w-4" />Apri</DropdownMenuItem>
-                <DropdownMenuItem onClick={() => printOne(doc)}><Printer className="mr-2 h-4 w-4" />Stampa</DropdownMenuItem>
-                <DropdownMenuItem onClick={() => downloadOne(doc)}><Download className="mr-2 h-4 w-4" />Scarica</DropdownMenuItem>
-                <DropdownMenuItem onClick={e => openEdit(doc, e as unknown as React.MouseEvent)}><Pencil className="mr-2 h-4 w-4" />Modifica</DropdownMenuItem>
-                {docTypes.find(t => t.id === doc.documentTypeId)?.allowsFolders && (
-                    <DropdownMenuItem onClick={() => openMove([doc])}><FolderInput className="mr-2 h-4 w-4" />Sposta in cartella</DropdownMenuItem>
-                )}
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => askDeleteDoc(doc)} className="text-red-600 focus:text-red-600">
-                    <Trash2 className="mr-2 h-4 w-4" />Elimina
-                </DropdownMenuItem>
-            </DropdownMenuContent>
-        </DropdownMenu>
+        <RowActionsMenu ariaLabel="Azioni documento" items={[
+            { label: "Apri", icon: <ExternalLink />, onClick: () => openDocument(doc, siblings) },
+            { label: "Stampa", icon: <Printer />, onClick: () => printOne(doc) },
+            { label: "Scarica", icon: <Download />, onClick: () => downloadOne(doc) },
+            { label: "Modifica", icon: <Pencil />, onClick: () => openEdit(doc) },
+            { label: "Sposta in cartella", icon: <FolderInput />, hidden: !docTypes.find(t => t.id === doc.documentTypeId)?.allowsFolders, onClick: () => openMove([doc]) },
+            { label: "Elimina", icon: <Trash2 />, danger: true, onClick: () => askDeleteDoc(doc) },
+        ]} />
     )
 
     const collectionMenu = (r: Row) => (
-        <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-                <RowActionsButton aria-label="Azioni raccolta" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" onClick={e => e.stopPropagation()}>
-                <DropdownMenuItem onClick={() => showCollection({ typeId: r.typeId, folderId: r.folder?.id ?? null })}><Images className="mr-2 h-4 w-4" />Apri raccolta</DropdownMenuItem>
-                <DropdownMenuItem onClick={() => openUpload({ typeId: r.typeId, folderId: r.folder?.id ?? null })}><Upload className="mr-2 h-4 w-4" />Aggiungi foto</DropdownMenuItem>
-                {r.folder && (
-                    <>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem onClick={() => deleteFolder(r.folder!)} className="text-red-600 focus:text-red-600">
-                            <Trash2 className="mr-2 h-4 w-4" />Elimina cartella
-                        </DropdownMenuItem>
-                    </>
-                )}
-            </DropdownMenuContent>
-        </DropdownMenu>
+        <RowActionsMenu ariaLabel="Azioni raccolta" items={[
+            { label: "Apri raccolta", icon: <Images />, onClick: () => showCollection({ typeId: r.typeId, folderId: r.folder?.id ?? null }) },
+            { label: "Aggiungi foto", icon: <Upload />, onClick: () => openUpload({ typeId: r.typeId, folderId: r.folder?.id ?? null }) },
+            { label: "Elimina cartella", icon: <Trash2 />, danger: true, hidden: !r.folder, onClick: () => deleteFolder(r.folder!) },
+        ]} />
     )
 
     // Raccolta aperta: pagina dedicata alle foto

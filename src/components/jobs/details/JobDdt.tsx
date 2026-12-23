@@ -5,8 +5,7 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { FileText, Loader2, Truck, Building2, ArrowRightLeft, Search, Printer, Download, ExternalLink, Unlink } from "lucide-react"
 import { Checkbox } from "@/components/ui/checkbox"
-import { RowActionsButton, SelectionBar, BulkButton } from "@/components/ui/row-actions"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { RowActionsMenu, SelectionBar, BulkButton } from "@/components/ui/row-actions"
 import { useDocSelection } from "@/components/documents/DocumentBulkBar"
 import { downloadDocuments, printDocuments } from "@/lib/document-actions"
 import { printMovements, downloadMovements } from "@/lib/movement-actions"
@@ -138,20 +137,12 @@ function DdtTable({ rows: allRows, onOpenNote, onOpenUrl, onDisassociate }: {
     } finally { setBusy(null) }
   }
   const rowMenu = (r: DdtRow) => (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild><RowActionsButton aria-label="Azioni DDT" /></DropdownMenuTrigger>
-      <DropdownMenuContent align="end" onClick={e => e.stopPropagation()}>
-        <DropdownMenuItem onClick={() => open(r)}><ExternalLink className="mr-2 h-4 w-4" />Apri</DropdownMenuItem>
-        <DropdownMenuItem onClick={() => runOn([r], "print")}><Printer className="mr-2 h-4 w-4" />Stampa</DropdownMenuItem>
-        <DropdownMenuItem onClick={() => runOn([r], "download")}><Download className="mr-2 h-4 w-4" />Scarica</DropdownMenuItem>
-        {r.origin === "associato" && r.doc && (
-          <>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={() => onDisassociate(r.doc!.purchase.id)} className="text-red-600 focus:text-red-600"><Unlink className="mr-2 h-4 w-4" />Disassocia</DropdownMenuItem>
-          </>
-        )}
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <RowActionsMenu ariaLabel="Azioni DDT" items={[
+        { label: "Apri", icon: <ExternalLink />, onClick: () => open(r) },
+        { label: "Stampa", icon: <Printer />, onClick: () => runOn([r], "print") },
+        { label: "Scarica", icon: <Download />, onClick: () => runOn([r], "download") },
+        { label: "Disassocia", icon: <Unlink />, danger: true, hidden: !(r.origin === "associato" && r.doc), onClick: () => onDisassociate(r.doc!.purchase.id) },
+    ]} />
   )
   const open = (r: DdtRow) => (r.note ? onOpenNote(r.note) : r.doc ? onOpenUrl(r.doc.url) : undefined)
   const icon = (r: DdtRow, cls: string) => (r.origin === "opi" ? <Truck className={`${cls} text-blue-500`} /> : <FileText className={`${cls} text-red-500`} />)

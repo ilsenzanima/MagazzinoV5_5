@@ -1,6 +1,6 @@
 "use client"
 
-import { RowActionsButton } from "@/components/ui/row-actions"
+import { RowActionsMenu } from "@/components/ui/row-actions"
 import { useState, useEffect, useRef, useMemo } from "react"
 import { Printer } from "lucide-react"
 import { DocumentBulkBar, useDocSelection, printOne, downloadOne } from "@/components/documents/DocumentBulkBar"
@@ -14,7 +14,6 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { PaginationControls } from "@/components/ui/pagination-controls"
 import { SortArrow, InlineNote, TABLE_HEAD_CLS, TABLE_SELECT_CLS } from "@/components/ui/table-bits"
 import { Upload, Loader2, FileText, Pencil, Trash2, X, Search, MoreHorizontal, ExternalLink, Download } from "lucide-react"
@@ -261,21 +260,13 @@ export function SupplierOffers({ jobId, proposalId, jobLabel, inStrip }: Props) 
     const allShownSelected = rows.length > 0 && rows.every(d => sel.ids.has(d.id))
 
     const rowMenu = (doc: SupplierOffer) => (
-        <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-                <RowActionsButton aria-label="Azioni documento" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" onClick={e => e.stopPropagation()}>
-                <DropdownMenuItem onClick={() => handleOpenDocument(doc.fileUrl)}><ExternalLink className="mr-2 h-4 w-4" />Apri</DropdownMenuItem>
-                <DropdownMenuItem onClick={() => printOne(doc)}><Printer className="mr-2 h-4 w-4" />Stampa</DropdownMenuItem>
-                <DropdownMenuItem onClick={() => downloadOne(doc)}><Download className="mr-2 h-4 w-4" />Scarica</DropdownMenuItem>
-                <DropdownMenuItem onClick={() => openEdit(doc)}><Pencil className="mr-2 h-4 w-4" />Modifica</DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => { setActiveDoc(doc); setDeleteOpen(true) }} className="text-red-600 focus:text-red-600">
-                    <Trash2 className="mr-2 h-4 w-4" />Elimina
-                </DropdownMenuItem>
-            </DropdownMenuContent>
-        </DropdownMenu>
+        <RowActionsMenu ariaLabel="Azioni documento" items={[
+            { label: "Apri", icon: <ExternalLink />, onClick: () => handleOpenDocument(doc.fileUrl) },
+            { label: "Stampa", icon: <Printer />, onClick: () => printOne(doc) },
+            { label: "Scarica", icon: <Download />, onClick: () => downloadOne(doc) },
+            { label: "Modifica", icon: <Pencil />, onClick: () => openEdit(doc) },
+            { label: "Elimina", icon: <Trash2 />, danger: true, onClick: () => { setActiveDoc(doc); setDeleteOpen(true) } },
+        ]} />
     )
 
     const supplierSelect = (cls?: string) => (
