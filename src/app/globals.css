@@ -555,3 +555,9 @@ div[class~="border"]:has(> [data-slot="table-container"]):not([data-slot="card"]
   background: radial-gradient(circle at 32% 24%, #94a3b8, #64748b 62%);
   box-shadow: 0 3px 6px rgba(15, 23, 42, 0.35), inset 0 2px 3px rgba(255, 255, 255, 0.45), inset 0 -3px 5px rgba(0, 0, 0, 0.25);
 }
+
+/* Elemento segnalato con il tasto destro: evidenziato mentre si scrive la segnalazione */
+[data-reported-element] {
+  outline: 3px solid #f59e0b !important;
+  outline-offset: 2px;
+}

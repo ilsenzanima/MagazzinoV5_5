@@ -50,12 +50,10 @@ export function FeedbackButton() {
 
   // Mentre la finestra è aperta l'elemento segnalato resta evidenziato
   useEffect(() => {
-    if (!open || !picked || !(picked.el instanceof HTMLElement)) return
+    if (!open || !picked) return
     const el = picked.el
-    const prev = { outline: el.style.outline, offset: el.style.outlineOffset }
-    el.style.outline = "3px solid #f59e0b"
-    el.style.outlineOffset = "2px"
-    return () => { el.style.outline = prev.outline; el.style.outlineOffset = prev.offset }
+    el.setAttribute("data-reported-element", "")
+    return () => el.removeAttribute("data-reported-element")
   }, [open, picked])
 
   if (hidden) return null
