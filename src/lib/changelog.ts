@@ -25,6 +25,8 @@ export const CHANGELOG: ChangelogEntry[] = [
       "In Gestione conformità (generale, commessa, offerta) il tasto destro su un documento ha le stesse voci del pulsante Azioni: Apri, Stampa, Scarica, Modifica, Elimina.",
       "Anche nei documenti di commessa e cantiere, DDT, offerte, analisi costi e offerte fornitore il tasto destro su una riga ha le stesse voci del pulsante Azioni (Apri, Stampa, Scarica, Modifica, Elimina).",
       "Su telefono (anche con il sito installato come app) non c'è «Apri in nuova scheda»: le voci aprono la pagina nella stessa scheda, tranne mentre si crea o modifica qualcosa. Le schede degli articoli hanno le voci dedicate (Alias, Scorta minima, Modifica...) anche con la pressione lunga.",
+      "In Presenze il tasto destro (o la pressione lunga) su una cella apre un menu rapido per scegliere una sola voce per quel giorno (Ferie, Malattia, Infortunio, Corso, Visita medica, Sciopero, Assenza), aprire i dettagli o svuotare la giornata.",
+      "Nei corsi e nelle visite mediche degli operai il tasto destro su una riga offre Modifica ed Elimina; in Utenti e operai le stesse voci del pulsante Azioni.",
       "«Segnala questo elemento»: con il tasto destro su un pulsante, una riga o una cella la segnalazione dice proprio quale elemento è, lo evidenzia e aggiunge in automatico schermo e browser.",
       "Sempre disponibili: Copia, Seleziona tutto, Indietro, Avanti, Ricarica e Segnala.",
       "Nei campi di testo resta il menu normale del browser, e con Maiusc + tasto destro lo riavete ovunque.",

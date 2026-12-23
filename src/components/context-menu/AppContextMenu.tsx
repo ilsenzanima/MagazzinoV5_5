@@ -184,7 +184,7 @@ function MenuView({ menu, onClose, router, onAlias, onCode, onNumber }: MenuView
   const creating = isCreationPath(pathname)
   const items: MenuItem[] = []
   // Azioni della riga (le stesse del pulsante «Azioni» di riga, più «Modifica» dove esiste). In nuova scheda se hanno un indirizzo.
-  const rowActions = creating ? [] : getRowActions(menu.rowActionsId)
+  const rowActions = creating ? [] : getRowActions(menu.rowActionsId, menu.element)
   // Su telefono (dito o schermo stretto) niente nuove schede: servono solo le voci utili alla riga
   const compact = typeof window !== "undefined" && (window.matchMedia("(pointer: coarse)").matches || window.innerWidth < 768)
   const runAction = (a: PageAction) => {
@@ -196,7 +196,7 @@ function MenuView({ menu, onClose, router, onAlias, onCode, onNumber }: MenuView
   if (rowActions.length > 0) {
     const sorted = [...rowActions.filter(a => !a.danger), ...rowActions.filter(a => a.danger)]
     const mapped = sorted.map(a => ({ key: `row-${a.label}`, label: a.label, icon: a.icon, disabled: a.disabled, danger: a.danger, onSelect: () => runAction(a) }))
-    if (mapped.length > 6) {
+    if (mapped.length > 10) {
       items.push({ key: "row-actions", group: "row", label: "Azioni", icon: <MenuIcon className="h-4 w-4" />, onSelect: () => {}, submenu: mapped })
     } else {
       mapped.forEach(m => items.push({ key: m.key, group: "row", label: m.label, icon: m.icon, disabled: m.disabled, warn: false, onSelect: m.onSelect }))

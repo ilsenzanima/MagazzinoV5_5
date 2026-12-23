@@ -27,3 +27,18 @@ describe("azioni di riga", () => {
     expect(getRowActions(id)).toEqual([])
   })
 })
+
+import { useRowActionsProvider } from "../page-actions"
+
+describe("fornitore di voci per le celle", () => {
+  it("calcola le voci dalla cella cliccata", () => {
+    const hook = renderHook(() => useRowActionsProvider("cella", el => [{ label: `Giorno ${el.getAttribute("data-d")}` }]))
+    document.body.innerHTML = `<table><tr><td id="c" data-ctx-row ${ROW_ACTIONS_ATTR}="cella" data-d="5">x</td></tr></table>`
+    const cell = document.getElementById("c")
+    expect(findRowActionsId(cell)).toBe("cella")
+    expect(getRowActions("cella", cell).map(a => a.label)).toEqual(["Giorno 5"])
+    expect(getRowActions("cella")).toEqual([])
+    hook.unmount()
+    expect(getRowActions("cella", cell)).toEqual([])
+  })
+})

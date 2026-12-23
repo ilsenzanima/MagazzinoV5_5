@@ -5,7 +5,8 @@ import { useState, useEffect, useMemo } from "react";
 import { format, startOfMonth, endOfMonth, addMonths, subMonths, startOfWeek, endOfWeek, addWeeks, subWeeks, eachDayOfInterval } from "date-fns";
 import { it } from "date-fns/locale";
 import { useIsMobile } from "@/hooks/use-mobile";
-import AttendanceMonthGrid from "./AttendanceMonthGrid"; // New grid
+import AttendanceMonthGrid, { ATTENDANCE_CELL_ACTIONS } from "./AttendanceMonthGrid"; // New grid
+import { useRowActionsProvider, type PageAction } from "@/lib/context-menu/page-actions";
 import { AttendanceToolbar, AttendanceStatus } from "./AttendanceToolbar"; // New toolbar
 import AssignmentModal from "./AssignmentModal";
 import BulkAssignmentModal from "./BulkAssignmentModal";
@@ -169,6 +170,77 @@ export default function AttendanceClient({ initialWorkers, initialJobs }: Attend
     const handleNextMonth = () => setCurrentDate(isMobile ? addWeeks(currentDate, 1) : addMonths(currentDate, 1));
     const handleToday = () => setCurrentDate(new Date());
 
+    // Aggiunge una giornata intera (8 ore) con lo stato scelto; usata dalla scelta rapida e dal tasto destro sulla cella
+    const quickAdd = async (status: AttendanceStatus, workerId: string, dateStr: string) => {
+        // All quick-select tools use 8 hours by default
+        const payload: Partial<Attendance> = {
+            workerId,
+            date: dateStr,
+            status,
+            hours: 8,
+            jobId: undefined
+        };
+
+        try {
+            await attendanceApi.addAttendance(payload);
+
+            // Auto-create medical exam record when painting medical_exam
+            if (status === 'medical_exam') {
+                try {
+                    const existingExams = await workerMedicalExamsApi.getByWorkerId(workerId);
+                    const alreadyExists = existingExams.some(e => e.examDate === dateStr);
+                    if (!alreadyExists) {
+                        const nextExamDate = format(addMonths(new Date(dateStr), 12), 'yyyy-MM-dd');
+                        await workerMedicalExamsApi.create({
+                            workerId,
+                            examDate: dateStr,
+                            nextExamDate: nextExamDate
+                        });
+                    }
+                } catch (examError) {
+                    console.error('⚠️ Failed to create medical exam record:', examError);
+                    toast.warning("Presenza salvata, ma la creazione della visita medica è fallita");
+                }
+            }
+
+            toast.success("Aggiunto", { duration: 1000, position: 'bottom-center' });
+            loadData();
+        } catch (e) {
+            toast.error("Errore salvataggio");
+        }
+    };
+
+    // Tasto destro su una cella della griglia: scelta rapida di una singola voce per quel giorno
+    useRowActionsProvider(ATTENDANCE_CELL_ACTIONS, (el): PageAction[] => {
+        const cell = el.closest("[data-att-worker]");
+        const workerId = cell?.getAttribute("data-att-worker");
+        const dateStr = cell?.getAttribute("data-att-date");
+        const worker = initialWorkers.find(w => w.id === workerId);
+        if (!worker || !dateStr) return [];
+        const date = new Date(`${dateStr}T00:00:00`);
+        const assignments = filteredAttendanceMap[worker.id]?.[dateStr] || [];
+        const openDetails: PageAction = { label: "Apri dettagli della giornata", onClick: () => { setSelectedWorker(worker); setSelectedDate(date); } };
+        if (!canEdit) return [openDetails];
+        const add = (label: string, status: AttendanceStatus): PageAction => ({ label, onClick: () => { void quickAdd(status, worker.id, dateStr); } });
+        return [
+            add("Ferie / Permesso", 'holiday'),
+            add("Malattia", 'sick'),
+            add("Infortunio", 'injury'),
+            { label: "Corso…", onClick: () => { setPendingCourseEntry({ workerId: worker.id, date: dateStr }); setIsCourseDialogOpen(true); } },
+            add("Visita medica", 'medical_exam'),
+            add("Sciopero", 'strike'),
+            add("Assenza ingiustificata", 'absence'),
+            openDetails,
+            { label: "Svuota la giornata", danger: true, disabled: assignments.length === 0, onClick: async () => {
+                try {
+                    await attendanceApi.deleteAllForDay(worker.id, dateStr);
+                    toast.success("Cella svuotata", { duration: 1000, position: 'bottom-center' });
+                    loadData();
+                } catch { toast.error("Errore cancellazione"); }
+            } },
+        ];
+    });
+
     const handleCellClick = async (worker: Worker, date: Date, assignments: Attendance[]) => {
         const dateStr = format(date, 'yyyy-MM-dd');
 
@@ -217,42 +289,7 @@ export default function AttendanceClient({ initialWorkers, initialJobs }: Attend
                 return;
             }
 
-            // All quick-select tools use 8 hours by default
-            const payload: Partial<Attendance> = {
-                workerId: worker.id,
-                date: dateStr,
-                status: selectedTool,
-                hours: 8,
-                jobId: undefined
-            };
-
-            try {
-                await attendanceApi.addAttendance(payload);
-
-                // Auto-create medical exam record when painting medical_exam
-                if (selectedTool === 'medical_exam') {
-                    try {
-                        const existingExams = await workerMedicalExamsApi.getByWorkerId(worker.id);
-                        const alreadyExists = existingExams.some(e => e.examDate === dateStr);
-                        if (!alreadyExists) {
-                            const nextExamDate = format(addMonths(new Date(dateStr), 12), 'yyyy-MM-dd');
-                            await workerMedicalExamsApi.create({
-                                workerId: worker.id,
-                                examDate: dateStr,
-                                nextExamDate: nextExamDate
-                            });
-                        }
-                    } catch (examError) {
-                        console.error('⚠️ Failed to create medical exam record:', examError);
-                        toast.warning("Presenza salvata, ma la creazione della visita medica è fallita");
-                    }
-                }
-
-                toast.success("Aggiunto", { duration: 1000, position: 'bottom-center' });
-                loadData();
-            } catch (e) {
-                toast.error("Errore salvataggio");
-            }
+            await quickAdd(selectedTool, worker.id, dateStr);
         } else {
             // NORMAL MODE: dettaglio della giornata nel pannello in fondo
             setSelectedWorker(worker);

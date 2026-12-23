@@ -48,8 +48,22 @@ const rowRegistry = new Map<string, PageAction[]>()
 
 export const ROW_ACTIONS_ATTR = "data-row-actions"
 
-export function getRowActions(id: string | null): PageAction[] {
-  return id ? rowRegistry.get(id) ?? [] : []
+// Per griglie con tantissime celle (es. Presenze): una sola registrazione che calcola le voci dall'elemento cliccato
+const rowProviders = new Map<string, (el: Element) => PageAction[]>()
+
+export function getRowActions(id: string | null, el?: Element | null): PageAction[] {
+  if (!id) return []
+  const provider = rowProviders.get(id)
+  if (provider) return el ? provider(el) : []
+  return rowRegistry.get(id) ?? []
+}
+
+// Registra un «fornitore di voci» con un nome fisso (lo stesso scritto in data-row-actions sulle celle)
+export function useRowActionsProvider(id: string, provider: (el: Element) => PageAction[]) {
+  useEffect(() => {
+    rowProviders.set(id, provider)
+  })
+  useEffect(() => () => { rowProviders.delete(id) }, [id])
 }
 
 // Chi mostra il pulsante «Azioni» di una riga registra qui le sue voci (vedi RowActionsMenu)
@@ -67,6 +81,9 @@ export function findRowActionsId(target: EventTarget | null): string | null {
   if (!(target instanceof Element)) return null
   const row = target.closest("tr, [data-ctx-row], [data-ctx-item]")
   if (!row) return null
+  // Il segno può stare sulla riga stessa (celle di una griglia) o in un elemento dentro
+  const own = row.getAttribute(ROW_ACTIONS_ATTR)
+  if (own) return own
   const marker = row.querySelector(`[${ROW_ACTIONS_ATTR}]`)
   return marker?.getAttribute(ROW_ACTIONS_ATTR) ?? null
 }

@@ -4,6 +4,9 @@ import { it } from "date-fns/locale";
 import { cn, isItalianHoliday } from "@/lib/utils";
 import { AttendanceStatus } from "./AttendanceToolbar";
 
+// Nome con cui AttendanceClient registra le voci del tasto destro sulle celle
+export const ATTENDANCE_CELL_ACTIONS = "attendance-cell";
+
 interface MonthGridProps {
     days: Date[];
     workers: Worker[];
@@ -107,6 +110,11 @@ export default function AttendanceMonthGrid({
                                         )}
                                         onClick={() => onCellClick(worker, day, assignments)}
                                         title={tooltipText || undefined}
+                                        // Tasto destro sulla cella: menu rapido (vedi AttendanceClient)
+                                        data-ctx-row
+                                        data-row-actions={ATTENDANCE_CELL_ACTIONS}
+                                        data-att-worker={worker.id}
+                                        data-att-date={dateKey}
                                     >
                                         {(() => {
                                             // Calculate total work hours (presence entries + transfer)

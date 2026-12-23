@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Plus, Pencil, Trash2, Stethoscope, Loader2 } from "lucide-react";
 import { format, addMonths, isBefore, subMonths } from "date-fns";
 import { it } from "date-fns/locale";
+import { RowActionsMenu } from "@/components/ui/row-actions";
 import { useAuth } from "@/components/auth-provider";
 import { WorkerMedicalExamDialog } from "./worker-medical-exam-dialog";
 import {
@@ -36,6 +37,7 @@ export function WorkerMedicalExamsList({ workerId, workerName, addSignal }: Work
     const [loading, setLoading] = useState(true);
     const [dialogOpen, setDialogOpen] = useState(false);
     const [editingExam, setEditingExam] = useState<WorkerMedicalExam | null>(null);
+    const [deleteTarget, setDeleteTarget] = useState<WorkerMedicalExam | null>(null);
 
     const canEdit = userRole === 'admin' || userRole === 'operativo';
 
@@ -199,6 +201,10 @@ export function WorkerMedicalExamsList({ workerId, workerName, addSignal }: Work
                                             )}
                                         </td>
                                         <td className="p-3 text-slate-600 dark:text-slate-400">
+                                            {canEdit && <RowActionsMenu items={[
+                                                { label: "Modifica", onClick: () => handleEditExam(exam), contextOnly: true },
+                                                { label: "Elimina", onClick: () => setDeleteTarget(exam), danger: true, contextOnly: true },
+                                            ]} />}
                                             {exam.doctorName || '-'}
                                         </td>
                                         {canEdit && (
@@ -245,6 +251,20 @@ export function WorkerMedicalExamsList({ workerId, workerName, addSignal }: Work
                 exam={editingExam}
                 onSave={handleSave}
             />
+
+            {/* Conferma di eliminazione aperta dal tasto destro sulla riga */}
+            <AlertDialog open={!!deleteTarget} onOpenChange={(o) => { if (!o) setDeleteTarget(null); }}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>Eliminare visita?</AlertDialogTitle>
+                        <AlertDialogDescription>{"Eliminare questa visita medica?"}</AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel>Annulla</AlertDialogCancel>
+                        <AlertDialogAction onClick={() => { if (deleteTarget) handleDeleteExam(deleteTarget.id); setDeleteTarget(null); }} className="bg-red-600 hover:bg-red-700">Elimina</AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
         </div>
     );
 }
