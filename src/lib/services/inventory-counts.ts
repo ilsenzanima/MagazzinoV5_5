@@ -288,7 +288,9 @@ export const inventoryCountsApi = {
         if (itemIds.length === 0) return {};
         const { data, error } = await supabase.rpc('inventory_items_discrepancy_residual', { p_item_ids: itemIds });
         if (error) throw error;
+        // Gli articoli senza discrepanza non tornano dalla funzione: li segno a 0 cosi' i valori vecchi in memoria vengono azzerati
         const out: Record<string, number> = {};
+        for (const id of itemIds) out[id] = 0;
         for (const r of (data ?? []) as { item_id: string; residual_diff: number | string }[]) out[r.item_id] = Number(r.residual_diff);
         return out;
     },
