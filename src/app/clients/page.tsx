@@ -264,7 +264,7 @@ function ClientsPageContent() {
                   ) : clients.map((client) => {
                     const jobs = jobCounts.get(client.id);
                     return (
-                      <TableRow key={client.id} className="cursor-pointer" onClick={() => router.push(`/clients/${client.id}`)}>
+                      <TableRow key={client.id} className="cursor-pointer" data-ctx-href={`/clients/${client.id}`} onClick={() => router.push(`/clients/${client.id}`)}>
                         <TableCell className="border-r py-2 font-medium text-slate-900 dark:text-white">
                           <span className="line-clamp-2" title={client.name}>{client.name}</span>
                         </TableCell>

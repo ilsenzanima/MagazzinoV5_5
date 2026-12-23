@@ -384,6 +384,7 @@ function LoadNotesContent() {
                                     <TableRow
                                         key={note.id}
                                         className={`cursor-pointer ${selectedIds.has(note.id) ? "bg-muted/30" : ""}`}
+                                        data-ctx-href={`/load-notes/${note.id}`}
                                         onClick={() => router.push(`/load-notes/${note.id}`)}
                                     >
                                         <TableCell className="border-r py-2" onClick={(e) => e.stopPropagation()}>

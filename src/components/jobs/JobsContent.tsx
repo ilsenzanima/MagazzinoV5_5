@@ -394,7 +394,7 @@ export default function JobsContent({ initialJobs, initialTotal }: JobsContentPr
                     </TableCell>
                   </TableRow>
                 ) : jobs.map((job) => (
-                  <TableRow key={job.id} className="cursor-pointer" onClick={() => router.push(`/jobs/${job.id}`)}>
+                  <TableRow key={job.id} className="cursor-pointer" data-ctx-href={`/jobs/${job.id}`} onClick={() => router.push(`/jobs/${job.id}`)}>
                     <TableCell className="border-r py-2 text-center" onClick={(e) => e.stopPropagation()}>
                       {job.status === 'active' && (
                         <JobOnSiteToggle onSite={!!job.onSite} canEdit={canEdit} disabled={updatingStatus === job.id} onToggle={() => handleOnSiteToggle(job)} />
@@ -453,6 +453,7 @@ export default function JobsContent({ initialJobs, initialTotal }: JobsContentPr
               <Card
                 key={job.id}
                 className="flex h-full cursor-pointer flex-col transition-shadow hover:shadow-md"
+                data-ctx-href={`/jobs/${job.id}`}
                 onClick={() => router.push(`/jobs/${job.id}`)}
               >
                 <CardHeader className="p-4 pb-2">

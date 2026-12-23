@@ -77,6 +77,16 @@ Il menu a sinistra è diviso in gruppi:
 
 **Impostazioni**, **Guida** e (per gli admin) **Strumenti admin** si aprono dal menu che compare toccando il tuo nome in alto a destra. Da telefono il menu è quello in basso, con la lente per la ricerca. Questa guida segue lo stesso ordine.
 
+## Il tasto destro (o la pressione lunga)
+
+Su quasi tutto il sito il tasto destro del mouse apre il menu del Magazzino, non quello del browser.
+
+- Su un **link o una riga cliccabile** trovi «Apri», «Apri in nuova scheda» e «Copia indirizzo».
+- Ovunque trovi «Copia» (se hai selezionato del testo), «Seleziona tutto», «Indietro», «Avanti», «Ricarica», «Stampa» e «Segnala».
+- Dentro i **campi di testo** resta il menu normale del browser (Taglia, Copia, Incolla...).
+- Tenendo premuto **Maiusc** mentre clicchi, si apre sempre il menu del browser.
+- Su **telefono e tablet** si usa la pressione lunga (circa mezzo secondo) su un link o una riga.
+
 ## In breve
 
 - Acquisto crea lotti, bolla li consuma, il prezzo segue il lotto.

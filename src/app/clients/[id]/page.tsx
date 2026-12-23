@@ -237,7 +237,7 @@ export default function ClientDetailPage() {
                 ) : (
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     {jobs.map(job => (
-                      <Card key={job.id} className="cursor-pointer px-4 py-3 transition-colors hover:bg-slate-50 dark:hover:bg-slate-800" onClick={() => router.push(`/jobs/${job.id}`)}>
+                      <Card key={job.id} className="cursor-pointer px-4 py-3 transition-colors hover:bg-slate-50 dark:hover:bg-slate-800" data-ctx-href={`/jobs/${job.id}`} onClick={() => router.push(`/jobs/${job.id}`)}>
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
                             <div className="truncate font-medium text-slate-900 dark:text-white">{job.name}</div>
@@ -333,7 +333,7 @@ export default function ClientDetailPage() {
                     <TableRow><TableCell colSpan={5} className="py-8 text-center text-slate-400">Nessuna offerta corrisponde ai filtri</TableCell></TableRow>
                   )}
                   {filteredProposals.map(p => (
-                    <TableRow key={p.id} className="cursor-pointer" onClick={() => router.push(`/clients/${id}/proposals/${p.id}`)}>
+                    <TableRow key={p.id} className="cursor-pointer" data-ctx-href={`/clients/${id}/proposals/${p.id}`} onClick={() => router.push(`/clients/${id}/proposals/${p.id}`)}>
                       <TableCell className="py-3">
                         <div className="font-medium text-slate-900 dark:text-white">{p.title}</div>
                         {p.description && <div className="line-clamp-1 text-xs text-slate-500">{p.description}</div>}

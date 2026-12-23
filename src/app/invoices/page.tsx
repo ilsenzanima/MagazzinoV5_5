@@ -107,7 +107,7 @@ function InvoicesContent() {
                 </TableHeader>
                 <TableBody>
                   {invoices.map((invoice) => (
-                    <TableRow key={invoice.id} className="cursor-pointer" onClick={() => router.push(`/invoices/${invoice.id}`)}>
+                    <TableRow key={invoice.id} className="cursor-pointer" data-ctx-href={`/invoices/${invoice.id}`} onClick={() => router.push(`/invoices/${invoice.id}`)}>
                       <TableCell className="truncate py-1.5 font-medium">{invoice.invoiceNumber}</TableCell>
                       <TableCell className="truncate py-1.5">{invoice.supplierName || 'Fornitore sconosciuto'}</TableCell>
                       <TableCell className="whitespace-nowrap py-1.5">{new Date(invoice.invoiceDate).toLocaleDateString('it-IT')}</TableCell>

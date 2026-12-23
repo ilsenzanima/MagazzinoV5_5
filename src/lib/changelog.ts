@@ -13,6 +13,17 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "5.9.0",
+    date: "2026-12-23",
+    title: "Il tasto destro del Magazzino",
+    intro: "Il tasto destro (e la pressione lunga su telefono) ora apre un menu fatto per il sito:",
+    items: [
+      "Su link e righe cliccabili (articoli, commesse, acquisti, bolle...) trovi «Apri in nuova scheda» e «Copia indirizzo».",
+      "Sempre disponibili: Copia, Seleziona tutto, Indietro, Avanti, Ricarica, Stampa e Segnala.",
+      "Nei campi di testo resta il menu normale del browser, e con Maiusc + tasto destro lo riavete ovunque.",
+    ],
+  },
+  {
     version: "5.8.0",
     date: "2026-12-22",
     title: "Conta inventario insieme",

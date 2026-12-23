@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { usePathname } from "next/navigation"
 import { Loader2, MessageSquarePlus } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { AttachmentPicker } from "@/components/feedback/AttachmentPicker"
 import { notify } from "@/lib/notify"
 import { feedbackApi } from "@/lib/services/feedback-notes"
+import { OPEN_FEEDBACK_EVENT } from "@/components/context-menu/AppContextMenu"
 import { useMobileActions } from "@/components/layout/mobile-actions"
 
 // Pagine dove il pulsante non serve: la scheda Segnalazioni ha già il suo «+» e le stampe devono restare pulite
@@ -29,6 +30,14 @@ export function FeedbackButton() {
 
   // Su telefono «Segnala» sta dentro il pulsante Azioni della barra in basso (non più il pulsante fisso sulla pagina)
   useMobileActions(hidden ? [] : [{ label: "Segnala", icon: <MessageSquarePlus className="h-5 w-5" />, warn: true, onClick: () => setOpen(true) }])
+
+  // «Segnala» dal menu del tasto destro
+  useEffect(() => {
+    if (hidden) return
+    const openFromMenu = () => setOpen(true)
+    window.addEventListener(OPEN_FEEDBACK_EVENT, openFromMenu)
+    return () => window.removeEventListener(OPEN_FEEDBACK_EVENT, openFromMenu)
+  }, [hidden])
 
   if (hidden) return null
 

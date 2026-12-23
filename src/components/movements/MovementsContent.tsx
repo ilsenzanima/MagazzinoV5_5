@@ -389,7 +389,7 @@ export default function MovementsContent({ initialMovements, initialTotalItems }
                     </TableCell>
                   </TableRow>
                 ) : rows.map((m) => (
-                  <TableRow key={m.id} className={`cursor-pointer ${m.isDraft ? "bg-amber-50/60 hover:bg-amber-50 dark:bg-amber-950/20" : ""}`} onClick={() => router.push(rowHref(m))}>
+                  <TableRow key={m.id} className={`cursor-pointer ${m.isDraft ? "bg-amber-50/60 hover:bg-amber-50 dark:bg-amber-950/20" : ""}`} data-ctx-href={rowHref(m)} onClick={() => router.push(rowHref(m))}>
                     <TableCell className="border-r py-2" onClick={e => e.stopPropagation()}>{!m.isDraft && <Checkbox checked={picked.has(m.id)} onCheckedChange={v => setPick([m], v === true)} aria-label="Seleziona bolla" />}</TableCell>
                     <TableCell className="border-r py-2"><div className="flex flex-wrap items-center gap-1">{m.isDraft && <DraftBadge />}<TypeBadge type={m.type} /></div></TableCell>
                     <TableCell className="border-r py-2 font-medium text-slate-900 dark:text-white">{m.number}</TableCell>

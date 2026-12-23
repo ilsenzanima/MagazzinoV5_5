@@ -751,7 +751,7 @@ export default function InventoryClient({ initialItems, initialTotal, initialTyp
                     : 'text-slate-800 dark:text-slate-200';
                   const pending = pendingMap?.get(item.id);
                   return (
-                    <TableRow key={item.id} className="cursor-pointer" onClick={() => router.push(`/inventory/${item.id}`)}>
+                    <TableRow key={item.id} className="cursor-pointer" data-ctx-href={`/inventory/${item.id}`} onClick={() => router.push(`/inventory/${item.id}`)}>
                       <TableCell className="border-r py-1.5">
                         <div className="relative h-10 w-10 overflow-hidden rounded border bg-slate-50 dark:border-slate-700 dark:bg-slate-800">
                           <InventoryItemImage item={item} typeInfo={itemTypes.find(t => t.name === item.type)} thumb />

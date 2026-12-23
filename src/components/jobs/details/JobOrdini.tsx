@@ -181,7 +181,7 @@ export function JobOrdini({ jobId }: JobOrdiniProps) {
                                 ) : rows.map(o => {
                                     const arts = articlesOf(o)
                                     return (
-                                        <TableRow key={o.id} className="cursor-pointer" onClick={() => router.push(`/purchases/${o.id}`)}>
+                                        <TableRow key={o.id} className="cursor-pointer" data-ctx-href={`/purchases/${o.id}`} onClick={() => router.push(`/purchases/${o.id}`)}>
                                             <TableCell className="border-r py-2 text-sm font-semibold">
                                                 <span className="block truncate" title={o.deliveryNoteNumber}>{o.deliveryNoteNumber}</span>
                                                 {o.convertedPurchaseNumber && <span className="block truncate text-[11px] font-normal text-emerald-600" title={`Convertito nel DDT ${o.convertedPurchaseNumber}`}>→ DDT {o.convertedPurchaseNumber}</span>}
@@ -206,7 +206,7 @@ export function JobOrdini({ jobId }: JobOrdiniProps) {
                     <div className="space-y-2 md:hidden">
                         {rows.length === 0 && <p className="py-8 text-center text-sm text-slate-400">Nessun ordine con questi filtri</p>}
                         {rows.map(o => (
-                            <div key={o.id} className="rounded-md border bg-white p-3 dark:bg-slate-900" onClick={() => router.push(`/purchases/${o.id}`)}>
+                            <div key={o.id} className="rounded-md border bg-white p-3 dark:bg-slate-900" data-ctx-href={`/purchases/${o.id}`} onClick={() => router.push(`/purchases/${o.id}`)}>
                                 <div className="flex items-start justify-between gap-2">
                                     <div className="min-w-0">
                                         <p className="truncate text-sm font-semibold">Ordine {o.deliveryNoteNumber}</p>

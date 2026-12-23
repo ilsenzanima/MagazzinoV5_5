@@ -278,7 +278,7 @@ function PurchasesPageContent() {
                     </TableCell>
                   </TableRow>
                 ) : docs.map((d) => (
-                  <TableRow key={`${d.kind}-${d.id}`} className="cursor-pointer" onClick={() => router.push(href(d))}>
+                  <TableRow key={`${d.kind}-${d.id}`} className="cursor-pointer" data-ctx-href={href(d)} onClick={() => router.push(href(d))}>
                     <TableCell className="border-r py-2"><KindBadge kind={d.kind} /></TableCell>
                     <TableCell className="border-r py-2 font-medium text-slate-900 dark:text-white">{docNumber(d)}</TableCell>
                     <TableCell className="border-r py-2 text-sm text-slate-600 dark:text-slate-300">{docSupplier(d) || <span className="text-slate-300">—</span>}</TableCell>

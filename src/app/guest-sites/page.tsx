@@ -338,7 +338,7 @@ function GuestSitesContent() {
                                         </TableCell>
                                     </TableRow>
                                 ) : rows.map((site) => (
-                                    <TableRow key={site.id} className="cursor-pointer" onClick={() => router.push(`/guest-sites/${site.id}`)}>
+                                    <TableRow key={site.id} className="cursor-pointer" data-ctx-href={`/guest-sites/${site.id}`} onClick={() => router.push(`/guest-sites/${site.id}`)}>
                                         <TableCell className="border-r py-2">
                                             <span className="line-clamp-2 text-sm font-medium text-slate-900 dark:text-white" title={site.name}>{site.name}</span>
                                         </TableCell>
@@ -365,7 +365,7 @@ function GuestSitesContent() {
                                 <p>{sites.length === 0 ? "Nessun cantiere ospite" : "Nessun cantiere trovato"}</p>
                             </div>
                         ) : rows.map((site) => (
-                            <Card key={site.id} className="cursor-pointer border-slate-200 dark:border-slate-700" onClick={() => router.push(`/guest-sites/${site.id}`)}>
+                            <Card key={site.id} className="cursor-pointer border-slate-200 dark:border-slate-700" data-ctx-href={`/guest-sites/${site.id}`} onClick={() => router.push(`/guest-sites/${site.id}`)}>
                                 <CardContent className="space-y-2 p-3">
                                     <div>
                                         <p className="break-words text-sm font-semibold text-slate-900 dark:text-white">{site.name}</p>

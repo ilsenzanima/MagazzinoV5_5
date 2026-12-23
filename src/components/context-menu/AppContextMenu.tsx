@@ -1,0 +1,224 @@
+"use client"
+
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react"
+import { createPortal } from "react-dom"
+import { usePathname, useRouter } from "next/navigation"
+import { ArrowLeft, ArrowRight, Copy, ExternalLink, Link2, MessageSquarePlus, MousePointerClick, Printer, RefreshCw, TextSelect } from "lucide-react"
+import { findLinkHref, shouldUseNativeMenu } from "@/lib/context-menu/targets"
+import { notify } from "@/lib/notify"
+
+// Evento con cui il menu chiede al pulsante «Segnala» di aprirsi (vedi FeedbackButton)
+export const OPEN_FEEDBACK_EVENT = "opi:open-feedback"
+
+const LONG_PRESS_MS = 500
+const MOVE_TOLERANCE = 10
+
+interface MenuItem {
+  key: string
+  label: string
+  icon: ReactNode
+  onSelect: () => void
+  disabled?: boolean
+  warn?: boolean
+}
+
+interface MenuState {
+  x: number
+  y: number
+  href: string | null
+  selection: string
+  path: string
+}
+
+// Menu personalizzato del tasto destro (e della pressione lunga su telefono).
+// Nei campi di testo, con Maiusc+tasto destro e nelle stampe resta il menu del browser.
+export function AppContextMenu() {
+  const pathname = usePathname() ?? "/"
+  const router = useRouter()
+  const [menu, setMenu] = useState<MenuState | null>(null)
+  const lastOpenAt = useRef(0)
+  const pathnameRef = useRef(pathname)
+  useEffect(() => { pathnameRef.current = pathname }, [pathname])
+
+  const open = useCallback((target: EventTarget | null, x: number, y: number) => {
+    lastOpenAt.current = Date.now()
+    setMenu({
+      x,
+      y,
+      href: findLinkHref(target, window.location.href),
+      selection: window.getSelection()?.toString().trim() ?? "",
+      path: pathnameRef.current,
+    })
+  }, [])
+
+  useEffect(() => {
+    // Tasto destro da mouse (su Android la pressione lunga genera lo stesso evento)
+    const onContextMenu = (e: MouseEvent) => {
+      if (shouldUseNativeMenu(e.target, { shiftKey: e.shiftKey, pathname: pathnameRef.current })) return
+      e.preventDefault()
+      open(e.target, e.clientX, e.clientY)
+    }
+
+    // Pressione lunga con il dito (iPhone/iPad non generano «contextmenu»): solo su link e righe cliccabili,
+    // così sul testo semplice la selezione a mano continua a funzionare
+    let timer: ReturnType<typeof setTimeout> | null = null
+    let start: { x: number; y: number } | null = null
+    const cancel = () => { if (timer) clearTimeout(timer); timer = null; start = null }
+    const onPointerDown = (e: PointerEvent) => {
+      cancel()
+      if (e.pointerType !== "touch") return
+      if (shouldUseNativeMenu(e.target, { pathname: pathnameRef.current })) return
+      if (!findLinkHref(e.target, window.location.href)) return
+      start = { x: e.clientX, y: e.clientY }
+      const target = e.target
+      timer = setTimeout(() => {
+        timer = null
+        if (Date.now() - lastOpenAt.current < 800) return // l'ha già aperto «contextmenu»
+        open(target, start?.x ?? 0, start?.y ?? 0)
+        // il rilascio del dito non deve anche aprire la pagina
+        const swallow = (ev: Event) => { ev.stopPropagation(); ev.preventDefault() }
+        window.addEventListener("click", swallow, { capture: true, once: true })
+        setTimeout(() => window.removeEventListener("click", swallow, true), 800)
+      }, LONG_PRESS_MS)
+    }
+    const onPointerMove = (e: PointerEvent) => {
+      if (start && Math.hypot(e.clientX - start.x, e.clientY - start.y) > MOVE_TOLERANCE) cancel()
+    }
+
+    document.addEventListener("contextmenu", onContextMenu)
+    document.addEventListener("pointerdown", onPointerDown)
+    document.addEventListener("pointermove", onPointerMove)
+    document.addEventListener("pointerup", cancel)
+    document.addEventListener("pointercancel", cancel)
+    document.addEventListener("scroll", cancel, true)
+    return () => {
+      cancel()
+      document.removeEventListener("contextmenu", onContextMenu)
+      document.removeEventListener("pointerdown", onPointerDown)
+      document.removeEventListener("pointermove", onPointerMove)
+      document.removeEventListener("pointerup", cancel)
+      document.removeEventListener("pointercancel", cancel)
+      document.removeEventListener("scroll", cancel, true)
+    }
+  }, [open])
+
+  // Se si cambia pagina il menu aperto sparisce
+  if (!menu || menu.path !== pathname) return null
+  return createPortal(<MenuView menu={menu} onClose={() => setMenu(null)} router={router} />, document.body)
+}
+
+function MenuView({ menu, onClose, router }: { menu: MenuState; onClose: () => void; router: ReturnType<typeof useRouter> }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [pos, setPos] = useState({ left: menu.x, top: menu.y })
+  const [active, setActive] = useState(0)
+
+  const copy = async (text: string, ok: string) => {
+    try {
+      await navigator.clipboard.writeText(text)
+      notify.success(ok)
+    } catch {
+      notify.error("Non sono riuscito a copiare")
+    }
+  }
+
+  const internalPath = (href: string) => {
+    const u = new URL(href)
+    return u.origin === window.location.origin ? u.pathname + u.search + u.hash : null
+  }
+
+  const pathname = usePathname() ?? "/"
+  const canReport = !(pathname === "/notes" || pathname.startsWith("/notes/"))
+  const items: MenuItem[] = []
+  if (menu.href) {
+    const href = menu.href
+    items.push(
+      { key: "open", label: "Apri", icon: <MousePointerClick className="h-4 w-4" />, onSelect: () => { const p = internalPath(href); if (p) router.push(p); else window.location.assign(href) } },
+      { key: "open-tab", label: "Apri in nuova scheda", icon: <ExternalLink className="h-4 w-4" />, onSelect: () => { window.open(href, "_blank", "noopener,noreferrer") } },
+      { key: "copy-link", label: "Copia indirizzo", icon: <Link2 className="h-4 w-4" />, onSelect: () => { void copy(href, "Indirizzo copiato") } },
+    )
+  }
+  items.push(
+    { key: "copy", label: "Copia", icon: <Copy className="h-4 w-4" />, disabled: !menu.selection, onSelect: () => { void copy(menu.selection, "Testo copiato") } },
+    { key: "select-all", label: "Seleziona tutto", icon: <TextSelect className="h-4 w-4" />, onSelect: () => { window.getSelection()?.selectAllChildren(document.body) } },
+    { key: "back", label: "Indietro", icon: <ArrowLeft className="h-4 w-4" />, onSelect: () => window.history.back() },
+    { key: "forward", label: "Avanti", icon: <ArrowRight className="h-4 w-4" />, onSelect: () => window.history.forward() },
+    { key: "reload", label: "Ricarica", icon: <RefreshCw className="h-4 w-4" />, onSelect: () => window.location.reload() },
+    { key: "print", label: "Stampa", icon: <Printer className="h-4 w-4" />, onSelect: () => window.print() },
+  )
+  if (canReport) items.push({ key: "report", label: "Segnala", icon: <MessageSquarePlus className="h-4 w-4" />, warn: true, onSelect: () => window.dispatchEvent(new Event(OPEN_FEEDBACK_EVENT)) })
+  // Linee di separazione tra i gruppi: link | testo | navigazione | segnala
+  const separatorBefore = new Set(["copy", "back", "report"])
+  if (!menu.href) separatorBefore.delete("copy")
+
+  // Tiene il menu dentro lo schermo
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const { width, height } = el.getBoundingClientRect()
+    setPos({
+      left: Math.max(4, Math.min(menu.x, window.innerWidth - width - 4)),
+      top: Math.max(4, Math.min(menu.y, window.innerHeight - height - 4)),
+    })
+    el.focus({ preventScroll: true })
+  }, [menu.x, menu.y])
+
+  useEffect(() => {
+    const close = () => onClose()
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") { e.preventDefault(); onClose(); return }
+      const enabled = items.map((it, i) => (it.disabled ? -1 : i)).filter(i => i >= 0)
+      const at = enabled.indexOf(active)
+      if (e.key === "ArrowDown") { e.preventDefault(); setActive(enabled[(at + 1) % enabled.length]) }
+      else if (e.key === "ArrowUp") { e.preventDefault(); setActive(enabled[(at - 1 + enabled.length) % enabled.length]) }
+      else if (e.key === "Enter") { e.preventDefault(); const it = items[active]; if (it && !it.disabled) { onClose(); it.onSelect() } }
+    }
+    // Un clic fuori, uno scorrimento o un ridimensionamento chiudono il menu
+    const onOutside = (e: Event) => { if (!ref.current?.contains(e.target as Node)) onClose() }
+    document.addEventListener("pointerdown", onOutside, true)
+    document.addEventListener("contextmenu", onOutside, true)
+    document.addEventListener("keydown", onKey, true)
+    window.addEventListener("resize", close)
+    window.addEventListener("blur", close)
+    document.addEventListener("scroll", close, true)
+    return () => {
+      document.removeEventListener("pointerdown", onOutside, true)
+      document.removeEventListener("contextmenu", onOutside, true)
+      document.removeEventListener("keydown", onKey, true)
+      window.removeEventListener("resize", close)
+      window.removeEventListener("blur", close)
+      document.removeEventListener("scroll", close, true)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active, onClose])
+
+  return (
+    <div
+      ref={ref}
+      role="menu"
+      tabIndex={-1}
+      // pointer-events e fermata della propagazione: serve quando il menu si apre sopra una finestra (dialog) di Radix,
+      // che altrimenti lo considererebbe un clic «fuori» e si chiuderebbe
+      style={{ position: "fixed", left: pos.left, top: pos.top, pointerEvents: "auto" }}
+      onPointerDown={e => e.stopPropagation()}
+      onContextMenu={e => e.preventDefault()}
+      className="z-[200] min-w-52 max-w-[calc(100vw-8px)] rounded-md border bg-popover p-1 text-sm text-popover-foreground shadow-lg outline-none print:hidden"
+    >
+      {items.map((it, i) => (
+        <div key={it.key}>
+          {separatorBefore.has(it.key) && <div className="-mx-1 my-1 h-px bg-border" />}
+          <button
+            type="button"
+            role="menuitem"
+            disabled={it.disabled}
+            onMouseEnter={() => !it.disabled && setActive(i)}
+            onClick={() => { onClose(); it.onSelect() }}
+            className={`flex w-full items-center gap-2 rounded-sm px-2 py-2 text-left sm:py-1.5 disabled:pointer-events-none disabled:opacity-40 ${i === active ? "bg-accent text-accent-foreground" : ""}`}
+          >
+            <span className={it.warn ? "text-amber-500" : "text-muted-foreground"}>{it.icon}</span>
+            {it.label}
+          </button>
+        </div>
+      ))}
+    </div>
+  )
+}

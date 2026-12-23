@@ -262,7 +262,7 @@ function SuppliersPageContent() {
                     </TableCell>
                   </TableRow>
                 ) : suppliers.map((s) => (
-                  <TableRow key={s.id} className={`cursor-pointer ${s.isTechnical ? "bg-slate-50/60 dark:bg-slate-800/30" : ""}`} onClick={() => router.push(`/suppliers/${s.id}`)}>
+                  <TableRow key={s.id} className={`cursor-pointer ${s.isTechnical ? "bg-slate-50/60 dark:bg-slate-800/30" : ""}`} data-ctx-href={`/suppliers/${s.id}`} onClick={() => router.push(`/suppliers/${s.id}`)}>
                     <TableCell className="border-r py-2 font-medium text-slate-900 dark:text-white">
                       <span className="line-clamp-2" title={s.name}>{s.name}</span>
                       {s.isTechnical && <TechnicalBadge />}
