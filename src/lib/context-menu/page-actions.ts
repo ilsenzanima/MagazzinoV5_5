@@ -11,6 +11,10 @@ export interface PageAction {
   href?: string
   disabled?: boolean
   danger?: boolean
+  // Si apre in una nuova scheda (es. «Modifica» dall'elenco)
+  newTab?: boolean
+  // Solo nel tasto destro, non nel pulsante «Azioni» (es. «Modifica» sulla riga)
+  contextOnly?: boolean
 }
 
 const registry = new Map<string, PageAction[]>()
@@ -37,4 +41,32 @@ export function usePageActions(list: PageAction[]) {
     registry.set(id, list)
   })
   useEffect(() => () => { registry.delete(id) }, [id])
+}
+
+// --- Azioni di una singola riga di elenco -------------------------------------
+const rowRegistry = new Map<string, PageAction[]>()
+
+export const ROW_ACTIONS_ATTR = "data-row-actions"
+
+export function getRowActions(id: string | null): PageAction[] {
+  return id ? rowRegistry.get(id) ?? [] : []
+}
+
+// Chi mostra il pulsante «Azioni» di una riga registra qui le sue voci (vedi RowActionsMenu)
+export function useRowActions(list: PageAction[]): string {
+  const id = useId()
+  useEffect(() => {
+    rowRegistry.set(id, list)
+  })
+  useEffect(() => () => { rowRegistry.delete(id) }, [id])
+  return id
+}
+
+// Dalla zona cliccata risale alla riga (tr, scheda, riga con articolo) e cerca il suo pulsante Azioni
+export function findRowActionsId(target: EventTarget | null): string | null {
+  if (!(target instanceof Element)) return null
+  const row = target.closest("tr, [data-ctx-row], [data-ctx-item]")
+  if (!row) return null
+  const marker = row.querySelector(`[${ROW_ACTIONS_ATTR}]`)
+  return marker?.getAttribute(ROW_ACTIONS_ATTR) ?? null
 }

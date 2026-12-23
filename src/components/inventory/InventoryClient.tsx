@@ -37,8 +37,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { InventoryItem } from "@/lib/mock-data";
 import { inventoryApi, itemTypesApi, ItemType } from "@/lib/api";
 import DashboardLayout from "@/components/layout/DashboardLayout";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { RowActionsButton } from "@/components/ui/row-actions";
+import { RowActionsMenu } from "@/components/ui/row-actions";
 import { QuickAliasDialog } from "@/components/inventory/QuickAliasDialog";
 import { notify } from "@/lib/notify";
 import type { Html5Qrcode } from "html5-qrcode";
@@ -832,12 +831,10 @@ export default function InventoryClient({ initialItems, initialTotal, initialTyp
                       )}
                       {canEditCells && (
                         <TableCell className="border-l !px-1 py-1 text-center" onClick={(e) => e.stopPropagation()}>
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild><RowActionsButton /></DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                              <DropdownMenuItem onClick={() => setAliasTarget({ id: item.id, name: item.name })}>Aggiungi alias</DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
+                          <RowActionsMenu items={[
+                            { label: "Modifica", href: `/inventory/${item.id}?edit=1`, newTab: true, contextOnly: true },
+                            { label: "Aggiungi alias", onClick: () => setAliasTarget({ id: item.id, name: item.name }) },
+                          ]} />
                         </TableCell>
                       )}
                     </TableRow>

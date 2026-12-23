@@ -25,8 +25,7 @@ import { format } from "date-fns";
 import { it } from "date-fns/locale";
 import { useAuth } from "@/components/auth-provider";
 import { Checkbox } from "@/components/ui/checkbox";
-import { RowActionsButton, SelectionBar, BulkButton } from "@/components/ui/row-actions";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { RowActionsMenu, SelectionBar, BulkButton } from "@/components/ui/row-actions";
 import { loadFullNote, printMovements, downloadMovements } from "@/lib/movement-actions";
 
 // Movimenti per pagina: fisso, uguale per tutti
@@ -85,16 +84,16 @@ function SortArrow({ active, dir }: { active: boolean; dir: "asc" | "desc" }) {
 }
 
 // Scorciatoie: stampa o scarica il PDF della bolla senza aprirla
-async function quickPrint(e: React.MouseEvent | Event, movement: DeliveryNote) {
-  e.stopPropagation();
+async function quickPrint(e: React.MouseEvent | Event | undefined, movement: DeliveryNote) {
+  e?.stopPropagation();
   try { await printMovements([movement]); } catch (error) {
     console.error("Failed to print", error);
     notify.error("Errore durante la stampa");
   }
 }
 
-async function quickDownload(e: React.MouseEvent | Event, movement: DeliveryNote) {
-  e.stopPropagation();
+async function quickDownload(e: React.MouseEvent | Event | undefined, movement: DeliveryNote) {
+  e?.stopPropagation();
   try { await downloadMovements([movement]); } catch (error) {
     console.error("Failed to download", error);
     notify.error("Errore durante il download");
@@ -403,13 +402,11 @@ export default function MovementsContent({ initialMovements, initialTotalItems }
                     </TableCell>
                     <TableCell className="py-2 text-center" onClick={e => e.stopPropagation()}>
                       {!m.isDraft && (
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild><RowActionsButton aria-label="Azioni bolla" /></DropdownMenuTrigger>
-                          <DropdownMenuContent align="end" onClick={e => e.stopPropagation()}>
-                            <DropdownMenuItem onClick={e => quickPrint(e, m)}><Printer className="mr-2 h-4 w-4" />Stampa</DropdownMenuItem>
-                            <DropdownMenuItem onClick={e => quickDownload(e, m)}><Download className="mr-2 h-4 w-4" />Scarica PDF</DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
+                        <RowActionsMenu ariaLabel="Azioni bolla" items={[
+                          { label: "Modifica", href: `/movements/${m.id}/edit`, newTab: true, contextOnly: true, hidden: !canEdit },
+                          { label: "Stampa", icon: <Printer />, onClick: () => { void quickPrint(undefined, m) } },
+                          { label: "Scarica PDF", icon: <Download />, onClick: () => { void quickDownload(undefined, m) } },
+                        ]} />
                       )}
                     </TableCell>
                   </TableRow>

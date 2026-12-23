@@ -7,8 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
-import { RowActionsButton, SelectionBar, BulkButton } from "@/components/ui/row-actions";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { RowActionsMenu, SelectionBar, BulkButton } from "@/components/ui/row-actions";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -341,23 +340,13 @@ export default function AnalisiCostiArchivePage() {
                       <TableCell className="border-r py-2 text-sm text-slate-600 dark:text-slate-300">{new Date(v.createdAt).toLocaleDateString("it-IT")}</TableCell>
                       <TableCell className="py-2" onClick={e => e.stopPropagation()}>
                         <div className="flex items-center justify-end">
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild><RowActionsButton aria-label="Azioni analisi costi" /></DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                              <DropdownMenuItem disabled={exporting} onClick={() => runExport([v], "download")}><Download className="mr-2 h-4 w-4" />Scarica PDF</DropdownMenuItem>
-                              <DropdownMenuItem disabled={exporting} onClick={() => runExport([v], "print")}><Printer className="mr-2 h-4 w-4" />Stampa</DropdownMenuItem>
-                              <DropdownMenuItem onClick={() => openBase([v.id])}><Copy className="mr-2 h-4 w-4" />Usa come base</DropdownMenuItem>
-                              {!isTpl && (
-                                <DropdownMenuItem onClick={() => { setTplSource(v); setTplName(v.name); setTplNote(v.note ?? ""); }}><Bookmark className="mr-2 h-4 w-4" />Salva come modello</DropdownMenuItem>
-                              )}
-                              {isTpl && (
-                                <>
-                                  <DropdownMenuSeparator />
-                                  <DropdownMenuItem onClick={() => setDeleteTarget(v)} className="text-red-600 focus:text-red-600"><Trash2 className="mr-2 h-4 w-4" />Elimina modello</DropdownMenuItem>
-                                </>
-                              )}
-                            </DropdownMenuContent>
-                          </DropdownMenu>
+                          <RowActionsMenu ariaLabel="Azioni analisi costi" items={[
+                            { label: "Scarica PDF", icon: <Download />, disabled: exporting, onClick: () => runExport([v], "download") },
+                            { label: "Stampa", icon: <Printer />, disabled: exporting, onClick: () => runExport([v], "print") },
+                            { label: "Usa come base", icon: <Copy />, onClick: () => openBase([v.id]) },
+                            { label: "Salva come modello", icon: <Bookmark />, hidden: isTpl, onClick: () => { setTplSource(v); setTplName(v.name); setTplNote(v.note ?? ""); } },
+                            { label: "Elimina modello", icon: <Trash2 />, danger: true, hidden: !isTpl, onClick: () => setDeleteTarget(v) },
+                          ]} />
                         </div>
                       </TableCell>
                     </TableRow>

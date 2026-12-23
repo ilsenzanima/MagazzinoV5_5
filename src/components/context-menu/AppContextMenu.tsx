@@ -5,7 +5,7 @@ import { createPortal } from "react-dom"
 import { usePathname, useRouter } from "next/navigation"
 import { ChevronRight, Menu as MenuIcon, ArrowLeft, ArrowRight, Barcode, Boxes, Copy, Languages, TriangleAlert, ExternalLink, Link2, MessageSquarePlus, MousePointerClick, RefreshCw, TextSelect } from "lucide-react"
 import { describeElement, findCtxItem, findLinkHref, isCreationPath, shouldUseNativeMenu, type CtxItem } from "@/lib/context-menu/targets"
-import { getPageActions } from "@/lib/context-menu/page-actions"
+import { findRowActionsId, getPageActions, getRowActions, type PageAction } from "@/lib/context-menu/page-actions"
 import { useAuth } from "@/components/auth-provider"
 import { QuickAliasDialog } from "@/components/inventory/QuickAliasDialog"
 import { QuickSupplierCodeDialog } from "@/components/context-menu/QuickSupplierCodeDialog"
@@ -27,7 +27,7 @@ interface MenuItem {
   onSelect: () => void
   disabled?: boolean
   warn?: boolean
-  group: "item" | "link" | "page" | "text" | "nav" | "report"
+  group: "row" | "item" | "link" | "page" | "text" | "nav" | "report"
   // Voci annidate: si aprono di lato (sottomenu)
   submenu?: SubItem[]
 }
@@ -39,6 +39,7 @@ interface MenuState {
   y: number
   href: string | null
   item: CtxItem | null
+  rowActionsId: string | null
   selection: string
   path: string
   // Elemento sotto il mouse, per «Segnala questo elemento»
@@ -65,6 +66,7 @@ export function AppContextMenu() {
       y,
       href: findLinkHref(target, window.location.href),
       item: findCtxItem(target),
+      rowActionsId: findRowActionsId(target),
       selection: window.getSelection()?.toString().trim() ?? "",
       path: pathnameRef.current,
       element: target instanceof Element ? target : null,
@@ -178,12 +180,33 @@ function MenuView({ menu, onClose, router, onAlias, onCode, onNumber }: MenuView
 
   const pathname = usePathname() ?? "/"
   const canReport = !(pathname === "/notes" || pathname.startsWith("/notes/"))
+  // Mentre si crea o modifica qualcosa niente può aprirsi nella stessa pagina: si perderebbe il lavoro in corso
+  const creating = isCreationPath(pathname)
   const items: MenuItem[] = []
+  // Azioni della riga (le stesse del pulsante «Azioni» di riga, più «Modifica» dove esiste). In nuova scheda se hanno un indirizzo.
+  const rowActions = creating ? [] : getRowActions(menu.rowActionsId)
+  const runAction = (a: PageAction) => {
+    if (a.href) {
+      if (a.newTab) window.open(a.href, "_blank", "noopener,noreferrer")
+      else { const p = internalPath(new URL(a.href, window.location.href).toString()); if (p) router.push(p); else window.location.assign(a.href) }
+    } else a.onClick?.()
+  }
+  if (rowActions.length > 0) {
+    const sorted = [...rowActions.filter(a => !a.danger), ...rowActions.filter(a => a.danger)]
+    const mapped = sorted.map(a => ({ key: `row-${a.label}`, label: a.label, icon: a.icon, disabled: a.disabled, danger: a.danger, onSelect: () => runAction(a) }))
+    if (mapped.length > 6) {
+      items.push({ key: "row-actions", group: "row", label: "Azioni", icon: <MenuIcon className="h-4 w-4" />, onSelect: () => {}, submenu: mapped })
+    } else {
+      mapped.forEach(m => items.push({ key: m.key, group: "row", label: m.label, icon: m.icon, disabled: m.disabled, warn: false, onSelect: m.onSelect }))
+    }
+  }
   if (menu.item) {
     const it = menu.item
     if (canEditItems) {
+      // «Alias» non va ripetuto se la riga ha già la sua voce (es. «Aggiungi alias» nell'elenco articoli)
+      const aliasInRow = rowActions.some(a => /alias/i.test(a.label))
       items.push(
-        { key: "alias", group: "item", label: "Alias", icon: <Languages className="h-4 w-4" />, onSelect: () => onAlias({ id: it.id, name: it.name }) },
+        ...(aliasInRow ? [] : [{ key: "alias", group: "item" as const, label: "Alias", icon: <Languages className="h-4 w-4" />, onSelect: () => onAlias({ id: it.id, name: it.name }) }]),
         { key: "supplier-code", group: "item", label: "Aggiungi codice produttore", icon: <Barcode className="h-4 w-4" />, onSelect: () => onCode({ id: it.id, name: it.name }) },
         { key: "min-stock", group: "item", label: "Scorta minima", icon: <TriangleAlert className="h-4 w-4" />, onSelect: () => onNumber(it, "minStock") },
         { key: "pack", group: "item", label: "Pezzi per scatola", icon: <Boxes className="h-4 w-4" />, onSelect: () => onNumber(it, "packQuantity") },
@@ -196,8 +219,6 @@ function MenuView({ menu, onClose, router, onAlias, onCode, onNumber }: MenuView
       ...(it.name ? [{ key: "item-name", group: "item" as const, label: "Copia nome", icon: <Copy className="h-4 w-4" />, onSelect: () => { void copy(it.name, "Nome copiato") } }] : []),
     )
   }
-  // Mentre si crea o modifica qualcosa niente può aprirsi nella stessa pagina: si perderebbe il lavoro in corso
-  const creating = isCreationPath(pathname)
   if (menu.href) {
     const href = menu.href
     items.push(

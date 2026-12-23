@@ -1,7 +1,7 @@
 "use client";
 
 import { FloatingAddButton } from "@/components/ui/floating-add-button";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { confirmDialog } from "@/components/ui/confirm-host";
 import { useParams, useRouter } from "next/navigation";
 import DashboardLayout from "@/components/layout/DashboardLayout";
@@ -324,6 +324,20 @@ export default function InventoryDetailPage() {
       setIsEditing(true);
     }
   };
+
+  // «Modifica» dal tasto destro sull'elenco articoli apre la scheda già in modifica (?edit=1)
+  const editRequested = useRef(false);
+  useEffect(() => {
+    if (editRequested.current || !item) return;
+    if (new URLSearchParams(window.location.search).get("edit") !== "1") return;
+    const t = setTimeout(() => {
+      if (editRequested.current) return;
+      editRequested.current = true;
+      handleEdit();
+    }, 0);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [item]);
 
   const handleCancelEdit = () => {
     setIsEditing(false);

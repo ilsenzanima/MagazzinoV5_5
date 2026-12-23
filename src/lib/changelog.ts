@@ -21,6 +21,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       "Su link e righe cliccabili (articoli, commesse, acquisti, bolle...) trovi «Apri in nuova scheda» e «Copia indirizzo».",
       "Su un materiale (nelle bolle, nelle analisi costi e nell'elenco articoli) trovi Alias, Aggiungi codice produttore, Scorta minima, Pezzi per scatola, «Apri scheda articolo in nuova scheda» e Copia codice/nome. Alias e i due numeri solo per admin e operativo.",
       "Nelle pagine di dettaglio (articolo, acquisto, fattura, bolla, commessa...) il tasto destro ha il sottomenu «Azioni della pagina» con le stesse voci del pulsante Azioni.",
+      "Negli elenchi (articoli, movimentazione, analisi costi, cestino) il tasto destro su una riga ha le stesse voci del pulsante Azioni; nell'elenco articoli e nelle bolle c'è anche «Modifica», che apre la modifica in una nuova scheda.",
       "«Segnala questo elemento»: con il tasto destro su un pulsante, una riga o una cella la segnalazione dice proprio quale elemento è, lo evidenzia e aggiunge in automatico schermo e browser.",
       "Sempre disponibili: Copia, Seleziona tutto, Indietro, Avanti, Ricarica e Segnala.",
       "Nei campi di testo resta il menu normale del browser, e con Maiusc + tasto destro lo riavete ovunque.",
