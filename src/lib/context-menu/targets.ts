@@ -72,3 +72,9 @@ export function parseQuantityInput(text: string): number | null {
   const n = Number(t)
   return Number.isFinite(n) ? n : null
 }
+
+// Pagine dove si sta creando o modificando qualcosa (nuova bolla, acquisto, fattura, commessa...):
+// qui il menu non deve mai portare via dalla pagina, altrimenti si perde il lavoro in corso
+export function isCreationPath(pathname: string): boolean {
+  return /(^|\/)(new|edit)(\/|$)/.test(pathname)
+}

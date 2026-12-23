@@ -1,4 +1,4 @@
-import { ctxItem, findCtxItem, findLinkHref, parseQuantityInput, shouldUseNativeMenu } from "../targets"
+import { ctxItem, isCreationPath, findCtxItem, findLinkHref, parseQuantityInput, shouldUseNativeMenu } from "../targets"
 
 const mount = (html: string) => {
   document.body.innerHTML = html
@@ -56,5 +56,17 @@ describe("articoli", () => {
     expect(parseQuantityInput(" 12 ")).toBe(12)
     expect(parseQuantityInput("")).toBeNull()
     expect(parseQuantityInput("abc")).toBeNull()
+  })
+})
+
+describe("isCreationPath", () => {
+  it("riconosce le pagine di creazione e modifica", () => {
+    expect(isCreationPath("/movements/new")).toBe(true)
+    expect(isCreationPath("/purchases/new")).toBe(true)
+    expect(isCreationPath("/jobs/new")).toBe(true)
+    expect(isCreationPath("/load-notes/123/edit")).toBe(true)
+    expect(isCreationPath("/inventory")).toBe(false)
+    expect(isCreationPath("/jobs/abc")).toBe(false)
+    expect(isCreationPath("/newsletter")).toBe(false)
   })
 })

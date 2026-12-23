@@ -19,7 +19,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     intro: "Il tasto destro (e la pressione lunga su telefono) ora apre un menu fatto per il sito:",
     items: [
       "Su link e righe cliccabili (articoli, commesse, acquisti, bolle...) trovi «Apri in nuova scheda» e «Copia indirizzo».",
-      "Su un materiale (nelle bolle, nelle analisi costi e nell'elenco articoli) trovi Alias, Scorta minima, Pezzi per scatola, «Apri scheda articolo in nuova scheda» e Copia codice/nome. Alias e i due numeri solo per admin e operativo.",
+      "Su un materiale (nelle bolle, nelle analisi costi e nell'elenco articoli) trovi Alias, Aggiungi codice produttore, Scorta minima, Pezzi per scatola, «Apri scheda articolo in nuova scheda» e Copia codice/nome. Alias e i due numeri solo per admin e operativo.",
       "Sempre disponibili: Copia, Seleziona tutto, Indietro, Avanti, Ricarica e Segnala.",
       "Nei campi di testo resta il menu normale del browser, e con Maiusc + tasto destro lo riavete ovunque.",
     ],
