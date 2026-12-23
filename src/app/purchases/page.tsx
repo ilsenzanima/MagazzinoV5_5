@@ -23,6 +23,10 @@ import { useSearchParams, useRouter } from "next/navigation";
 import { Purchase } from "@/lib/api";
 import { useAuth } from "@/components/auth-provider";
 import { ConvertOrdersModal } from "@/components/purchases/ConvertOrdersModal";
+import { PurchaseRowActions } from "@/components/purchases/PurchaseRowActions";
+import { PurchaseItemsDialog } from "@/components/purchases/PurchaseItemsDialog";
+import { RowActionsMenu } from "@/components/ui/row-actions";
+import { openStoredDocument } from "@/lib/open-stored-document";
 import { formatCurrency } from "@/lib/utils/format";
 import { suppliersApi } from "@/lib/services/suppliers";
 import {
@@ -76,6 +80,8 @@ function PurchasesPageContent() {
   const [loading, setLoading] = useState(true);
   const [suppliers, setSuppliers] = useState<{ id: string; name: string }[]>([]);
   const [convertOrder, setConvertOrder] = useState<Purchase | null>(null);
+  // Elenco materiali di una bolla (tasto destro sulla riga)
+  const [itemsDoc, setItemsDoc] = useState<{ id: string; title: string } | null>(null);
   const requestId = useRef(0);
 
   // Chi non vede le fatture non può filtrarle
@@ -181,6 +187,24 @@ function PurchasesPageContent() {
         )}
       </div>
     );
+  };
+
+  // Voci del tasto destro su una riga (acquisto, ordine o fattura)
+  const RowMenu = ({ d }: { d: PurchaseDocument }) => {
+    if (d.kind === "invoice") {
+      const urls = d.invoice.documentUrls ?? [];
+      return <RowActionsMenu items={[
+        { label: "Apri documento caricato", onClick: () => urls.forEach(u => { void openStoredDocument(u); }), contextOnly: true, hidden: urls.length === 0 },
+        { label: "Modifica", href: `/invoices/${d.id}?edit=1`, newTab: true, contextOnly: true, hidden: !canSeeAmounts },
+      ]} />;
+    }
+    const p = d.purchase;
+    return <PurchaseRowActions
+      id={d.id} isOrder={d.kind === "order"} converted={!!p.convertedPurchaseId} documentUrls={p.documentUrls ?? []}
+      canEdit={canSeeAmounts} canConvert={canSeeAmounts}
+      onShowItems={() => setItemsDoc({ id: d.id, title: `${d.kind === "order" ? "Ordine" : "DDT"} ${p.deliveryNoteNumber}${p.supplierName ? ` · ${p.supplierName}` : ""}` })}
+      onConvert={() => setConvertOrder(p)}
+    />;
   };
 
   const docNumber = (d: PurchaseDocument) => (d.kind === "invoice" ? d.invoice.invoiceNumber : d.purchase.deliveryNoteNumber);
@@ -291,7 +315,7 @@ function PurchasesPageContent() {
                         {docAmount(d) != null ? formatCurrency(Number(docAmount(d))) : "—"}
                       </TableCell>
                     )}
-                    <TableCell className="py-2"><StateIcons doc={d} /></TableCell>
+                    <TableCell className="py-2"><RowMenu d={d} /><StateIcons doc={d} /></TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -306,7 +330,8 @@ function PurchasesPageContent() {
                 <p>Nessun documento trovato</p>
               </div>
             ) : docs.map((d) => (
-              <Link href={href(d)} key={`${d.kind}-${d.id}`}>
+              <Link href={href(d)} key={`${d.kind}-${d.id}`} data-ctx-row>
+                <RowMenu d={d} />
                 <Card className="h-full cursor-pointer border-slate-200 transition-shadow hover:shadow-md dark:border-slate-700">
                   <CardContent className="p-5">
                     <div className="mb-3 flex items-start justify-between">
@@ -365,6 +390,8 @@ function PurchasesPageContent() {
           ]}
         />
       )}
+
+      <PurchaseItemsDialog purchaseId={itemsDoc?.id ?? null} title={itemsDoc?.title} showPrices={canSeeAmounts} onClose={() => setItemsDoc(null)} />
 
       {convertOrder && (
         <ConvertOrdersModal

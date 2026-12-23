@@ -518,6 +518,16 @@ export default function InvoiceDetailPage() {
         }
     };
 
+    // «Modifica» dal tasto destro sull'elenco: la pagina si apre già in modifica (?edit=1)
+    const editRequested = useRef(false);
+    useEffect(() => {
+        if (editRequested.current || !invoice || !(userRole === 'admin' || userRole === 'operativo')) return;
+        if (new URLSearchParams(window.location.search).get('edit') !== '1') return;
+        const t = setTimeout(() => { if (editRequested.current) return; editRequested.current = true; startEdit(); }, 0);
+        return () => clearTimeout(t);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [invoice, userRole]);
+
     if (loading) return (
         <DashboardLayout>
             <div className="flex justify-center items-center py-20">
@@ -531,6 +541,7 @@ export default function InvoiceDetailPage() {
             <div className="text-center py-20 text-slate-400">Fattura non trovata</div>
         </DashboardLayout>
     );
+
 
     if (userRole === 'user') return (
         <DashboardLayout>

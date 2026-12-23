@@ -211,6 +211,16 @@ export default function PurchaseDetailPage() {
         setIsEditingHeader(false);
     };
 
+    // «Modifica» dal tasto destro sull'elenco: la pagina si apre già in modifica (?edit=1)
+    const editRequested = useRef(false);
+    useEffect(() => {
+        if (editRequested.current || !purchase || !(userRole === 'admin' || userRole === 'operativo')) return;
+        if (new URLSearchParams(window.location.search).get('edit') !== '1') return;
+        const t = setTimeout(() => { if (editRequested.current) return; editRequested.current = true; startEditingHeader(); }, 0);
+        return () => clearTimeout(t);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [purchase, userRole]);
+
     const saveEditingHeader = async () => {
         if (!editNumber || !editDate || !editSupplierId) {
             alert("Compila tutti i campi");

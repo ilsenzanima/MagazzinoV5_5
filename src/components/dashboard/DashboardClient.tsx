@@ -15,6 +15,8 @@ import { NovitaCard } from "@/components/dashboard/NovitaCard";
 import { usePhone } from "@/components/layout/mobile-actions";
 import { countExpiredTrash } from "@/lib/services/trash";
 import { formatCurrency } from "@/lib/utils/format";
+import { PurchaseRowActions } from "@/components/purchases/PurchaseRowActions";
+import { PurchaseItemsDialog } from "@/components/purchases/PurchaseItemsDialog";
 import {
   Search, Loader2, Truck, ShoppingCart, Briefcase, FileText, AlertTriangle, FileEdit, Hourglass, ClipboardList, ChevronRight, CalendarX, CalendarDays, MessageSquareText, PackageCheck, ScanSearch, Trash2, type LucideIcon,
 } from "lucide-react";
@@ -95,7 +97,7 @@ const SEARCH_SCOPES: { value: string; label: string; path: string }[] = [
   { value: "purchases", label: "Acquisti", path: "/purchases" },
 ];
 
-interface SearchHit { id: string; title: string; sub?: string; href: string; usage?: number; itemId?: string }
+interface SearchHit { id: string; title: string; sub?: string; href: string; usage?: number; itemId?: string; purchaseId?: string }
 
 // Risultati mentre si scrive: pochi, per capire al volo se e' quello che cerchi
 async function searchHits(scope: string, raw: string): Promise<SearchHit[]> {
@@ -143,7 +145,7 @@ async function searchHits(scope: string, raw: string): Promise<SearchHit[]> {
         : `delivery_note_number.ilike.${like}`;
       const { data } = await supabase.from("purchases").select("id, delivery_note_number, suppliers(name)").eq("order_type", "purchase").is("deleted_at", null)
         .or(orFilter).order("created_at", { ascending: false }).limit(8);
-      return (data ?? []).map((r: any) => ({ id: r.id, title: `DDT ${r.delivery_note_number}`, sub: r.suppliers?.name, href: `/purchases/${r.id}` }));
+      return (data ?? []).map((r: any) => ({ id: r.id, title: `DDT ${r.delivery_note_number}`, sub: r.suppliers?.name, href: `/purchases/${r.id}`, purchaseId: r.id }));
     }
     default:
       return [];
@@ -176,6 +178,8 @@ export const DashboardClient = memo(function DashboardClient({ stats, todo }: Da
   }, [userRole]);
 
   const [hits, setHits] = useState<SearchHit[]>([]);
+  // Elenco materiali di una bolla (tasto destro su un risultato di «Acquisti»)
+  const [itemsDoc, setItemsDoc] = useState<{ id: string; title: string } | null>(null);
   const [searching, setSearching] = useState(false);
   useEffect(() => {
     if (query.trim().length < 2) { setHits([]); setSearching(false); return; }
@@ -278,7 +282,8 @@ export const DashboardClient = memo(function DashboardClient({ stats, todo }: Da
                   ) : (
                     <>
                       {hits.map(h => (
-                        <Link key={h.id} href={h.href} {...ctxItem(h.itemId, h.title)} className="flex items-center gap-3 border-b px-4 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                        <Link key={h.id} href={h.href} {...ctxItem(h.itemId, h.title)} {...(h.purchaseId ? { "data-ctx-row": "" } : {})} className="flex items-center gap-3 border-b px-4 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                          {h.purchaseId && <PurchaseRowActions id={h.purchaseId} isOrder={false} canEdit={canSeePrices} onShowItems={() => setItemsDoc({ id: h.purchaseId!, title: [h.title, h.sub].filter(Boolean).join(" · ") })} />}
                           <span className="min-w-0 flex-1">
                             <span className="block truncate text-sm font-medium text-slate-800 dark:text-slate-100">{h.title}<MostUsedBadge usageCount={h.usage} /></span>
                             {h.sub && <span className="block truncate text-xs text-slate-500">{h.sub}</span>}
@@ -340,6 +345,7 @@ export const DashboardClient = memo(function DashboardClient({ stats, todo }: Da
           </div>
         </NotchTabs>
       </div>
+      <PurchaseItemsDialog purchaseId={itemsDoc?.id ?? null} title={itemsDoc?.title} showPrices={canSeePrices} onClose={() => setItemsDoc(null)} />
     </DashboardLayout>
   );
 });
