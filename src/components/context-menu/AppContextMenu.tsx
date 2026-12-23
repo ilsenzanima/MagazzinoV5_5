@@ -3,8 +3,9 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import { createPortal } from "react-dom"
 import { usePathname, useRouter } from "next/navigation"
-import { ArrowLeft, ArrowRight, Barcode, Boxes, Copy, Languages, TriangleAlert, ExternalLink, Link2, MessageSquarePlus, MousePointerClick, RefreshCw, TextSelect } from "lucide-react"
+import { ChevronRight, Menu as MenuIcon, ArrowLeft, ArrowRight, Barcode, Boxes, Copy, Languages, TriangleAlert, ExternalLink, Link2, MessageSquarePlus, MousePointerClick, RefreshCw, TextSelect } from "lucide-react"
 import { describeElement, findCtxItem, findLinkHref, isCreationPath, shouldUseNativeMenu, type CtxItem } from "@/lib/context-menu/targets"
+import { getPageActions } from "@/lib/context-menu/page-actions"
 import { useAuth } from "@/components/auth-provider"
 import { QuickAliasDialog } from "@/components/inventory/QuickAliasDialog"
 import { QuickSupplierCodeDialog } from "@/components/context-menu/QuickSupplierCodeDialog"
@@ -26,8 +27,12 @@ interface MenuItem {
   onSelect: () => void
   disabled?: boolean
   warn?: boolean
-  group: "item" | "link" | "text" | "nav" | "report"
+  group: "item" | "link" | "page" | "text" | "nav" | "report"
+  // Voci annidate: si aprono di lato (sottomenu)
+  submenu?: SubItem[]
 }
+
+interface SubItem { key: string; label: string; icon?: ReactNode; onSelect: () => void; disabled?: boolean; danger?: boolean }
 
 interface MenuState {
   x: number
@@ -153,6 +158,9 @@ function MenuView({ menu, onClose, router, onAlias, onCode, onNumber }: MenuView
   const ref = useRef<HTMLDivElement>(null)
   const [pos, setPos] = useState({ left: menu.x, top: menu.y })
   const [active, setActive] = useState(0)
+  const [openSub, setOpenSub] = useState<string | null>(null)
+  const subRef = useRef<HTMLDivElement>(null)
+  const [subShift, setSubShift] = useState({ flip: false, dy: 0 })
 
   const copy = async (text: string, ok: string) => {
     try {
@@ -198,6 +206,18 @@ function MenuView({ menu, onClose, router, onAlias, onCode, onNumber }: MenuView
       { key: "copy-link", group: "link", label: "Copia indirizzo", icon: <Link2 className="h-4 w-4" />, onSelect: () => { void copy(href, "Indirizzo copiato") } },
     )
   }
+  // Le azioni del pulsante «Azioni» della pagina, con le stesse voci (non mentre si crea qualcosa)
+  const pageActions = creating ? [] : getPageActions()
+  if (pageActions.length > 0) {
+    const sorted = [...pageActions.filter(a => !a.danger), ...pageActions.filter(a => a.danger)]
+    items.push({
+      key: "page-actions", group: "page", label: "Azioni della pagina", icon: <MenuIcon className="h-4 w-4" />, onSelect: () => {},
+      submenu: sorted.map(a => ({
+        key: a.label, label: a.label, icon: a.icon, disabled: a.disabled, danger: a.danger,
+        onSelect: () => { if (a.href) { const p = internalPath(a.href); if (p) router.push(p); else window.location.assign(a.href) } else a.onClick?.() },
+      })),
+    })
+  }
   items.push(
     { key: "copy", group: "text", label: "Copia", icon: <Copy className="h-4 w-4" />, disabled: !menu.selection, onSelect: () => { void copy(menu.selection, "Testo copiato") } },
     { key: "select-all", group: "text", label: "Seleziona tutto", icon: <TextSelect className="h-4 w-4" />, onSelect: () => { window.getSelection()?.selectAllChildren(document.body) } },
@@ -230,6 +250,16 @@ function MenuView({ menu, onClose, router, onAlias, onCode, onNumber }: MenuView
     el.focus({ preventScroll: true })
   }, [menu.x, menu.y])
 
+  // Il sottomenu si apre a destra; se non c'è spazio passa a sinistra o sale
+  useLayoutEffect(() => {
+    const el = subRef.current
+    if (!el || !openSub) return
+    const r = el.getBoundingClientRect()
+    const flip = r.right > window.innerWidth - 4
+    const dy = Math.min(0, window.innerHeight - 4 - r.bottom)
+    setSubShift(prev => (prev.flip === flip && prev.dy === dy ? prev : { flip, dy }))
+  }, [openSub])
+
   useEffect(() => {
     const close = () => onClose()
     const onKey = (e: KeyboardEvent) => {
@@ -238,7 +268,14 @@ function MenuView({ menu, onClose, router, onAlias, onCode, onNumber }: MenuView
       const at = enabled.indexOf(active)
       if (e.key === "ArrowDown") { e.preventDefault(); setActive(enabled[(at + 1) % enabled.length]) }
       else if (e.key === "ArrowUp") { e.preventDefault(); setActive(enabled[(at - 1 + enabled.length) % enabled.length]) }
-      else if (e.key === "Enter") { e.preventDefault(); const it = items[active]; if (it && !it.disabled) { onClose(); it.onSelect() } }
+      else if (e.key === "ArrowRight") { const it = items[active]; if (it?.submenu) { e.preventDefault(); setOpenSub(it.key) } }
+      else if (e.key === "ArrowLeft") { e.preventDefault(); setOpenSub(null) }
+      else if (e.key === "Enter") {
+        e.preventDefault()
+        const it = items[active]
+        if (it?.submenu) setOpenSub(openSub === it.key ? null : it.key)
+        else if (it && !it.disabled) { onClose(); it.onSelect() }
+      }
     }
     // Un clic fuori, uno scorrimento o un ridimensionamento chiudono il menu
     const onOutside = (e: Event) => { if (!ref.current?.contains(e.target as Node)) onClose() }
@@ -257,7 +294,7 @@ function MenuView({ menu, onClose, router, onAlias, onCode, onNumber }: MenuView
       document.removeEventListener("scroll", close, true)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [active, onClose])
+  }, [active, onClose, openSub])
 
   return (
     <div
@@ -272,19 +309,44 @@ function MenuView({ menu, onClose, router, onAlias, onCode, onNumber }: MenuView
       className="z-[200] min-w-52 max-w-[calc(100vw-8px)] rounded-md border bg-popover p-1 text-sm text-popover-foreground shadow-lg outline-none print:hidden"
     >
       {items.map((it, i) => (
-        <div key={it.key}>
+        <div key={it.key} className="relative">
           {separatorBefore.has(it.key) && <div className="-mx-1 my-1 h-px bg-border" />}
           <button
             type="button"
             role="menuitem"
+            aria-haspopup={it.submenu ? "menu" : undefined}
+            aria-expanded={it.submenu ? openSub === it.key : undefined}
             disabled={it.disabled}
-            onMouseEnter={() => !it.disabled && setActive(i)}
-            onClick={() => { onClose(); it.onSelect() }}
+            onMouseEnter={() => { if (it.disabled) return; setActive(i); setOpenSub(it.submenu ? it.key : null) }}
+            onClick={() => { if (it.submenu) { setOpenSub(openSub === it.key ? null : it.key); return } onClose(); it.onSelect() }}
             className={`flex w-full items-center gap-2 rounded-sm px-2 py-2 text-left sm:py-1.5 disabled:pointer-events-none disabled:opacity-40 ${i === active ? "bg-accent text-accent-foreground" : ""}`}
           >
             <span className={it.warn ? "text-amber-500" : "text-muted-foreground"}>{it.icon}</span>
-            {it.label}
+            <span className="flex-1">{it.label}</span>
+            {it.submenu && <ChevronRight className="h-4 w-4 text-muted-foreground" />}
           </button>
+          {it.submenu && openSub === it.key && (
+            <div
+              ref={subRef}
+              role="menu"
+              style={{ top: subShift.dy }}
+              className={`absolute z-10 max-h-[70vh] min-w-52 overflow-y-auto rounded-md border bg-popover p-1 shadow-lg ${subShift.flip ? "right-full mr-1" : "left-full ml-1"}`}
+            >
+              {it.submenu.map(sub => (
+                <button
+                  key={sub.key}
+                  type="button"
+                  role="menuitem"
+                  disabled={sub.disabled}
+                  onClick={() => { onClose(); sub.onSelect() }}
+                  className={`flex w-full items-center gap-2 rounded-sm px-2 py-2 text-left hover:bg-accent hover:text-accent-foreground sm:py-1.5 disabled:pointer-events-none disabled:opacity-40 ${sub.danger ? "text-red-600" : ""}`}
+                >
+                  <span className={`flex h-4 w-4 items-center justify-center [&_svg]:h-4 [&_svg]:w-4 ${sub.danger ? "" : "text-muted-foreground"}`}>{sub.icon}</span>
+                  {sub.label}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       ))}
     </div>

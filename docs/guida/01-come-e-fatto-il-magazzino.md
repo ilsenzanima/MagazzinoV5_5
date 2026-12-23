@@ -85,6 +85,7 @@ Su quasi tutto il sito il tasto destro del mouse apre il menu del Magazzino, non
 - Su un **materiale** (righe delle bolle, delle analisi costi e dell'elenco articoli) trovi «Alias», «Aggiungi codice produttore», «Scorta minima», «Pezzi per scatola» (solo admin e operativo), «Apri scheda articolo in nuova scheda» e «Copia codice» / «Copia nome». Si apre in una nuova scheda per non perdere la bolla o l'analisi che stai compilando.
 - Ovunque trovi «Copia» (se hai selezionato del testo), «Seleziona tutto», «Indietro», «Avanti», «Ricarica» e «Segnala».
 - Mentre **crei o modifichi** qualcosa (nuova bolla, acquisto, fattura, commessa...) il menu non apre mai nulla nella stessa pagina, così non perdi il lavoro: restano solo le voci che aprono una nuova scheda, più Copia, Seleziona tutto e Segnala.
+- Nelle **pagine di dettaglio** (articolo, acquisto, fattura, bolla, commessa...) trovi il sottomenu «**Azioni della pagina**»: contiene le stesse voci del pulsante «Azioni» in alto, che resta al suo posto.
 - «**Segnala questo elemento**»: tasto destro su un pulsante, una riga o una cella. La segnalazione indica proprio quell'elemento (lo evidenzia nella pagina) e aggiunge in automatico le misure dello schermo e il browser, così chi la legge capisce cosa non va. Quello che scrivi nei campi non viene mai registrato.
 - Dentro i **campi di testo** resta il menu normale del browser (Taglia, Copia, Incolla...).
 - Tenendo premuto **Maiusc** mentre clicchi, si apre sempre il menu del browser.
