@@ -221,11 +221,12 @@ function MenuView({ menu, onClose, router, onAlias, onCode, onNumber }: MenuView
       ...(it.name ? [{ key: "item-name", group: "item" as const, label: "Copia nome", icon: <Copy className="h-4 w-4" />, onSelect: () => { void copy(it.name, "Nome copiato") } }] : []),
     )
   }
-  if (menu.href && !compact) {
+  if (menu.href) {
     const href = menu.href
     items.push(
       ...(creating ? [] : [{ key: "open", group: "link" as const, label: "Apri", icon: <MousePointerClick className="h-4 w-4" />, onSelect: () => { const p = internalPath(href); if (p) router.push(p); else window.location.assign(href) } }]),
-      { key: "open-tab", group: "link", label: "Apri in nuova scheda", icon: <ExternalLink className="h-4 w-4" />, onSelect: () => { window.open(href, "_blank", "noopener,noreferrer") } },
+      // Su telefono niente «nuova scheda» (con il sito installato come app darebbe problemi)
+      ...(compact ? [] : [{ key: "open-tab", group: "link" as const, label: "Apri in nuova scheda", icon: <ExternalLink className="h-4 w-4" />, onSelect: () => { window.open(href, "_blank", "noopener,noreferrer") } }]),
       { key: "copy-link", group: "link", label: "Copia indirizzo", icon: <Link2 className="h-4 w-4" />, onSelect: () => { void copy(href, "Indirizzo copiato") } },
     )
   }
@@ -244,7 +245,7 @@ function MenuView({ menu, onClose, router, onAlias, onCode, onNumber }: MenuView
   items.push(
     { key: "copy", group: "text", label: "Copia", icon: <Copy className="h-4 w-4" />, disabled: !menu.selection, onSelect: () => { void copy(menu.selection, "Testo copiato") } },
     { key: "select-all", group: "text", label: "Seleziona tutto", icon: <TextSelect className="h-4 w-4" />, onSelect: () => { window.getSelection()?.selectAllChildren(document.body) } },
-    ...(creating || compact ? [] : [{ key: "back", group: "nav" as const, label: "Indietro", icon: <ArrowLeft className="h-4 w-4" />, onSelect: () => window.history.back() },
+    ...(creating ? [] : [{ key: "back", group: "nav" as const, label: "Indietro", icon: <ArrowLeft className="h-4 w-4" />, onSelect: () => window.history.back() },
     { key: "forward", group: "nav" as const, label: "Avanti", icon: <ArrowRight className="h-4 w-4" />, onSelect: () => window.history.forward() },
     { key: "reload", group: "nav" as const, label: "Ricarica", icon: <RefreshCw className="h-4 w-4" />, onSelect: () => window.location.reload() }]),
   )
