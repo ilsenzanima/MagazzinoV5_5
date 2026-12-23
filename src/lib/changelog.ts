@@ -13,6 +13,18 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "5.8.0",
+    date: "2026-12-22",
+    title: "Conta inventario insieme",
+    intro: "Ora l'inventario si fa tutti insieme, da PC e da telefono:",
+    items: [
+      "Nuova voce «Conta inventario» nel menu: l'admin avvia la conta con una data (es. 31/12) e tutti inseriscono le quantità: è possibile annotare le quantità nelle confezioni e fare una foto agli articoli mancanti.",
+      "Schede «Da contare (più usati)» e «Da contare (tutti)»; l'admin rivede le differenze, chiude l'inventario e scarica il PDF con le firme.",
+      "Nella scheda articolo il riquadro «Discrepanze inventario» mostra l'ultima conta (sommando le conte attive e mostrando da quali deriva) e dice se la merce è in «Eccesso a sistema» (a sistema ce n'è più di quella trovata) o in «Difetto a sistema» (ce n'è di più di quella a sistema): serve a chi fa le bolle per compensare. Le foto scattate durante la conta restano sull'articolo.",
+      "Nelle bolle di uscita, vendita ed entrata c'è la spunta «Sistemo discrepanza»: la riga muove davvero la giacenza e porta a zero la discrepanza dell'articolo; nella ricerca un'etichetta avvisa se l'articolo ha una discrepanza. Una conta con rettifiche non si può eliminare.",
+    ],
+  },
+  {
     version: "5.7.1",
     date: "2026-12-16",
     title: "Gli articoli più usati salgono in cima",

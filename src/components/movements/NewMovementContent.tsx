@@ -198,6 +198,8 @@ export default function NewMovementContent({
                         onSplit={form.handleInlineLineSplit}
                         onPurchaseItemsImport={form.handlePurchaseItemsImport}
                         onNoteItemsImport={form.handleNoteItemsImport}
+                        residualByItem={form.residualByItem}
+                        originalAdjustSigned={form.originalAdjustSigned}
                     />
 
                     <MovementFooter

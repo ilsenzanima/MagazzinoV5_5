@@ -25,7 +25,7 @@ Elenco degli articoli con ricerca (codice, articolo, marca, lotto), filtro per t
 Il **prospetto ore** di un dipendente per mese (giorno per giorno: presenze, trasferte, ferie, malattie...) e le **ore per cantiere**. Si sceglie mese e anno (anno corrente e quattro precedenti).
 
 ### Inventario
-Il **foglio di conta** da stampare per contare la merce a scaffale. Segue i filtri attivi (categoria, magazzino): puoi stampare solo una categoria o solo gli articoli movimentati.
+In alto un riquadro verde porta alla **Conta inventario** (vedi la pagina dedicata). Qui c'è il **foglio di conta** da stampare per contare la merce a scaffale. Segue i filtri attivi (categoria, magazzino): puoi stampare solo una categoria o solo gli articoli movimentati.
 
 ### QR / Codici
 **Etichette** con QR o codice a barre per gli articoli scelti dalla lista, in quattro misure: **Piccolo**, **Medio**, **Grande**, **Piena pagina**.

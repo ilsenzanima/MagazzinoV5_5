@@ -72,6 +72,8 @@ import { ItemAliases } from "@/components/inventory/ItemAliases";
 import { ItemStats } from "@/components/inventory/ItemStats";
 import { PageControls, paginate } from "@/components/ui/page-controls";
 import { supabase } from "@/lib/supabase";
+import { inventoryCountsApi, type ItemDiscrepancy, type ItemCountPhoto } from "@/lib/services/inventory-counts";
+import { discrepancyFromDiff, sumDiscrepancies } from "@/components/inventory/count/review-utils";
 import { FieldTip } from "@/components/ui/field-tip";
 import { DuplicateItemsNotice } from "@/components/inventory/DuplicateItemsNotice";
 import { HelpTip } from "@/components/ui/help-tip";
@@ -127,7 +129,6 @@ export default function InventoryDetailPage() {
   const [movementJob, setMovementJob] = useState("");
   const [activeJobs, setActiveJobs] = useState<Job[]>([]);
   const [submittingMovement, setSubmittingMovement] = useState(false);
-  const [realQtyInput, setRealQtyInput] = useState<string>("");
 
   // Lots State
   const [lotsData, setLotsData] = useState<any>(null);
@@ -189,7 +190,6 @@ export default function InventoryDetailPage() {
         setItem(itemData);
         // Alias nati dal collegamento di altri articoli (non si tolgono a mano)
         inventoryApi.getLinkedClones(id).then(c => setLockedAliases(c.flatMap(x => x.linkedAliases))).catch(() => setLockedAliases([]));
-        setRealQtyInput(itemData.realQuantity?.toString() || "");
 
         // Unblock UI immediately after item is loaded
         setLoading(false);
@@ -291,6 +291,16 @@ export default function InventoryDetailPage() {
 
   useEffect(() => {
     loadData();
+  }, [id]);
+
+  // Conte inventario attive (in revisione o chiuse): la discrepanza e' la SOMMA delle loro differenze, rispetto al magazzino
+  const [countDiscrepancies, setCountDiscrepancies] = useState<ItemDiscrepancy[]>([]);
+  const [countPhotos, setCountPhotos] = useState<ItemCountPhoto[]>([]);
+  useEffect(() => {
+    let alive = true;
+    inventoryCountsApi.getDiscrepancies(id as string).then(c => { if (alive) setCountDiscrepancies(c); }).catch(() => { });
+    inventoryCountsApi.getItemPhotos(id as string).then(c => { if (alive) setCountPhotos(c); }).catch(() => { });
+    return () => { alive = false; };
   }, [id]);
 
   const handleEdit = () => {
@@ -439,37 +449,6 @@ export default function InventoryDetailPage() {
     } catch (error) {
       console.error("Failed to remove image", error);
       alert("Errore durante la rimozione dell'immagine");
-    }
-  };
-
-  // Handle Update Real Quantity
-  const handleUpdateRealQty = async () => {
-    if (!item) return;
-    try {
-      const val = realQtyInput === "" ? null : parseFloat(realQtyInput);
-      await inventoryApi.update(item.id, { realQuantity: val });
-      // Refresh item locally
-      setItem({ ...item, realQuantity: val });
-      // alert("Quantità reale aggiornata"); // Optional feedback
-    } catch (error) {
-      console.error("Failed to update real quantity", error);
-      alert("Errore durante l'aggiornamento");
-    }
-  };
-
-  // Handle Reset Real Quantity
-  const handleResetRealQty = async () => {
-    if (!item) return;
-    if (!await confirmDialog("Vuoi resettare la verifica inventario?")) return;
-
-    try {
-      await inventoryApi.update(item.id, { realQuantity: null });
-      // Refresh item locally
-      setItem({ ...item, realQuantity: null }); // Force update local state
-      setRealQtyInput(""); // Clear input
-    } catch (error) {
-      console.error("Failed to reset real quantity", error);
-      alert("Errore durante il reset");
     }
   };
 
@@ -674,37 +653,62 @@ export default function InventoryDetailPage() {
           {(userRole === 'admin' || userRole === 'operativo') && (
             <Card>
               <CardContent className="space-y-1.5 p-3">
-                <Label className="text-xs font-semibold text-blue-600">Verifica Inventario (Reale)</Label>
-                <div className="flex gap-1.5">
-                  <Input
-                    type="number"
-                    value={realQtyInput}
-                    onChange={(e) => setRealQtyInput(e.target.value)}
-                    placeholder="Q.tà fisica"
-                    className="h-8 bg-white dark:bg-card"
-                  />
-                  <Button size="icon" variant="outline" className="h-8 w-8 shrink-0" onClick={handleUpdateRealQty} title="Salva quantità reale">
-                    <Save className="h-4 w-4" />
-                  </Button>
-                  {item.realQuantity !== null && item.realQuantity !== undefined && (
-                    <Button size="icon" variant="outline" onClick={handleResetRealQty} title="Resetta verifica" className="h-8 w-8 shrink-0 text-slate-500 hover:text-red-600 dark:text-slate-400 dark:hover:text-red-500">
-                      <RotateCcw className="h-4 w-4" />
-                    </Button>
-                  )}
-                </div>
-                {item.realQuantity !== null && item.realQuantity !== undefined && (
-                  <div className={`flex items-center justify-between rounded-md px-2 py-1 text-xs ${(item.realQuantity - item.quantity) === 0
-                    ? "border border-green-200 bg-green-50 text-green-700 dark:border-green-800 dark:bg-green-900/30 dark:text-green-300"
-                    : "border border-red-200 bg-red-50 text-red-700 dark:border-red-800 dark:bg-red-900/30 dark:text-red-300"
-                    }`}>
-                    <span className="font-medium">Differenza:</span>
-                    <span className="font-bold">
-                      {item.realQuantity - item.quantity > 0 ? "+" : ""}
-                      {(item.realQuantity - item.quantity).toFixed(2).replace(/[.,]00$/, "")} {item.unit}
-                    </span>
+                <Label className="text-xs font-semibold text-blue-600">Discrepanze inventario</Label>
+                {(() => {
+                  const countRows = countDiscrepancies.filter(c => c.kind === "count")
+                  if (countRows.length === 0) {
+                    return <p className="text-xs text-slate-500 dark:text-slate-400">Nessuna discrepanza registrata: l&apos;articolo non è in nessuna conta inventario in revisione o chiusa.</p>
+                  }
+                  const total = sumDiscrepancies(countDiscrepancies)
+                  const d = discrepancyFromDiff(total)
+                  const fmtDate = (x: string | null) => (x ? x.slice(0, 10).split("-").reverse().join("/") : "")
+                  return (
+                    <>
+                      <div className={`flex items-center justify-between rounded-md border px-2 py-1.5 text-sm font-bold ${d.kind === "nessuna"
+                        ? "border-green-200 bg-green-50 text-green-700 dark:border-green-800 dark:bg-green-900/30 dark:text-green-300"
+                        : d.kind === "eccesso"
+                          ? "border-red-200 bg-red-50 text-red-700 dark:border-red-800 dark:bg-red-900/30 dark:text-red-300"
+                          : "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300"}`}>
+                        <span>{d.text}</span>
+                        {d.kind !== "nessuna" && <span className="text-xs font-medium">{item.unit}</span>}
+                      </div>
+                      <div className="space-y-1 rounded-md border border-blue-200 bg-blue-50 px-2 py-1 text-xs text-blue-800 dark:border-blue-800 dark:bg-blue-900/30 dark:text-blue-300">
+                        <div className="font-medium">{countRows.length > 1 ? `Somma di ${countRows.length} conte:` : "Deriva dalla conta:"}</div>
+                        {countRows.map(c => (
+                          <div key={c.refId}>
+                            «{c.label}» ({fmtDate(c.referenceDate)}{c.status !== "chiusa" ? ", in revisione" : ""}): contati <b>{c.countedPieces ?? "—"}</b> · sistema <b>{c.systemPieces ?? "—"}</b> → {discrepancyFromDiff(c.diffPieces).text}
+                          </div>
+                        ))}
+                        {countDiscrepancies.filter(c => c.kind === "adjustment").length > 0 && (
+                          <div className="border-t border-blue-200 pt-1 dark:border-blue-800">
+                            <div className="font-medium">Rettifiche già fatte in bolla:</div>
+                            {countDiscrepancies.filter(c => c.kind === "adjustment").map(c => (
+                              <div key={c.refId}>
+                                {c.docType === "entry" ? "Entrata" : c.docType === "sale" ? "Vendita" : "Uscita"} {c.docNumber ? `n. ${c.docNumber}` : ""} ({fmtDate(c.eventAt)}): {Math.abs(c.diffPieces)} pezzi sistemati
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </>
+                  )
+                })()}
+                {countPhotos.length > 0 && (
+                  <div>
+                    <div className="mb-1 text-[10px] font-medium text-slate-500">Foto scattate durante le conte</div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {countPhotos.map(ph => (
+                        <a key={ph.id} href={ph.url} target="_blank" rel="noreferrer" title={ph.countName ? `Conta «${ph.countName}»` : "Foto conta"}>
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={ph.url} alt="Foto della conta" className="h-12 w-12 rounded border object-cover" />
+                        </a>
+                      ))}
+                    </div>
                   </div>
                 )}
-                <p className="text-[10px] leading-tight text-slate-400 dark:text-slate-500">Solo Admin e Operativi: indica discrepanze tra sistema e realtà.</p>
+                <p className="text-[10px] leading-tight text-slate-400 dark:text-slate-500">
+                  Il valore è rispetto al magazzino: «Eccesso a sistema» = a sistema c&apos;è più merce di quella trovata (da scaricare); «Difetto a sistema» = la merce trovata è più di quella a sistema (da caricare). Serve per compensare le bolle. Se ci sono più conte attive, i valori si sommano; eliminando una conta la sua parte sparisce.
+                </p>
               </CardContent>
             </Card>
           )}

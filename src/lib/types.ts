@@ -440,6 +440,7 @@ export interface DeliveryNoteItem {
     purchaseItemId?: string;
     purchaseId?: string;
     isFictitious?: boolean;
+    adjustsInventoryDiscrepancy?: boolean; // riga che rettifica una discrepanza di inventario (fittizia)
     purchaseNumber?: string;
     purchaseDate?: string;
     purchaseSupplier?: string;

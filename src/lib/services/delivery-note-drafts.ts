@@ -18,6 +18,7 @@ export interface DraftItem {
     purchaseItemId?: string;
     purchaseNumber?: string;
     isFictitious?: boolean;
+    adjustsInventoryDiscrepancy?: boolean;
 }
 
 export type DraftInput = Omit<DeliveryNote, 'id' | 'items' | 'isDraft'> & { items: DraftItem[] };

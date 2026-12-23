@@ -31,6 +31,7 @@ export const mapDbToDeliveryNote = (db: any): DeliveryNote => ({
         inventoryId: i.inventory_id,
         purchaseItemId: i.purchase_item_id,
         isFictitious: i.is_fictitious,
+        adjustsInventoryDiscrepancy: i.adjusts_inventory_discrepancy === true,
         inventoryName: i.inventory?.name,
         inventoryModel: i.inventory?.model,
         inventoryCode: i.inventory?.code,
@@ -311,7 +312,8 @@ export const deliveryNotesApi = {
                     coefficient: item.coefficient,
                     price: item.price,
                     purchase_item_id: item.purchaseItemId || null,
-                    is_fictitious: item.isFictitious || false
+                    is_fictitious: item.isFictitious || false,
+                    ...(item.adjustsInventoryDiscrepancy ? { adjusts_inventory_discrepancy: true } : {}) // solo se serve: prima della migrazione la colonna non c'e'
                 }));
 
                 const { error: itemsError } = await supabase
@@ -348,7 +350,8 @@ export const deliveryNotesApi = {
                 coefficient: item.coefficient,
                 price: item.price,
                 purchase_item_id: item.purchaseItemId || null,
-                is_fictitious: item.isFictitious || false
+                is_fictitious: item.isFictitious || false,
+                    ...(item.adjustsInventoryDiscrepancy ? { adjusts_inventory_discrepancy: true } : {}) // solo se serve: prima della migrazione la colonna non c'e'
             }));
 
             const { error: itemsError } = await supabase

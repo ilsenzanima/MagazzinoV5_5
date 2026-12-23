@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation"
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ComponentType } from "react"
 import {
   LayoutDashboard, Package, ClipboardList, BarChart3, Settings, ShoppingCart, Truck, Users, Building2, HardHat,
-  Calendar, CalendarDays, FileText, ShieldCheck, GanttChartSquare, LogOut, Wrench, BookOpen, Briefcase, Calculator, MessageSquareText,
+  Calendar, CalendarDays, FileText, ShieldCheck, GanttChartSquare, LogOut, Wrench, BookOpen, Briefcase, Calculator, MessageSquareText, ClipboardCheck,
 } from "lucide-react"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
@@ -16,6 +16,7 @@ import { inventoryApi } from "@/lib/services/inventory"
 import { countExpiredTrash } from "@/lib/services/trash"
 import { supabase } from "@/lib/supabase"
 import { cn } from "@/lib/utils"
+import { useOpenInventoryCount } from "@/hooks/useOpenInventoryCount"
 
 // Geometria del menu (px)
 const W0 = 72 // larghezza a riposo: sole icone
@@ -99,10 +100,13 @@ function RailSidebar() {
 
   const is = (...bases: string[]) => bases.some(b => pathname === b || pathname.startsWith(b + "/"))
   const staff = userRole === "admin" || userRole === "operativo"
+  // «Conta inventario»: a tutti finché c'è un inventario aperto, all'admin sempre (per avviarlo)
+  const countOpen = useOpenInventoryCount()
+  const showCount = countOpen || userRole === "admin"
   const groups: Item[][] = [
     [{ key: "dashboard", label: "Dashboard", icon: LayoutDashboard, href: "/dashboard", active: pathname === "/dashboard" }],
     [
-      { key: "inventory", label: "Inventario", icon: Package, href: "/inventory", active: is("/inventory") && pathname !== "/inventory/verifica" },
+      { key: "inventory", label: "Inventario", icon: Package, href: "/inventory", active: is("/inventory") && pathname !== "/inventory/verifica" && !is("/inventory/conta") },
       { key: "purchases", label: "Acquisti", icon: ShoppingCart, href: "/purchases", active: is("/purchases") },
       { key: "movements", label: "Movimentazione", icon: Truck, href: "/movements", active: is("/movements") },
       { key: "load-notes", label: "Note di carico", icon: ClipboardList, href: "/load-notes", active: is("/load-notes") },
@@ -124,7 +128,11 @@ function RailSidebar() {
       ...(staff ? [{ key: "proposals", label: "Offerte generali", icon: FileText, href: "/proposals", active: pathname === "/proposals" }] : []),
       ...(staff ? [{ key: "analisi-costi", label: "Archivio analisi costi", icon: Calculator, href: "/analisi-costi", active: is("/analisi-costi") }] : []),
     ],
-    ...(staff ? [[{ key: "report", label: "Report", icon: BarChart3, href: "/reports", active: is("/report-analisi", "/reports") }]] : []),
+    // «Conta inventario» sta subito prima di Report (per chi non vede i report resta da sola)
+    ...((staff || showCount) ? [[
+      ...(showCount ? [{ key: "inventory-count", label: "Conta inventario", icon: ClipboardCheck, href: "/inventory/conta", active: is("/inventory/conta") }] : []),
+      ...(staff ? [{ key: "report", label: "Report", icon: BarChart3, href: "/reports", active: is("/report-analisi", "/reports") }] : []),
+    ]] : []),
   ]
   const items = groups.flat()
   // Le voci si stringono se la finestra è bassa, così stanno tutte senza barra di scorrimento

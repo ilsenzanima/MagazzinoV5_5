@@ -14,6 +14,7 @@ import { generateInventoryCountReport } from "./inventory-report-generator";
 import { warehousesApi } from "@/lib/services/warehouses";
 import type { Warehouse } from "@/lib/types";
 import { NotchActions, NotchButton, NotchMenu } from "@/components/ui/notch-tabs";
+import { InventoryCountBanner } from "@/components/inventory/count/InventoryCountBanner";
 
 const PAGE_SIZE = 50;
 const NO_TYPE = "Senza Categoria";
@@ -155,6 +156,7 @@ export default function InventoryReport() {
     if (!data || data.items.length === 0) {
         return (
             <div className="space-y-4">
+                <InventoryCountBanner />
                 {warehouseTabs}
                 <Card className="border-dashed">
                     <CardContent className="pt-6 text-center text-slate-500 dark:text-slate-400">
@@ -189,6 +191,7 @@ export default function InventoryReport() {
 
     return (
         <div className="space-y-4">
+            <InventoryCountBanner />
             <Card className="bg-slate-50 dark:bg-slate-900">
                 <CardContent className="space-y-1 py-3 text-sm text-slate-600 dark:text-slate-300">
                     <div className="flex items-start gap-2">

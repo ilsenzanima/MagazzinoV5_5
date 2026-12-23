@@ -15,6 +15,7 @@ import type { MovementLine } from "@/hooks/useMovementForm";
 import { inventoryApi } from "@/lib/services/inventory";
 import { planLotSplit } from "@/lib/utils/lot-split";
 import { PackQuantityFields } from "@/components/inventory/PackQuantityFields";
+import { adjustCapacity } from "@/lib/utils/discrepancy-adjust";
 
 type MovementTab = "entry" | "exit" | "sale" | "waste" | "transfer";
 
@@ -26,6 +27,9 @@ interface MovementLineDialogProps {
     selectedJob?: Job | null;
     jobBatchAvailability: any[];
     onLineChange: (rowId: string, field: string, value: any) => void;
+    lines?: MovementLine[];
+    residualByItem?: Record<string, number>;      // discrepanze di inventario residue (pezzi)
+    originalAdjustSigned?: Record<string, number>;
     onSplit: (rowId: string, patches: Partial<MovementLine>[]) => void;
     onBack: () => void;                  // torna alla scelta del materiale
     onNext: () => void;                  // «Aggiungi e continua»
@@ -35,7 +39,7 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
 
 // Pagina 2 dell'inserimento di una riga di movimento: lotto, quantità (anche a confezioni) ed eventuale divisione sui lotti
 export function MovementLineDialog({
-    open, onClose, line, activeTab, selectedJob, jobBatchAvailability, onLineChange, onSplit, onBack, onNext,
+    open, onClose, line, activeTab, selectedJob, jobBatchAvailability, onLineChange, lines = [], residualByItem = {}, originalAdjustSigned = {}, onSplit, onBack, onNext,
 }: MovementLineDialogProps) {
     const [resetSignal, setResetSignal] = useState(0);   // svuota i campi confezioni/pezzi quando la quantità è scritta a mano
     const [packQuantity, setPackQuantity] = useState<number | null>(null);
@@ -248,6 +252,28 @@ export function MovementLineDialog({
                                     {activeTab === "entry" ? "Fittizio (solo in bolla, non in giacenza)" : "Fittizio (non scalare da magazzino)"}
                                 </label>
                             )}
+
+                            {/* Sistemo la discrepanza di inventario */}
+                            {(() => {
+                                const cap = adjustCapacity(line, lines.length ? lines : [line], activeTab, residualByItem, originalAdjustSigned);
+                                if (!cap.eligible && !line.adjustsDiscrepancy) return null;
+                                const residual = residualByItem[line.itemId] ?? 0;
+                                const text = residual < 0 ? `Eccesso a sistema: ${Math.abs(residual)}` : `Difetto a sistema: ${residual}`;
+                                return (
+                                    <div className="space-y-1 rounded-md border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900 dark:border-blue-800 dark:bg-blue-950/30 dark:text-blue-200">
+                                        <p className="font-medium">Questo articolo ha una discrepanza d&apos;inventario ({text} {unit})</p>
+                                        <label className="flex items-center gap-2">
+                                            <Checkbox checked={!!line.adjustsDiscrepancy} onCheckedChange={(v) => onLineChange(line.tempId, "adjustsDiscrepancy", v === true)} />
+                                            Sistemo la discrepanza (al massimo {cap.max} {unit})
+                                        </label>
+                                        <p className="text-xs">
+                                            {activeTab === "entry"
+                                                ? "La riga carica davvero la merce in giacenza e porta la discrepanza a zero."
+                                                : "La riga scarica davvero la merce dalla giacenza (anche se fisicamente non è uscita) e porta la discrepanza a zero."}
+                                        </p>
+                                    </div>
+                                );
+                            })()}
 
                             {/* Oltre il residuo: divisione sui lotti */}
                             {exceeds && plan && (
