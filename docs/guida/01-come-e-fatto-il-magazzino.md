@@ -82,7 +82,8 @@ Il menu a sinistra è diviso in gruppi:
 Su quasi tutto il sito il tasto destro del mouse apre il menu del Magazzino, non quello del browser.
 
 - Su un **link o una riga cliccabile** trovi «Apri», «Apri in nuova scheda» e «Copia indirizzo».
-- Ovunque trovi «Copia» (se hai selezionato del testo), «Seleziona tutto», «Indietro», «Avanti», «Ricarica», «Stampa» e «Segnala».
+- Su un **materiale** (righe delle bolle, delle analisi costi e dell'elenco articoli) trovi «Alias», «Scorta minima», «Pezzi per scatola» (solo admin e operativo), «Apri scheda articolo in nuova scheda» e «Copia codice» / «Copia nome». Si apre in una nuova scheda per non perdere la bolla o l'analisi che stai compilando.
+- Ovunque trovi «Copia» (se hai selezionato del testo), «Seleziona tutto», «Indietro», «Avanti», «Ricarica» e «Segnala».
 - Dentro i **campi di testo** resta il menu normale del browser (Taglia, Copia, Incolla...).
 - Tenendo premuto **Maiusc** mentre clicchi, si apre sempre il menu del browser.
 - Su **telefono e tablet** si usa la pressione lunga (circa mezzo secondo) su un link o una riga.

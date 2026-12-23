@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { ctxItem } from "@/lib/context-menu/targets"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -208,7 +209,7 @@ export function MovementInlineTable({
                                         );
 
                                     return (
-                                        <TableRow key={line.tempId} className="group">
+                                        <TableRow key={line.tempId} className="group" {...ctxItem(line.itemId, line.itemName, line.itemCode)}>
                                             {/* Materiale */}
                                             <TableCell
                                                 className="cursor-pointer select-none py-2"

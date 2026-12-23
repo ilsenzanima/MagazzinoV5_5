@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect, useMemo, useCallback, useRef } from "react"
+import { ctxItem } from "@/lib/context-menu/targets"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -123,7 +124,7 @@ function MaterialTable({ rows, alerts, onUpdate, onDelete }: {
                         const alert = alerts.get(row.id)
                         const stripe = alert ? 'bg-amber-50 dark:bg-amber-950/30' : idx % 2 === 1 ? 'bg-slate-50/80 dark:bg-slate-800/30' : ''
                         return (
-                            <tr key={row.id} className={`border-b border-slate-100 dark:border-slate-800 ${stripe}`}>
+                            <tr key={row.id} {...ctxItem(row.itemId, row.itemName)} className={`border-b border-slate-100 dark:border-slate-800 ${stripe}`}>
                                 <td className="p-2 text-slate-800 dark:text-slate-200 text-sm leading-snug">
                                     {label}
                                     {alert && (

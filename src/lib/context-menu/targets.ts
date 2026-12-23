@@ -42,3 +42,33 @@ export function findLinkHref(target: EventTarget | null, base: string): string |
     return null
   }
 }
+
+// --- Articoli (materiali) ---------------------------------------------------
+// Una riga che mostra un articolo del magazzino lo dichiara con questi attributi (si usa con lo spread:
+// <TableRow {...ctxItem(id, nome, codice)}>). Il menu del tasto destro offre allora le azioni sull'articolo.
+export const CTX_ITEM_ATTR = "data-ctx-item"
+
+export interface CtxItem { id: string; name: string; code: string | null }
+
+export function ctxItem(id: string | null | undefined, name?: string | null, code?: string | null): Record<string, string> {
+  if (!id) return {}
+  const attrs: Record<string, string> = { [CTX_ITEM_ATTR]: id, "data-ctx-item-name": name ?? "" }
+  if (code) attrs["data-ctx-item-code"] = code
+  return attrs
+}
+
+export function findCtxItem(target: EventTarget | null): CtxItem | null {
+  if (!(target instanceof Element)) return null
+  const holder = target.closest(`[${CTX_ITEM_ATTR}]`)
+  const id = holder?.getAttribute(CTX_ITEM_ATTR)
+  if (!holder || !id) return null
+  return { id, name: holder.getAttribute("data-ctx-item-name") ?? "", code: holder.getAttribute("data-ctx-item-code") || null }
+}
+
+// Numero scritto a mano («1,5» o «1.5»): null se vuoto o non valido
+export function parseQuantityInput(text: string): number | null {
+  const t = text.trim().replace(",", ".")
+  if (!t) return null
+  const n = Number(t)
+  return Number.isFinite(n) ? n : null
+}

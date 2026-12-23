@@ -3,8 +3,11 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import { createPortal } from "react-dom"
 import { usePathname, useRouter } from "next/navigation"
-import { ArrowLeft, ArrowRight, Copy, ExternalLink, Link2, MessageSquarePlus, MousePointerClick, Printer, RefreshCw, TextSelect } from "lucide-react"
-import { findLinkHref, shouldUseNativeMenu } from "@/lib/context-menu/targets"
+import { ArrowLeft, ArrowRight, Boxes, Copy, Languages, TriangleAlert, ExternalLink, Link2, MessageSquarePlus, MousePointerClick, RefreshCw, TextSelect } from "lucide-react"
+import { findCtxItem, findLinkHref, shouldUseNativeMenu, type CtxItem } from "@/lib/context-menu/targets"
+import { useAuth } from "@/components/auth-provider"
+import { QuickAliasDialog } from "@/components/inventory/QuickAliasDialog"
+import { QuickItemNumberDialog, type QuickNumberField } from "@/components/context-menu/QuickItemNumberDialog"
 import { notify } from "@/lib/notify"
 
 // Evento con cui il menu chiede al pulsante «Segnala» di aprirsi (vedi FeedbackButton)
@@ -20,12 +23,14 @@ interface MenuItem {
   onSelect: () => void
   disabled?: boolean
   warn?: boolean
+  group: "item" | "link" | "text" | "nav" | "report"
 }
 
 interface MenuState {
   x: number
   y: number
   href: string | null
+  item: CtxItem | null
   selection: string
   path: string
 }
@@ -36,6 +41,8 @@ export function AppContextMenu() {
   const pathname = usePathname() ?? "/"
   const router = useRouter()
   const [menu, setMenu] = useState<MenuState | null>(null)
+  const [aliasTarget, setAliasTarget] = useState<{ id: string; name: string } | null>(null)
+  const [numberTarget, setNumberTarget] = useState<{ id: string; name: string; field: QuickNumberField } | null>(null)
   const lastOpenAt = useRef(0)
   const pathnameRef = useRef(pathname)
   useEffect(() => { pathnameRef.current = pathname }, [pathname])
@@ -46,6 +53,7 @@ export function AppContextMenu() {
       x,
       y,
       href: findLinkHref(target, window.location.href),
+      item: findCtxItem(target),
       selection: window.getSelection()?.toString().trim() ?? "",
       path: pathnameRef.current,
     })
@@ -103,11 +111,35 @@ export function AppContextMenu() {
   }, [open])
 
   // Se si cambia pagina il menu aperto sparisce
-  if (!menu || menu.path !== pathname) return null
-  return createPortal(<MenuView menu={menu} onClose={() => setMenu(null)} router={router} />, document.body)
+  return (
+    <>
+      {menu && menu.path === pathname && createPortal(
+        <MenuView
+          menu={menu}
+          onClose={() => setMenu(null)}
+          router={router}
+          onAlias={setAliasTarget}
+          onNumber={(item, field) => setNumberTarget({ id: item.id, name: item.name, field })}
+        />,
+        document.body,
+      )}
+      <QuickAliasDialog item={aliasTarget} onClose={() => setAliasTarget(null)} />
+      <QuickItemNumberDialog target={numberTarget} onClose={() => setNumberTarget(null)} />
+    </>
+  )
 }
 
-function MenuView({ menu, onClose, router }: { menu: MenuState; onClose: () => void; router: ReturnType<typeof useRouter> }) {
+interface MenuViewProps {
+  menu: MenuState
+  onClose: () => void
+  router: ReturnType<typeof useRouter>
+  onAlias: (item: { id: string; name: string }) => void
+  onNumber: (item: CtxItem, field: QuickNumberField) => void
+}
+
+function MenuView({ menu, onClose, router, onAlias, onNumber }: MenuViewProps) {
+  const { userRole } = useAuth()
+  const canEditItems = userRole === "admin" || userRole === "operativo"
   const ref = useRef<HTMLDivElement>(null)
   const [pos, setPos] = useState({ left: menu.x, top: menu.y })
   const [active, setActive] = useState(0)
@@ -129,26 +161,40 @@ function MenuView({ menu, onClose, router }: { menu: MenuState; onClose: () => v
   const pathname = usePathname() ?? "/"
   const canReport = !(pathname === "/notes" || pathname.startsWith("/notes/"))
   const items: MenuItem[] = []
+  if (menu.item) {
+    const it = menu.item
+    if (canEditItems) {
+      items.push(
+        { key: "alias", group: "item", label: "Alias", icon: <Languages className="h-4 w-4" />, onSelect: () => onAlias({ id: it.id, name: it.name }) },
+        { key: "min-stock", group: "item", label: "Scorta minima", icon: <TriangleAlert className="h-4 w-4" />, onSelect: () => onNumber(it, "minStock") },
+        { key: "pack", group: "item", label: "Pezzi per scatola", icon: <Boxes className="h-4 w-4" />, onSelect: () => onNumber(it, "packQuantity") },
+      )
+    }
+    // Sempre in nuova scheda: aprirla nella stessa pagina farebbe perdere i dati di una bolla o di un'analisi in corso
+    items.push(
+      { key: "item-tab", group: "item", label: "Apri scheda articolo in nuova scheda", icon: <ExternalLink className="h-4 w-4" />, onSelect: () => { window.open(`/inventory/${it.id}`, "_blank", "noopener,noreferrer") } },
+      ...(it.code ? [{ key: "item-code", group: "item" as const, label: "Copia codice", icon: <Copy className="h-4 w-4" />, onSelect: () => { void copy(it.code!, "Codice copiato") } }] : []),
+      ...(it.name ? [{ key: "item-name", group: "item" as const, label: "Copia nome", icon: <Copy className="h-4 w-4" />, onSelect: () => { void copy(it.name, "Nome copiato") } }] : []),
+    )
+  }
   if (menu.href) {
     const href = menu.href
     items.push(
-      { key: "open", label: "Apri", icon: <MousePointerClick className="h-4 w-4" />, onSelect: () => { const p = internalPath(href); if (p) router.push(p); else window.location.assign(href) } },
-      { key: "open-tab", label: "Apri in nuova scheda", icon: <ExternalLink className="h-4 w-4" />, onSelect: () => { window.open(href, "_blank", "noopener,noreferrer") } },
-      { key: "copy-link", label: "Copia indirizzo", icon: <Link2 className="h-4 w-4" />, onSelect: () => { void copy(href, "Indirizzo copiato") } },
+      { key: "open", group: "link", label: "Apri", icon: <MousePointerClick className="h-4 w-4" />, onSelect: () => { const p = internalPath(href); if (p) router.push(p); else window.location.assign(href) } },
+      { key: "open-tab", group: "link", label: "Apri in nuova scheda", icon: <ExternalLink className="h-4 w-4" />, onSelect: () => { window.open(href, "_blank", "noopener,noreferrer") } },
+      { key: "copy-link", group: "link", label: "Copia indirizzo", icon: <Link2 className="h-4 w-4" />, onSelect: () => { void copy(href, "Indirizzo copiato") } },
     )
   }
   items.push(
-    { key: "copy", label: "Copia", icon: <Copy className="h-4 w-4" />, disabled: !menu.selection, onSelect: () => { void copy(menu.selection, "Testo copiato") } },
-    { key: "select-all", label: "Seleziona tutto", icon: <TextSelect className="h-4 w-4" />, onSelect: () => { window.getSelection()?.selectAllChildren(document.body) } },
-    { key: "back", label: "Indietro", icon: <ArrowLeft className="h-4 w-4" />, onSelect: () => window.history.back() },
-    { key: "forward", label: "Avanti", icon: <ArrowRight className="h-4 w-4" />, onSelect: () => window.history.forward() },
-    { key: "reload", label: "Ricarica", icon: <RefreshCw className="h-4 w-4" />, onSelect: () => window.location.reload() },
-    { key: "print", label: "Stampa", icon: <Printer className="h-4 w-4" />, onSelect: () => window.print() },
+    { key: "copy", group: "text", label: "Copia", icon: <Copy className="h-4 w-4" />, disabled: !menu.selection, onSelect: () => { void copy(menu.selection, "Testo copiato") } },
+    { key: "select-all", group: "text", label: "Seleziona tutto", icon: <TextSelect className="h-4 w-4" />, onSelect: () => { window.getSelection()?.selectAllChildren(document.body) } },
+    { key: "back", group: "nav", label: "Indietro", icon: <ArrowLeft className="h-4 w-4" />, onSelect: () => window.history.back() },
+    { key: "forward", group: "nav", label: "Avanti", icon: <ArrowRight className="h-4 w-4" />, onSelect: () => window.history.forward() },
+    { key: "reload", group: "nav", label: "Ricarica", icon: <RefreshCw className="h-4 w-4" />, onSelect: () => window.location.reload() },
   )
-  if (canReport) items.push({ key: "report", label: "Segnala", icon: <MessageSquarePlus className="h-4 w-4" />, warn: true, onSelect: () => window.dispatchEvent(new Event(OPEN_FEEDBACK_EVENT)) })
-  // Linee di separazione tra i gruppi: link | testo | navigazione | segnala
-  const separatorBefore = new Set(["copy", "back", "report"])
-  if (!menu.href) separatorBefore.delete("copy")
+  if (canReport) items.push({ key: "report", group: "report", label: "Segnala", icon: <MessageSquarePlus className="h-4 w-4" />, warn: true, onSelect: () => window.dispatchEvent(new Event(OPEN_FEEDBACK_EVENT)) })
+  // Una linea di separazione tra un gruppo e l'altro: articolo | link | testo | navigazione | segnala
+  const separatorBefore = new Set(items.filter((it, i) => i > 0 && items[i - 1].group !== it.group).map(it => it.key))
 
   // Tiene il menu dentro lo schermo
   useLayoutEffect(() => {

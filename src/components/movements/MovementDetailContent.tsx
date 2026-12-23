@@ -1,6 +1,7 @@
 "use client"
 
 import { notify } from "@/lib/notify";;
+import { ctxItem } from "@/lib/context-menu/targets"
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -526,6 +527,7 @@ export default function MovementDetailContent({ initialMovement }: MovementDetai
                                     items.map((item, index) => (
                                         <TableRow
                                             key={item.id}
+                                            {...ctxItem(item.inventoryId, item.inventoryName, item.inventoryCode)}
                                             className={`${isMoveMode ? "cursor-pointer select-none" : ""} ${isMoveMode && item.id && selectedItemIds.has(item.id) ? "bg-amber-50 dark:bg-amber-900/20" : ""}`}
                                             onClick={isMoveMode && item.id ? () => handleToggleItemSelection(item.id!) : undefined}
                                         >
@@ -625,6 +627,7 @@ export default function MovementDetailContent({ initialMovement }: MovementDetai
                             items.map((item, index) => (
                                 <div
                                     key={item.id}
+                                    {...ctxItem(item.inventoryId, item.inventoryName, item.inventoryCode)}
                                     className={`bg-slate-50 dark:bg-slate-800 p-2.5 rounded-md space-y-2 text-sm border shadow-sm ${isMoveMode && item.id && selectedItemIds.has(item.id) ? "border-amber-500 bg-amber-50 dark:bg-amber-900/20" : "border-slate-200 dark:border-slate-700"} ${isMoveMode ? "cursor-pointer select-none" : ""}`}
                                     onClick={isMoveMode && item.id ? () => handleToggleItemSelection(item.id!) : undefined}
                                 >

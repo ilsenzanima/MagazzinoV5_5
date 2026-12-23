@@ -1,4 +1,4 @@
-import { findLinkHref, shouldUseNativeMenu } from "../targets"
+import { ctxItem, findCtxItem, findLinkHref, parseQuantityInput, shouldUseNativeMenu } from "../targets"
 
 const mount = (html: string) => {
   document.body.innerHTML = html
@@ -38,5 +38,23 @@ describe("findLinkHref", () => {
     const b = mount(`<a id="a" href="#">x</a><a id="b" href="javascript:void(0)">y</a>`)
     expect(findLinkHref(b.querySelector("#a"), "https://sito.it/")).toBeNull()
     expect(findLinkHref(b.querySelector("#b"), "https://sito.it/")).toBeNull()
+  })
+})
+
+describe("articoli", () => {
+  it("ctxItem + findCtxItem fanno il giro", () => {
+    const attrs = ctxItem("abc", "Vite 4x40", "V-001")
+    document.body.innerHTML = `<table><tr id="r"><td id="c">x</td></tr></table>`
+    const row = document.getElementById("r")!
+    Object.entries(attrs).forEach(([k, v]) => row.setAttribute(k, v))
+    expect(findCtxItem(document.getElementById("c"))).toEqual({ id: "abc", name: "Vite 4x40", code: "V-001" })
+    expect(findCtxItem(document.body)).toBeNull()
+    expect(ctxItem(null, "x")).toEqual({})
+  })
+  it("parseQuantityInput accetta virgola e rifiuta il resto", () => {
+    expect(parseQuantityInput("1,5")).toBe(1.5)
+    expect(parseQuantityInput(" 12 ")).toBe(12)
+    expect(parseQuantityInput("")).toBeNull()
+    expect(parseQuantityInput("abc")).toBeNull()
   })
 })
