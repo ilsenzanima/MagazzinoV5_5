@@ -853,7 +853,12 @@ export default function InventoryClient({ initialItems, initialTotal, initialTyp
               </div>
             ) : (
               items.map((item) => (
-                <Link href={`/inventory/${item.id}`} key={item.id}>
+                <Link href={`/inventory/${item.id}`} key={item.id} {...ctxItem(item.id, item.name, item.code)}>
+                  {/* Voci del tasto destro / pressione lunga sulla scheda (nessun pulsante) */}
+                  {canEditCells && <RowActionsMenu items={[
+                    { label: "Modifica", href: `/inventory/${item.id}?edit=1`, newTab: true, contextOnly: true },
+                    { label: "Aggiungi alias", onClick: () => setAliasTarget({ id: item.id, name: item.name }), contextOnly: true },
+                  ]} />}
                   <Card className="overflow-hidden hover:shadow-md transition-shadow cursor-pointer group h-full">
                     <CardContent className="p-0 flex flex-col h-full">
                       {/* Immagine */}

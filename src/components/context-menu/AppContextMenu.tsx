@@ -90,7 +90,7 @@ export function AppContextMenu() {
       cancel()
       if (e.pointerType !== "touch") return
       if (shouldUseNativeMenu(e.target, { pathname: pathnameRef.current })) return
-      if (!findLinkHref(e.target, window.location.href)) return
+      if (!findLinkHref(e.target, window.location.href) && !findCtxItem(e.target) && !findRowActionsId(e.target)) return
       start = { x: e.clientX, y: e.clientY }
       const target = e.target
       timer = setTimeout(() => {
@@ -185,9 +185,11 @@ function MenuView({ menu, onClose, router, onAlias, onCode, onNumber }: MenuView
   const items: MenuItem[] = []
   // Azioni della riga (le stesse del pulsante «Azioni» di riga, più «Modifica» dove esiste). In nuova scheda se hanno un indirizzo.
   const rowActions = creating ? [] : getRowActions(menu.rowActionsId)
+  // Su telefono (dito o schermo stretto) niente nuove schede: servono solo le voci utili alla riga
+  const compact = typeof window !== "undefined" && (window.matchMedia("(pointer: coarse)").matches || window.innerWidth < 768)
   const runAction = (a: PageAction) => {
     if (a.href) {
-      if (a.newTab) window.open(a.href, "_blank", "noopener,noreferrer")
+      if (a.newTab && !(compact && !creating)) window.open(a.href, "_blank", "noopener,noreferrer")
       else { const p = internalPath(new URL(a.href, window.location.href).toString()); if (p) router.push(p); else window.location.assign(a.href) }
     } else a.onClick?.()
   }
@@ -214,12 +216,12 @@ function MenuView({ menu, onClose, router, onAlias, onCode, onNumber }: MenuView
     }
     // Sempre in nuova scheda: aprirla nella stessa pagina farebbe perdere i dati di una bolla o di un'analisi in corso
     items.push(
-      { key: "item-tab", group: "item", label: "Apri scheda articolo in nuova scheda", icon: <ExternalLink className="h-4 w-4" />, onSelect: () => { window.open(`/inventory/${it.id}`, "_blank", "noopener,noreferrer") } },
+      { key: "item-tab", group: "item", label: compact && !creating ? "Apri scheda articolo" : "Apri scheda articolo in nuova scheda", icon: <ExternalLink className="h-4 w-4" />, onSelect: () => { if (compact && !creating) router.push(`/inventory/${it.id}`); else window.open(`/inventory/${it.id}`, "_blank", "noopener,noreferrer") } },
       ...(it.code ? [{ key: "item-code", group: "item" as const, label: "Copia codice", icon: <Copy className="h-4 w-4" />, onSelect: () => { void copy(it.code!, "Codice copiato") } }] : []),
       ...(it.name ? [{ key: "item-name", group: "item" as const, label: "Copia nome", icon: <Copy className="h-4 w-4" />, onSelect: () => { void copy(it.name, "Nome copiato") } }] : []),
     )
   }
-  if (menu.href) {
+  if (menu.href && !compact) {
     const href = menu.href
     items.push(
       ...(creating ? [] : [{ key: "open", group: "link" as const, label: "Apri", icon: <MousePointerClick className="h-4 w-4" />, onSelect: () => { const p = internalPath(href); if (p) router.push(p); else window.location.assign(href) } }]),
@@ -235,14 +237,14 @@ function MenuView({ menu, onClose, router, onAlias, onCode, onNumber }: MenuView
       key: "page-actions", group: "page", label: "Azioni della pagina", icon: <MenuIcon className="h-4 w-4" />, onSelect: () => {},
       submenu: sorted.map(a => ({
         key: a.label, label: a.label, icon: a.icon, disabled: a.disabled, danger: a.danger,
-        onSelect: () => { if (a.href) { const p = internalPath(a.href); if (p) router.push(p); else window.location.assign(a.href) } else a.onClick?.() },
+        onSelect: () => runAction(a),
       })),
     })
   }
   items.push(
     { key: "copy", group: "text", label: "Copia", icon: <Copy className="h-4 w-4" />, disabled: !menu.selection, onSelect: () => { void copy(menu.selection, "Testo copiato") } },
     { key: "select-all", group: "text", label: "Seleziona tutto", icon: <TextSelect className="h-4 w-4" />, onSelect: () => { window.getSelection()?.selectAllChildren(document.body) } },
-    ...(creating ? [] : [{ key: "back", group: "nav" as const, label: "Indietro", icon: <ArrowLeft className="h-4 w-4" />, onSelect: () => window.history.back() },
+    ...(creating || compact ? [] : [{ key: "back", group: "nav" as const, label: "Indietro", icon: <ArrowLeft className="h-4 w-4" />, onSelect: () => window.history.back() },
     { key: "forward", group: "nav" as const, label: "Avanti", icon: <ArrowRight className="h-4 w-4" />, onSelect: () => window.history.forward() },
     { key: "reload", group: "nav" as const, label: "Ricarica", icon: <RefreshCw className="h-4 w-4" />, onSelect: () => window.location.reload() }]),
   )

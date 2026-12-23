@@ -24,6 +24,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       "Negli elenchi (articoli, movimentazione, analisi costi, cestino) il tasto destro su una riga ha le stesse voci del pulsante Azioni; nell'elenco articoli e nelle bolle c'è anche «Modifica», che apre la modifica in una nuova scheda.",
       "In Gestione conformità (generale, commessa, offerta) il tasto destro su un documento ha le stesse voci del pulsante Azioni: Apri, Stampa, Scarica, Modifica, Elimina.",
       "Anche nei documenti di commessa e cantiere, DDT, offerte, analisi costi e offerte fornitore il tasto destro su una riga ha le stesse voci del pulsante Azioni (Apri, Stampa, Scarica, Modifica, Elimina).",
+      "Su telefono il menu è più corto: niente «apri in nuova scheda», Apri/Copia indirizzo e Indietro/Avanti/Ricarica; le schede degli articoli hanno le voci dedicate (Alias, Scorta minima, Modifica...) anche con la pressione lunga.",
       "«Segnala questo elemento»: con il tasto destro su un pulsante, una riga o una cella la segnalazione dice proprio quale elemento è, lo evidenzia e aggiunge in automatico schermo e browser.",
       "Sempre disponibili: Copia, Seleziona tutto, Indietro, Avanti, Ricarica e Segnala.",
       "Nei campi di testo resta il menu normale del browser, e con Maiusc + tasto destro lo riavete ovunque.",
