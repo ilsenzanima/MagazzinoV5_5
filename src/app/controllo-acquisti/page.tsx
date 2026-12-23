@@ -1,6 +1,7 @@
 "use client"
 
 import { matchesSearch } from "@/lib/search/tolerant-search";
+import { ctxItem } from "@/lib/context-menu/targets"
 import { Fragment, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { AlertTriangle, Loader2, Package, RefreshCw, ShieldAlert, Users } from "lucide-react";
@@ -204,7 +205,7 @@ export function ControlloAcquistiContent({ embedded = false }: { embedded?: bool
                     <div className="space-y-4 md:hidden">
                         {!loading && visible.length === 0 && <p className="py-8 text-center text-muted-foreground">Nessuna segnalazione</p>}
                         {visible.map(item => (
-                            <div key={item.itemId} className={`overflow-hidden rounded-xl border bg-card shadow-sm ${item.reviewedAt && !hasFlags(item) ? "opacity-70" : ""}`}>
+                            <div key={item.itemId} {...ctxItem(item.itemId, item.itemName)} className={`overflow-hidden rounded-xl border bg-card shadow-sm ${item.reviewedAt && !hasFlags(item) ? "opacity-70" : ""}`}>
                                 <div className="bg-slate-50 p-3 dark:bg-muted/40">{renderHeader(item)}</div>
                                 <div className="divide-y">
                                     {item.lots.map((l, i) => (
@@ -257,7 +258,7 @@ export function ControlloAcquistiContent({ embedded = false }: { embedded?: bool
                             <TableBody>
                                 {visible.map(item => (
                                     <Fragment key={item.itemId}>
-                                        <TableRow className={`border-t-2 bg-slate-50 hover:bg-slate-50 dark:bg-muted/40 ${item.reviewedAt && !hasFlags(item) ? "opacity-70" : ""}`}>
+                                        <TableRow {...ctxItem(item.itemId, item.itemName)} className={`border-t-2 bg-slate-50 hover:bg-slate-50 dark:bg-muted/40 ${item.reviewedAt && !hasFlags(item) ? "opacity-70" : ""}`}>
                                             <TableCell colSpan={9} className="py-2">
                                                 {renderHeader(item)}
                                             </TableCell>

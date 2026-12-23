@@ -1,6 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useState } from "react";
+import { ctxItem } from "@/lib/context-menu/targets"
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, Archive, ArrowRightLeft, Loader2, RotateCcw, Trash2 } from "lucide-react";
@@ -197,7 +198,7 @@ export default function VanDetailPage() {
                                 {/* Telefono: una scheda per materiale, su più righe */}
                                 <div className="space-y-3 md:hidden">
                                     {van.items.map(i => (
-                                        <div key={i.id} className={`rounded-lg border border-slate-200 p-3 dark:border-slate-700 ${selected.has(i.id) ? "bg-muted/30" : ""}`}>
+                                        <div key={i.id} {...ctxItem(i.inventoryId, i.inventoryName, i.inventoryCode)} className={`rounded-lg border border-slate-200 p-3 dark:border-slate-700 ${selected.has(i.id) ? "bg-muted/30" : ""}`}>
                                             <div className="flex items-start gap-3">
                                                 <Checkbox className="mt-1" checked={selected.has(i.id)} onCheckedChange={() => toggle(i.id)} aria-label="Seleziona riga" />
                                                 <div className="min-w-0 flex-1">
@@ -244,7 +245,7 @@ export default function VanDetailPage() {
                                         </TableHeader>
                                         <TableBody>
                                             {van.items.map(i => (
-                                                <TableRow key={i.id} className={selected.has(i.id) ? "bg-muted/30" : ""}>
+                                                <TableRow key={i.id} {...ctxItem(i.inventoryId, i.inventoryName, i.inventoryCode)} className={selected.has(i.id) ? "bg-muted/30" : ""}>
                                                     <TableCell className="border-r py-2"><Checkbox checked={selected.has(i.id)} onCheckedChange={() => toggle(i.id)} aria-label="Seleziona riga" /></TableCell>
                                                     <TableCell className="border-r py-2">
                                                         <div className="font-mono text-[10px] leading-none text-muted-foreground">{i.inventoryCode}</div>

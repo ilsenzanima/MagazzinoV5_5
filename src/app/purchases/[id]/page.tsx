@@ -1,6 +1,7 @@
 "use client";
 
 import DashboardLayout from "@/components/layout/DashboardLayout";
+import { ctxItem } from "@/lib/context-menu/targets"
 import { confirmDialog } from "@/components/ui/confirm-host";
 import { NotchTabs, NotchActions, NotchButton } from "@/components/ui/notch-tabs";
 import { ActionsMenu } from "@/components/ui/actions-menu";
@@ -1348,7 +1349,7 @@ export default function PurchaseDetailPage() {
                                     <TableBody>
                                         {items.map((item) => (
                                             <Fragment key={item.id}>
-                                            <TableRow className={editingItemId === item.id && isDirty ? "bg-amber-50/70 dark:bg-amber-900/10" : item.price === 0 ? "bg-yellow-50/50 dark:bg-yellow-900/20" : ""}>
+                                            <TableRow {...ctxItem(item.itemId, item.itemName, item.itemCode)} className={editingItemId === item.id && isDirty ? "bg-amber-50/70 dark:bg-amber-900/10" : item.price === 0 ? "bg-yellow-50/50 dark:bg-yellow-900/20" : ""}>
                                                 <TableCell>
                                                     <div className="font-medium">
                                                         {item.itemName}
@@ -1602,7 +1603,7 @@ export default function PurchaseDetailPage() {
                             <div className="md:hidden space-y-2">
                                 {items.map((item) => (
                                     <Fragment key={item.id}>
-                                    <div className={`bg-slate-50 dark:bg-slate-800 p-2.5 rounded-md space-y-2 text-sm shadow-sm ${item.price === 0 ? "border-l-4 border-yellow-500" : "border border-slate-200 dark:border-slate-700"}`}>
+                                    <div {...ctxItem(item.itemId, item.itemName, item.itemCode)} className={`bg-slate-50 dark:bg-slate-800 p-2.5 rounded-md space-y-2 text-sm shadow-sm ${item.price === 0 ? "border-l-4 border-yellow-500" : "border border-slate-200 dark:border-slate-700"}`}>
                                         <div className="flex justify-between items-start gap-2">
                                             <div className="min-w-0 flex-1">
                                                 <div className="flex items-center gap-2 flex-wrap">
@@ -1877,7 +1878,7 @@ export default function PurchaseDetailPage() {
 
                                             return (
                                                 <>
-                                                    <TableRow key={item.id} className={hasMovements ? "cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800" : ""}>
+                                                    <TableRow key={item.id} {...ctxItem(item.itemId, item.itemName, item.itemCode)} className={hasMovements ? "cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800" : ""}>
                                                         <TableCell onClick={() => hasMovements && toggleExpanded(item.id)}>
                                                             <div className="flex items-center gap-2">
                                                                 {hasMovements && (
@@ -1991,7 +1992,7 @@ export default function PurchaseDetailPage() {
                                     const hasMovements = jobMovements.length > 0;
 
                                     return (
-                                        <div key={item.id} className="bg-slate-50 dark:bg-slate-800 rounded-md text-sm border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden">
+                                        <div key={item.id} {...ctxItem(item.itemId, item.itemName, item.itemCode)} className="bg-slate-50 dark:bg-slate-800 rounded-md text-sm border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden">
                                             <div className="p-2.5 space-y-2">
                                                 <div className="flex justify-between items-start gap-2">
                                                     <div className="min-w-0 flex-1">

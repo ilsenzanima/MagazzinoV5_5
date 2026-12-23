@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react";
+import { ctxItem } from "@/lib/context-menu/targets"
 import { confirmDialog } from "@/components/ui/confirm-host";
 import { useParams, useRouter } from "next/navigation";
 import DashboardLayout from "@/components/layout/DashboardLayout";
@@ -208,7 +209,7 @@ export default function LoadNoteDetailPage() {
                                 {note.items.map(item => {
                                     const isChecked = checkedItems.has(item.id);
                                     return (
-                                        <div key={item.id} className={`rounded-lg border border-slate-200 p-3 dark:border-slate-700 ${isChecked ? 'bg-muted/30' : ''}`}>
+                                        <div key={item.id} {...ctxItem(item.inventoryId, item.inventoryName, item.inventoryCode)} className={`rounded-lg border border-slate-200 p-3 dark:border-slate-700 ${isChecked ? 'bg-muted/30' : ''}`}>
                                             <div className="flex items-start gap-3">
                                                 <Checkbox className="mt-1" checked={isChecked} onCheckedChange={() => toggleCheck(item.id, isChecked)} aria-label="Spunta riga" />
                                                 <div className={`min-w-0 flex-1 ${isChecked ? 'text-muted-foreground line-through' : ''}`}>
@@ -241,7 +242,7 @@ export default function LoadNoteDetailPage() {
                                     {note.items.map(item => {
                                         const isChecked = checkedItems.has(item.id);
                                         return (
-                                            <TableRow key={item.id} className={isChecked ? 'bg-muted/30' : ''}>
+                                            <TableRow key={item.id} {...ctxItem(item.inventoryId, item.inventoryName, item.inventoryCode)} className={isChecked ? 'bg-muted/30' : ''}>
                                                 <TableCell className="border-r py-2">
                                                     <Checkbox
                                                         checked={isChecked}

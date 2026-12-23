@@ -1,6 +1,7 @@
 "use client";
 
 import { MostUsedBadge } from "@/components/inventory/MostUsedBadge";
+import { ctxItem } from "@/lib/context-menu/targets"
 import { memo, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import Link from "next/link";
@@ -94,7 +95,7 @@ const SEARCH_SCOPES: { value: string; label: string; path: string }[] = [
   { value: "purchases", label: "Acquisti", path: "/purchases" },
 ];
 
-interface SearchHit { id: string; title: string; sub?: string; href: string; usage?: number }
+interface SearchHit { id: string; title: string; sub?: string; href: string; usage?: number; itemId?: string }
 
 // Risultati mentre si scrive: pochi, per capire al volo se e' quello che cerchi
 async function searchHits(scope: string, raw: string): Promise<SearchHit[]> {
@@ -109,12 +110,12 @@ async function searchHits(scope: string, raw: string): Promise<SearchHit[]> {
       if (!res.ok) return [];
       const json = await res.json() as { categories: { key: string; label: string }[]; results: { cat: string; id: string; title: string; subtitle?: string; href: string; usage?: number }[] };
       const label = (key: string) => json.categories.find(c => c.key === key)?.label ?? key;
-      return (json.results ?? []).map(r => ({ id: `${r.cat}-${r.id}`, title: r.title, sub: [label(r.cat), r.subtitle].filter(Boolean).join(" · "), href: r.href, usage: r.usage }));
+      return (json.results ?? []).map(r => ({ id: `${r.cat}-${r.id}`, title: r.title, sub: [label(r.cat), r.subtitle].filter(Boolean).join(" · "), href: r.href, usage: r.usage, itemId: r.cat === "articoli" ? r.id : undefined }));
     }
     case "inventory": {
       // Stessa ricerca tollerante della pagina Inventario (ordine libero, errori di battitura, jolly *)
       const { data } = await supabase.rpc("get_inventory_search", { p_search: raw.trim(), p_limit: 8, p_offset: 0 });
-      return (data ?? []).map((r: any) => ({ id: r.id, title: r.name, sub: [r.code, r.brand].filter(Boolean).join(" · "), href: `/inventory/${r.id}`, usage: r.usage_count != null ? Number(r.usage_count) : undefined }));
+      return (data ?? []).map((r: any) => ({ id: r.id, title: r.name, sub: [r.code, r.brand].filter(Boolean).join(" · "), href: `/inventory/${r.id}`, usage: r.usage_count != null ? Number(r.usage_count) : undefined, itemId: r.id }));
     }
     case "jobs": {
       const { data } = await supabase.from("jobs").select("id, code, name, clients(name)").is("deleted_at", null)
@@ -277,7 +278,7 @@ export const DashboardClient = memo(function DashboardClient({ stats, todo }: Da
                   ) : (
                     <>
                       {hits.map(h => (
-                        <Link key={h.id} href={h.href} className="flex items-center gap-3 border-b px-4 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                        <Link key={h.id} href={h.href} {...ctxItem(h.itemId, h.title)} className="flex items-center gap-3 border-b px-4 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-800/50">
                           <span className="min-w-0 flex-1">
                             <span className="block truncate text-sm font-medium text-slate-800 dark:text-slate-100">{h.title}<MostUsedBadge usageCount={h.usage} /></span>
                             {h.sub && <span className="block truncate text-xs text-slate-500">{h.sub}</span>}
