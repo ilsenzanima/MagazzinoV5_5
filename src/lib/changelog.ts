@@ -27,6 +27,8 @@ export const CHANGELOG: ChangelogEntry[] = [
       "Su telefono (anche con il sito installato come app) non c'è «Apri in nuova scheda»: le voci aprono la pagina nella stessa scheda, tranne mentre si crea o modifica qualcosa. Le schede degli articoli hanno le voci dedicate (Alias, Scorta minima, Modifica...) anche con la pressione lunga.",
       "In Presenze il tasto destro (o la pressione lunga) su una cella apre un menu rapido per scegliere una sola voce per quel giorno (Ferie, Malattia, Infortunio, Corso, Visita medica, Sciopero, Assenza), aprire i dettagli o svuotare la giornata.",
       "Nei corsi e nelle visite mediche degli operai il tasto destro su una riga offre Modifica ed Elimina; in Utenti e operai le stesse voci del pulsante Azioni.",
+      "Su ogni articolo il tasto destro ha «Crea variante / modello»: apre la creazione partendo da quell'articolo (si salta il primo passo della procedura guidata).",
+      "Nella scheda articolo, cliccando su un lotto (Storico lotti) o su un movimento (Storico movimenti) si sceglie se aprire la bolla di riferimento qui o in una nuova scheda; su telefono si apre direttamente.",
       "«Segnala questo elemento»: con il tasto destro su un pulsante, una riga o una cella la segnalazione dice proprio quale elemento è, lo evidenzia e aggiunge in automatico schermo e browser.",
       "Sempre disponibili: Copia, Seleziona tutto, Indietro, Avanti, Ricarica e Segnala.",
       "Nei campi di testo resta il menu normale del browser, e con Maiusc + tasto destro lo riavete ovunque.",

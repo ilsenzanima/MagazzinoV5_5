@@ -4,6 +4,7 @@ import { FloatingAddButton } from "@/components/ui/floating-add-button";
 import { useState, useEffect, useRef } from "react";
 import { confirmDialog } from "@/components/ui/confirm-host";
 import { useParams, useRouter } from "next/navigation";
+import { openWithChoice } from "@/lib/context-menu/open-choice";
 import DashboardLayout from "@/components/layout/DashboardLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -1303,6 +1304,9 @@ export default function InventoryDetailPage() {
                         ) : (
                           paginate(movements, movementsPage).map((move) => {
                             const isPositive = move.quantity > 0;
+                            // Documento del movimento: la bolla (DDT) di movimentazione, oppure la bolla di acquisto
+                            const moveHref = move.deliveryNoteId ? `/movements/${move.deliveryNoteId}`
+                              : (move.type === 'purchase' || move.type === 'return_to_supplier') && move.purchaseId ? `/purchases/${move.purchaseId}` : null;
                             let typeLabel: string = move.type;
                             let typeColor: string = "bg-slate-500";
 
@@ -1350,7 +1354,11 @@ export default function InventoryDetailPage() {
                             }
 
                             return (
-                              <TableRow key={move.id} className={move.isFictitious ? "bg-orange-50/50" : ""}>
+                              <TableRow
+                                key={move.id}
+                                className={`${move.isFictitious ? "bg-orange-50/50" : ""} ${moveHref ? "cursor-pointer hover:bg-blue-50 dark:hover:bg-blue-900/20" : ""}`}
+                                {...(moveHref ? { "data-ctx-href": moveHref, onClick: (e: React.MouseEvent) => openWithChoice(e, moveHref), title: "Apri il documento" } : {})}
+                              >
                                 <TableCell>
                                   <div className="flex flex-col">
                                     <span className="font-medium">

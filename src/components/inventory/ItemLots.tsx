@@ -6,7 +6,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, Dialog
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
-import { AlertTriangle, Package, ExternalLink, Undo2 } from "lucide-react";
+import { openWithChoice } from "@/lib/context-menu/open-choice";
+import { AlertTriangle, Package, Undo2 } from "lucide-react";
 import { useState } from "react";
 import { format } from "date-fns";
 import { reassignLotToEntries } from "@/app/inventory/[id]/actions";
@@ -191,9 +192,6 @@ export function ItemLots({ itemId, itemUnit, lots, untrackedQuantity, untrackedP
                                             <TableCell className="font-medium">
                                                 <div className="flex items-center gap-2">
                                                     {lot.purchaseRef}
-                                                    {lot.purchaseId && (
-                                                        <ExternalLink className="h-3 w-3 text-blue-500" />
-                                                    )}
                                                 </div>
                                                 {lot.returnedAt && (
                                                     <span
@@ -235,7 +233,8 @@ export function ItemLots({ itemId, itemUnit, lots, untrackedQuantity, untrackedP
                                         <TableRow
                                             key={lot.id}
                                             className={`cursor-pointer hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors ${lot.remainingQty <= 0.001 ? 'opacity-50' : ''}`}
-                                            onClick={() => window.location.href = `/purchases/${lot.purchaseId}`}
+                                            data-ctx-href={`/purchases/${lot.purchaseId}`}
+                                            onClick={(e) => openWithChoice(e, `/purchases/${lot.purchaseId}`)}
                                         >
                                             {rowContent}
                                         </TableRow>

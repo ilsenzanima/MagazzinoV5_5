@@ -3,8 +3,9 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import { createPortal } from "react-dom"
 import { usePathname, useRouter } from "next/navigation"
-import { ChevronRight, Menu as MenuIcon, ArrowLeft, ArrowRight, Barcode, Boxes, Copy, Languages, TriangleAlert, ExternalLink, Link2, MessageSquarePlus, MousePointerClick, RefreshCw, TextSelect } from "lucide-react"
+import { ChevronRight, Menu as MenuIcon, ArrowLeft, ArrowRight, Barcode, Boxes, Copy, CopyPlus, Languages, TriangleAlert, ExternalLink, Link2, MessageSquarePlus, MousePointerClick, RefreshCw, TextSelect } from "lucide-react"
 import { describeElement, findCtxItem, findLinkHref, isCreationPath, shouldUseNativeMenu, type CtxItem } from "@/lib/context-menu/targets"
+import { OPEN_CHOICE_EVENT, type OpenChoiceDetail } from "@/lib/context-menu/open-choice"
 import { findRowActionsId, getPageActions, getRowActions, type PageAction } from "@/lib/context-menu/page-actions"
 import { useAuth } from "@/components/auth-provider"
 import { QuickAliasDialog } from "@/components/inventory/QuickAliasDialog"
@@ -44,6 +45,8 @@ interface MenuState {
   path: string
   // Elemento sotto il mouse, per «Segnala questo elemento»
   element: Element | null
+  // Clic su una riga: solo la scelta «Apri» / «Apri in nuova scheda»
+  choiceHref?: string
 }
 
 // Menu personalizzato del tasto destro (e della pressione lunga su telefono).
@@ -123,6 +126,21 @@ export function AppContextMenu() {
       document.removeEventListener("scroll", cancel, true)
     }
   }, [open])
+
+  // Clic su una riga che porta a un'altra pagina: scelta tra stessa scheda e nuova scheda
+  useEffect(() => {
+    const onChoice = (e: Event) => {
+      const { x, y, href } = (e as CustomEvent<OpenChoiceDetail>).detail
+      const compact = window.matchMedia("(pointer: coarse)").matches || window.innerWidth < 768
+      // Su telefono niente scelta (nuove schede con l'app installata danno problemi); mentre si crea qualcosa solo nuova scheda
+      if (isCreationPath(pathnameRef.current)) { window.open(href, "_blank", "noopener,noreferrer"); return }
+      if (compact) { router.push(href); return }
+      lastOpenAt.current = Date.now()
+      setMenu({ x, y, href: null, item: null, rowActionsId: null, selection: "", path: pathnameRef.current, element: null, choiceHref: href })
+    }
+    window.addEventListener(OPEN_CHOICE_EVENT, onChoice)
+    return () => window.removeEventListener(OPEN_CHOICE_EVENT, onChoice)
+  }, [router])
 
   // Se si cambia pagina il menu aperto sparisce
   return (
@@ -211,6 +229,7 @@ function MenuView({ menu, onClose, router, onAlias, onCode, onNumber }: MenuView
         ...(aliasInRow ? [] : [{ key: "alias", group: "item" as const, label: "Alias", icon: <Languages className="h-4 w-4" />, onSelect: () => onAlias({ id: it.id, name: it.name }) }]),
         { key: "supplier-code", group: "item", label: "Aggiungi codice produttore", icon: <Barcode className="h-4 w-4" />, onSelect: () => onCode({ id: it.id, name: it.name }) },
         { key: "min-stock", group: "item", label: "Scorta minima", icon: <TriangleAlert className="h-4 w-4" />, onSelect: () => onNumber(it, "minStock") },
+        { key: "variant", group: "item", label: "Crea variante / modello", icon: <CopyPlus className="h-4 w-4" />, onSelect: () => { const u = `/inventory/new?cloneId=${it.id}`; if (compact && !creating) router.push(u); else window.open(u, "_blank", "noopener,noreferrer") } },
         { key: "pack", group: "item", label: "Pezzi per scatola", icon: <Boxes className="h-4 w-4" />, onSelect: () => onNumber(it, "packQuantity") },
       )
     }
@@ -258,6 +277,14 @@ function MenuView({ menu, onClose, router, onAlias, onCode, onNumber }: MenuView
       icon: <MessageSquarePlus className="h-4 w-4" />,
       onSelect: () => window.dispatchEvent(new CustomEvent<OpenFeedbackDetail>(OPEN_FEEDBACK_EVENT, { detail: { element: reportable } })),
     })
+  }
+  if (menu.choiceHref) {
+    const href = menu.choiceHref
+    items.length = 0
+    items.push(
+      { key: "choice-open", group: "link", label: "Apri", icon: <MousePointerClick className="h-4 w-4" />, onSelect: () => router.push(href) },
+      { key: "choice-tab", group: "link", label: "Apri in nuova scheda", icon: <ExternalLink className="h-4 w-4" />, onSelect: () => { window.open(href, "_blank", "noopener,noreferrer") } },
+    )
   }
   // Una linea di separazione tra un gruppo e l'altro: articolo | link | testo | navigazione | segnala
   const separatorBefore = new Set(items.filter((it, i) => i > 0 && items[i - 1].group !== it.group).map(it => it.key))
