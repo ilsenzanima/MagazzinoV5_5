@@ -44,13 +44,14 @@ Aprendo la scheda di un inventario (in revisione o chiuso) c'è il pulsante ross
 
 ### Sistemare una discrepanza in bolla (admin e operativi)
 Se un articolo ha una discrepanza (in una conta in revisione o chiusa), nelle bolle di **uscita**, **vendita** ed **entrata** compare la colonna **Sistemo discrepanza**: spunta la riga e scrivi i pezzi.
-- La riga diventa **fittizia**: **non muove la giacenza** e non scala i lotti. Scala invece la discrepanza dell'articolo.
+- La riga **muove davvero la giacenza**, come una normale uscita o entrata: scarica (o carica) i lotti e porta la discrepanza a zero. Esempio: 600 pezzi a sistema, 100 contati → «Eccesso a sistema: 500»; con l'uscita da 500 spuntata la giacenza passa da 600 a 100, anche se fisicamente non è uscito nulla. Se serve puoi spuntare anche **Fittizio** (allora la giacenza non si muove).
+- La spunta compare nel secondo passaggio dell'inserimento riga («Lotto e quantità») e nella tabella; nella ricerca del materiale un'etichetta avvisa che l'articolo ha una discrepanza.
 - **Direzione obbligata:** «Eccesso a sistema» si sistema solo con **uscita o vendita**; «Difetto a sistema» solo con **entrata**.
 - **Quantità massima:** i pezzi della discrepanza residua (la colonna mostra «max N pz»). Il controllo è anche nel database.
 - Una riga per volta: se in una bolla ci sono più righe dello stesso articolo, il massimo vale per la somma.
 - Per annullare una rettifica **si elimina la riga di quella bolla**: la discrepanza torna com'era.
 - Una rettifica vale per le conte **create prima** della rettifica. Nella scheda articolo, riquadro **Discrepanze inventario**, compare l'elenco delle rettifiche già fatte.
-- Per i costi di commessa la riga è trattata come una riga fittizia normale.
+- Per i costi di commessa la riga segue le regole di una normale uscita o entrata.
 - **Protezione:** se per un articolo di una conta esiste una rettifica fatta dopo la creazione della conta, quella conta **non si può eliminare** (il programma lo spiega).
 
 ## Cose da sapere

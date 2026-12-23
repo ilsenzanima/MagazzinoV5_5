@@ -171,7 +171,7 @@ export function useMovementForm({ initialInventory, initialJobs, initialNote, dr
                     kgEccedenza: item.kgEccedenza?.toString() || "",
                     purchaseItemId: item.purchaseItemId,
                     purchaseRef: item.purchaseNumber || undefined,
-                    isFictitious: item.isFictitious || item.adjustsInventoryDiscrepancy === true || false,
+                    isFictitious: item.isFictitious || false,
                     adjustsDiscrepancy: item.adjustsInventoryDiscrepancy === true,
                     availableBatches: [],
                     batchesLoading: false,
@@ -704,6 +704,12 @@ export function useMovementForm({ initialInventory, initialJobs, initialNote, dr
     );
 
     // Carica la discrepanza residua degli articoli presenti nelle righe (solo uscite, vendite, entrate)
+    const activeTabRef = useRef(activeTab);
+    const residualRef = useRef(residualByItem);
+    const originalAdjustRef = useRef(originalAdjustSigned);
+    activeTabRef.current = activeTab;
+    residualRef.current = residualByItem;
+    originalAdjustRef.current = originalAdjustSigned;
     const itemIdsKey = Array.from(new Set(lines.map((l) => l.itemId).filter(Boolean))).sort().join(",");
     useEffect(() => {
         if (activeTab !== "exit" && activeTab !== "sale" && activeTab !== "entry") return;
@@ -746,8 +752,16 @@ export function useMovementForm({ initialInventory, initialJobs, initialNote, dr
                     const batch = line.availableBatches.find((b: any) => b.id === value);
                     updates.purchaseRef = batch?.purchaseRef;
                 } else if (field === "adjustsDiscrepancy") {
-                    // La rettifica e' sempre una riga fittizia: non muove la giacenza
-                    updates.isFictitious = value === true;
+                    // La rettifica muove la giacenza come una normale uscita/entrata (la spunta Fittizio resta a scelta).
+                    // Se i pezzi sono vuoti si propone la discrepanza residua.
+                    if (value === true && !(parseFloat(line.pieces) > 0)) {
+                        const cap = adjustCapacity({ ...line, adjustsDiscrepancy: false }, prev, activeTabRef.current, residualRef.current, originalAdjustRef.current);
+                        if (cap.eligible && cap.max > 0) {
+                            const coef = line.coefficient || 1;
+                            updates.pieces = String(cap.max);
+                            updates.quantity = (cap.max * coef).toFixed(2);
+                        }
+                    }
                 } else if (
                     field === "isFictitious" &&
                     (activeTab === "exit" || activeTab === "sale") &&

@@ -29,6 +29,7 @@ import {
 import { InventoryItem, Job, LoadNote, LoadNoteItem, Purchase } from "@/lib/types";
 import { loadNotesService } from "@/lib/services/load-notes";
 import { inventoryApi } from "@/lib/services/inventory";
+import { inventoryCountsApi } from "@/lib/services/inventory-counts";
 import { warehousesApi } from "@/lib/services/warehouses";
 import { purchasesApi } from "@/lib/services/purchases";
 import { PurchaseItemToImport, NoteLineToImport } from "@/hooks/useMovementForm";
@@ -135,6 +136,17 @@ export function MovementMaterialDialog({
     const showPurchaseTab = activeTab === "exit" || activeTab === "sale" || activeTab === "transfer";
 
     // Quantità degli articoli elencati che stanno in un magazzino diverso da quello di partenza
+    // Discrepanze d'inventario degli articoli elencati: avviso nella ricerca (solo uscite, vendite, entrate)
+    const [residuals, setResiduals] = useState<Record<string, number>>({});
+    useEffect(() => {
+        if (!open || inventory.length === 0 || (activeTab !== "exit" && activeTab !== "sale" && activeTab !== "entry")) return;
+        let alive = true;
+        inventoryCountsApi.getResiduals(inventory.map((i) => i.id))
+            .then((r) => { if (alive) setResiduals((prev) => ({ ...prev, ...r })); })
+            .catch(() => { /* funzione non ancora creata o utente senza permessi: nessun avviso */ });
+        return () => { alive = false; };
+    }, [open, inventory, activeTab]);
+
     const [otherStock, setOtherStock] = useState<Record<string, { name: string; quantity: number }[]>>({});
 
     useEffect(() => {
@@ -823,6 +835,12 @@ export function MovementMaterialDialog({
                                                         <div className="text-xs text-muted-foreground">
                                                             {item.brand}
                                                         </div>
+                                                        {residuals[item.id] !== undefined && residuals[item.id] !== 0 && (
+                                                            <Badge variant="outline" className={`mt-1 h-5 px-1.5 text-[10px] ${residuals[item.id] < 0 ? "border-red-300 bg-red-50 text-red-700" : "border-emerald-300 bg-emerald-50 text-emerald-700"}`}
+                                                                title="Discrepanza d'inventario: nel passaggio successivo puoi spuntare «Sistemo la discrepanza»">
+                                                                Discrepanza inventario · {residuals[item.id] < 0 ? "Eccesso" : "Difetto"} a sistema: {Math.abs(residuals[item.id])}
+                                                            </Badge>
+                                                        )}
                                                     </TableCell>
                                                     <TableCell className="text-right py-2">
                                                         <Badge

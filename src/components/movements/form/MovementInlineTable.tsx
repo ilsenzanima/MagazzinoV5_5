@@ -158,7 +158,7 @@ export function MovementInlineTable({
                                         <TableHead className="w-[96px] text-center">
                                             <span className="inline-flex items-center">
                                                 Sistemo discrepanza
-                                                <FieldTip text="Per gli articoli con una discrepanza d'inventario: la riga diventa fittizia (non muove la giacenza) e scala la discrepanza. Eccesso a sistema si sistema con un'uscita, difetto a sistema con un'entrata; al massimo i pezzi della discrepanza residua." />
+                                                <FieldTip text="Per gli articoli con una discrepanza d'inventario: la riga muove la giacenza come una normale uscita/entrata e porta la discrepanza a zero (puoi comunque spuntare Fittizio). Eccesso a sistema si sistema con un'uscita, difetto a sistema con un'entrata; al massimo i pezzi della discrepanza residua." />
                                             </span>
                                         </TableHead>
                                     )}
@@ -380,7 +380,7 @@ export function MovementInlineTable({
                                                     {line.itemId ? (
                                                         <Checkbox
                                                             checked={line.isFictitious}
-                                                            disabled={allBatchesExhausted || !!line.adjustsDiscrepancy}
+                                                            disabled={allBatchesExhausted}
                                                             onCheckedChange={(v) =>
                                                                 onLineChange(
                                                                     line.tempId,
@@ -550,6 +550,9 @@ export function MovementInlineTable({
                 selectedJob={selectedJob}
                 jobBatchAvailability={jobBatchAvailability}
                 onLineChange={onLineChange}
+                lines={lines}
+                residualByItem={residualByItem}
+                originalAdjustSigned={originalAdjustSigned}
                 onSplit={onSplit}
                 onBack={() => { setDetailOpen(false); openDialogForRow(detailRowId); }}
                 onNext={continueWithNextRow}
