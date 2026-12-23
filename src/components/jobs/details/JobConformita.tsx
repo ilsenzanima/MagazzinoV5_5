@@ -1,6 +1,6 @@
 "use client"
 
-import { RowActionsButton } from "@/components/ui/row-actions"
+import { RowActionsMenu } from "@/components/ui/row-actions"
 import { Checkbox } from "@/components/ui/checkbox"
 import { DocumentBulkBar, useDocSelection, printOne, downloadOne } from "@/components/documents/DocumentBulkBar"
 import { useState, useEffect, useRef } from "react"
@@ -74,7 +74,6 @@ import { uploadFileToDrive } from "@/lib/drive-upload"
 import { useBatchUpload, MAX_BATCH_UPLOAD_FILES } from "@/hooks/useBatchUpload"
 import { DocumentUploadDialog, usePendingFiles } from "@/components/documents/DocumentUploadDialog"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { PaginationControls } from "@/components/ui/pagination-controls"
 import { SortArrow, InlineNote, TABLE_HEAD_CLS, TABLE_SELECT_CLS } from "@/components/ui/table-bits"
 import { HelpTip } from "@/components/ui/help-tip"
@@ -645,44 +644,22 @@ function OwnDocuments({ jobId, jobLabel }: { jobId: string; jobLabel?: string })
     )
 
     const rowMenu = (doc: JobDocument, siblings: JobDocument[] = shownDocs) => (
-        <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-                <RowActionsButton aria-label="Azioni documento" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" onClick={e => e.stopPropagation()}>
-                <DropdownMenuItem onClick={() => openRow(doc, siblings)}><ExternalLink className="mr-2 h-4 w-4" />Apri</DropdownMenuItem>
-                <DropdownMenuItem onClick={() => printOne(doc)}><Printer className="mr-2 h-4 w-4" />Stampa</DropdownMenuItem>
-                <DropdownMenuItem onClick={() => downloadOne(doc)}><Download className="mr-2 h-4 w-4" />Scarica</DropdownMenuItem>
-                <DropdownMenuItem onClick={() => openEdit(doc)}><Pencil className="mr-2 h-4 w-4" />Modifica</DropdownMenuItem>
-                {docTypes.find(t => t.id === doc.conformitaDocumentTypeId)?.allowsFolders && (
-                    <DropdownMenuItem onClick={() => openMove([doc])}><FolderInput className="mr-2 h-4 w-4" />Sposta in cartella</DropdownMenuItem>
-                )}
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => { setActiveDoc(doc); setDeleteOpen(true) }} className="text-red-600 focus:text-red-600">
-                    <Trash2 className="mr-2 h-4 w-4" />Elimina
-                </DropdownMenuItem>
-            </DropdownMenuContent>
-        </DropdownMenu>
+        <RowActionsMenu ariaLabel="Azioni documento" items={[
+            { label: "Apri", icon: <ExternalLink />, onClick: () => openRow(doc, siblings) },
+            { label: "Stampa", icon: <Printer />, onClick: () => printOne(doc) },
+            { label: "Scarica", icon: <Download />, onClick: () => downloadOne(doc) },
+            { label: "Modifica", icon: <Pencil />, onClick: () => openEdit(doc) },
+            { label: "Sposta in cartella", icon: <FolderInput />, hidden: !docTypes.find(t => t.id === doc.conformitaDocumentTypeId)?.allowsFolders, onClick: () => openMove([doc]) },
+            { label: "Elimina", icon: <Trash2 />, danger: true, onClick: () => { setActiveDoc(doc); setDeleteOpen(true) } },
+        ]} />
     )
 
     const collectionMenu = (r: OwnCollectionRow) => (
-        <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-                <RowActionsButton aria-label="Azioni raccolta" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" onClick={e => e.stopPropagation()}>
-                <DropdownMenuItem onClick={() => showCollection({ typeId: r.typeId, folderId: r.folder?.id ?? null })}><Images className="mr-2 h-4 w-4" />Apri raccolta</DropdownMenuItem>
-                <DropdownMenuItem onClick={() => openUpload({ typeId: r.typeId, folderId: r.folder?.id ?? null })}><Upload className="mr-2 h-4 w-4" />Aggiungi foto</DropdownMenuItem>
-                {r.folder && (
-                    <>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem onClick={() => askDeleteFolder(r.folder!)} className="text-red-600 focus:text-red-600">
-                            <Trash2 className="mr-2 h-4 w-4" />Elimina cartella
-                        </DropdownMenuItem>
-                    </>
-                )}
-            </DropdownMenuContent>
-        </DropdownMenu>
+        <RowActionsMenu ariaLabel="Azioni raccolta" items={[
+            { label: "Apri raccolta", icon: <Images />, onClick: () => showCollection({ typeId: r.typeId, folderId: r.folder?.id ?? null }) },
+            { label: "Aggiungi foto", icon: <Upload />, onClick: () => openUpload({ typeId: r.typeId, folderId: r.folder?.id ?? null }) },
+            { label: "Elimina cartella", icon: <Trash2 />, danger: true, hidden: !r.folder, onClick: () => askDeleteFolder(r.folder!) },
+        ]} />
     )
 
     // Raccolta aperta: pagina dedicata alle foto
@@ -806,7 +783,7 @@ function OwnDocuments({ jobId, jobLabel }: { jobId: string; jobLabel?: string })
                     <div className="space-y-2 md:hidden">
                         {rows.length === 0 && <p className="py-8 text-center text-sm text-slate-400">Nessun documento con questi filtri</p>}
                         {rows.map(r => r.kind === "collection" ? (
-                            <div key={r.id} className="flex items-center gap-3 rounded-md border bg-white p-3 dark:bg-slate-900" onClick={() => openAny(r)}>
+                            <div key={r.id} data-ctx-row className="flex items-center gap-3 rounded-md border bg-white p-3 dark:bg-slate-900" onClick={() => openAny(r)}>
                                 {r.docs[0]
                                     ? <PhotoThumb doc={r.docs[0]} className="h-12 w-12 shrink-0 rounded" />
                                     : <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded bg-slate-100 dark:bg-slate-800"><Images className="h-5 w-5 text-slate-400" /></span>}
@@ -823,7 +800,7 @@ function OwnDocuments({ jobId, jobLabel }: { jobId: string; jobLabel?: string })
                                 {collectionMenu(r)}
                             </div>
                         ) : (
-                            <div key={r.id} className="flex items-start gap-2 rounded-md border bg-white p-3 dark:bg-slate-900" onClick={() => openAny(r)}>
+                            <div key={r.id} data-ctx-row className="flex items-start gap-2 rounded-md border bg-white p-3 dark:bg-slate-900" onClick={() => openAny(r)}>
                                 <span className="mt-0.5 shrink-0">{getFileIcon(r.doc.fileType, "h-5 w-5")}</span>
                                 <div className="min-w-0 flex-1">
                                     <p className="truncate text-sm font-medium">{r.doc.name}</p>
@@ -1209,25 +1186,13 @@ function AssociatedDocuments({ jobId }: { jobId: string }) {
         </Select>
     )
     const rowMenu = (r: AssocRow) => (
-        <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-                <RowActionsButton aria-label="Azioni documento" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" onClick={e => e.stopPropagation()}>
-                {r.fileUrl && <DropdownMenuItem onClick={() => openDoc(r.fileUrl)}><ExternalLink className="mr-2 h-4 w-4" />Apri</DropdownMenuItem>}
-                {r.fileUrl && <DropdownMenuItem onClick={() => printOne(toDoc(r))}><Printer className="mr-2 h-4 w-4" />Stampa</DropdownMenuItem>}
-                {r.fileUrl && <DropdownMenuItem onClick={() => downloadOne(toDoc(r))}><Download className="mr-2 h-4 w-4" />Scarica</DropdownMenuItem>}
-                {r.assoc && (
-                    <>
-                        <DropdownMenuItem onClick={() => openEditAssoc(r.assoc!)}><Pencil className="mr-2 h-4 w-4" />Personalizza</DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem onClick={() => { setToDisassociate(r.assoc!); setDisassociateOpen(true) }} className="text-red-600 focus:text-red-600">
-                            <Unlink className="mr-2 h-4 w-4" />Disassocia
-                        </DropdownMenuItem>
-                    </>
-                )}
-            </DropdownMenuContent>
-        </DropdownMenu>
+        <RowActionsMenu ariaLabel="Azioni documento" items={[
+            { label: "Apri", icon: <ExternalLink />, hidden: !r.fileUrl, onClick: () => openDoc(r.fileUrl) },
+            { label: "Stampa", icon: <Printer />, hidden: !r.fileUrl, onClick: () => printOne(toDoc(r)) },
+            { label: "Scarica", icon: <Download />, hidden: !r.fileUrl, onClick: () => downloadOne(toDoc(r)) },
+            { label: "Personalizza", icon: <Pencil />, hidden: !r.assoc, onClick: () => openEditAssoc(r.assoc!) },
+            { label: "Disassocia", icon: <Unlink />, danger: true, hidden: !r.assoc, onClick: () => { setToDisassociate(r.assoc!); setDisassociateOpen(true) } },
+        ]} />
     )
     const hasMenu = (r: AssocRow) => !!r.fileUrl || !!r.assoc
 
@@ -1308,7 +1273,7 @@ function AssociatedDocuments({ jobId }: { jobId: string }) {
                     <div className="space-y-2 md:hidden">
                         {rows.length === 0 && <p className="py-8 text-center text-sm text-slate-400">Nessun documento con questi filtri</p>}
                         {rows.map(r => (
-                            <div key={r.id} className="flex items-start gap-2 rounded-md border bg-white p-3 dark:bg-slate-900" onClick={() => r.fileUrl && openDoc(r.fileUrl)}>
+                            <div key={r.id} data-ctx-row className="flex items-start gap-2 rounded-md border bg-white p-3 dark:bg-slate-900" onClick={() => r.fileUrl && openDoc(r.fileUrl)}>
                                 <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-green-600" />
                                 <div className="min-w-0 flex-1">
                                     <p className="truncate text-sm font-medium">{r.name}</p>

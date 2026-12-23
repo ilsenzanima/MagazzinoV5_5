@@ -61,8 +61,7 @@ import { FloatingAddButton } from "@/components/ui/floating-add-button";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Checkbox } from "@/components/ui/checkbox";
-import { RowActionsButton } from "@/components/ui/row-actions";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { RowActionsMenu } from "@/components/ui/row-actions";
 import { DocumentBulkBar, useDocSelection, printOne, downloadOne } from "@/components/documents/DocumentBulkBar";
 import { format } from "date-fns";
 import { it } from "date-fns/locale";
@@ -353,17 +352,13 @@ function RowActions({
                     </a>
                 </Button>
             )}
-            <DropdownMenu>
-                <DropdownMenuTrigger asChild><RowActionsButton aria-label="Azioni documento" /></DropdownMenuTrigger>
-                <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
-                    <DropdownMenuItem onClick={() => openComplianceDocument(doc)}><ExternalLink className="mr-2 h-4 w-4" />Apri</DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => printOne(doc)}><Printer className="mr-2 h-4 w-4" />Stampa</DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => downloadOne(doc)}><Download className="mr-2 h-4 w-4" />Scarica</DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => onEdit(doc)}><Pencil className="mr-2 h-4 w-4" />Modifica</DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem onClick={() => onDelete(doc)} className="text-red-600 focus:text-red-600"><Trash2 className="mr-2 h-4 w-4" />Elimina</DropdownMenuItem>
-                </DropdownMenuContent>
-            </DropdownMenu>
+            <RowActionsMenu ariaLabel="Azioni documento" items={[
+                { label: "Apri", icon: <ExternalLink />, onClick: () => openComplianceDocument(doc) },
+                { label: "Stampa", icon: <Printer />, onClick: () => printOne(doc) },
+                { label: "Scarica", icon: <Download />, onClick: () => downloadOne(doc) },
+                { label: "Modifica", icon: <Pencil />, onClick: () => onEdit(doc) },
+                { label: "Elimina", icon: <Trash2 />, danger: true, onClick: () => onDelete(doc) },
+            ]} />
         </div>
     );
 }
@@ -691,7 +686,7 @@ function ComplianceContent() {
                                 <p>Nessun documento trovato</p>
                             </div>
                         ) : rows.map((d) => (
-                            <Card key={d.id} className="border-slate-200 dark:border-slate-700">
+                            <Card key={d.id} data-ctx-row className="border-slate-200 dark:border-slate-700">
                                 <CardContent className="space-y-2 p-3">
                                     <div className="flex items-start justify-between gap-2">
                                         <button type="button" className="min-w-0 text-left" onClick={() => openComplianceDocument(d)}>
