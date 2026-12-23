@@ -4,7 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNo
 import { createPortal } from "react-dom"
 import { usePathname, useRouter } from "next/navigation"
 import { ArrowLeft, ArrowRight, Barcode, Boxes, Copy, Languages, TriangleAlert, ExternalLink, Link2, MessageSquarePlus, MousePointerClick, RefreshCw, TextSelect } from "lucide-react"
-import { findCtxItem, findLinkHref, isCreationPath, shouldUseNativeMenu, type CtxItem } from "@/lib/context-menu/targets"
+import { describeElement, findCtxItem, findLinkHref, isCreationPath, shouldUseNativeMenu, type CtxItem } from "@/lib/context-menu/targets"
 import { useAuth } from "@/components/auth-provider"
 import { QuickAliasDialog } from "@/components/inventory/QuickAliasDialog"
 import { QuickSupplierCodeDialog } from "@/components/context-menu/QuickSupplierCodeDialog"
@@ -13,6 +13,8 @@ import { notify } from "@/lib/notify"
 
 // Evento con cui il menu chiede al pulsante «Segnala» di aprirsi (vedi FeedbackButton)
 export const OPEN_FEEDBACK_EVENT = "opi:open-feedback"
+// Dettaglio dell'evento: l'elemento da segnalare (assente = tutta la pagina)
+export interface OpenFeedbackDetail { element?: Element | null }
 
 const LONG_PRESS_MS = 500
 const MOVE_TOLERANCE = 10
@@ -34,6 +36,8 @@ interface MenuState {
   item: CtxItem | null
   selection: string
   path: string
+  // Elemento sotto il mouse, per «Segnala questo elemento»
+  element: Element | null
 }
 
 // Menu personalizzato del tasto destro (e della pressione lunga su telefono).
@@ -58,6 +62,7 @@ export function AppContextMenu() {
       item: findCtxItem(target),
       selection: window.getSelection()?.toString().trim() ?? "",
       path: pathnameRef.current,
+      element: target instanceof Element ? target : null,
     })
   }, [])
 
@@ -200,7 +205,16 @@ function MenuView({ menu, onClose, router, onAlias, onCode, onNumber }: MenuView
     { key: "forward", group: "nav" as const, label: "Avanti", icon: <ArrowRight className="h-4 w-4" />, onSelect: () => window.history.forward() },
     { key: "reload", group: "nav" as const, label: "Ricarica", icon: <RefreshCw className="h-4 w-4" />, onSelect: () => window.location.reload() }]),
   )
-  if (canReport) items.push({ key: "report", group: "report", label: "Segnala", icon: <MessageSquarePlus className="h-4 w-4" />, warn: true, onSelect: () => window.dispatchEvent(new Event(OPEN_FEEDBACK_EVENT)) })
+  if (canReport) {
+    // Se sotto il mouse c'è un elemento vero (pulsante, riga, cella...) la segnalazione parte da lui, non da tutta la pagina
+    const reportable = describeElement(menu.element) ? menu.element : null
+    items.push({
+      key: "report", group: "report", warn: true,
+      label: reportable ? "Segnala questo elemento" : "Segnala",
+      icon: <MessageSquarePlus className="h-4 w-4" />,
+      onSelect: () => window.dispatchEvent(new CustomEvent<OpenFeedbackDetail>(OPEN_FEEDBACK_EVENT, { detail: { element: reportable } })),
+    })
+  }
   // Una linea di separazione tra un gruppo e l'altro: articolo | link | testo | navigazione | segnala
   const separatorBefore = new Set(items.filter((it, i) => i > 0 && items[i - 1].group !== it.group).map(it => it.key))
 

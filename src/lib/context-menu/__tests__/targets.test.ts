@@ -1,4 +1,4 @@
-import { ctxItem, isCreationPath, findCtxItem, findLinkHref, parseQuantityInput, shouldUseNativeMenu } from "../targets"
+import { describeElement, formatElementReport, ctxItem, isCreationPath, findCtxItem, findLinkHref, parseQuantityInput, shouldUseNativeMenu } from "../targets"
 
 const mount = (html: string) => {
   document.body.innerHTML = html
@@ -68,5 +68,33 @@ describe("isCreationPath", () => {
     expect(isCreationPath("/inventory")).toBe(false)
     expect(isCreationPath("/jobs/abc")).toBe(false)
     expect(isCreationPath("/newsletter")).toBe(false)
+  })
+})
+
+describe("segnala elemento", () => {
+  it("descrive un pulsante dentro una riga senza leggere i valori dei campi", () => {
+    document.body.innerHTML = `<main><table><tr><td>Vite 4x40</td><td><button id="b" aria-label="Elimina riga"><svg></svg></button><input id="i" placeholder="Quantità" value="segreto" /></td></tr></table></main>`
+    const info = describeElement(document.getElementById("b"))!
+    expect(info.kind).toBe("pulsante")
+    expect(info.label).toBe("Elimina riga")
+    expect(info.row).toContain("Vite 4x40")
+    expect(info.path).toContain("button#b")
+    const field = describeElement(document.getElementById("i"))!
+    expect(field.kind).toBe("campo")
+    expect(field.label).toBe("Quantità")
+    expect(JSON.stringify(field)).not.toContain("segreto")
+  })
+  it("lo sfondo della pagina non è un elemento", () => {
+    expect(describeElement(document.body)).toBeNull()
+  })
+  it("il testo finale contiene elemento e dispositivo", () => {
+    const txt = formatElementReport(
+      { kind: "pulsante", label: "Salva", row: "", path: "main > button", x: 1, y: 2, width: 30, height: 10 },
+      { viewport: "390×800", screen: "390×844", pixelRatio: 3, touch: true, userAgent: "UA", version: "5.9.0" },
+    )
+    expect(txt).toContain("pulsante «Salva»")
+    expect(txt).toContain("touch")
+    expect(txt).toContain("5.9.0")
+    expect(formatElementReport(null, { viewport: "a", screen: "b", pixelRatio: 1, touch: false, userAgent: "u", version: "v" })).not.toContain("Elemento:")
   })
 })
