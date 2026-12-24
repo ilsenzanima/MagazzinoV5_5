@@ -13,6 +13,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "5.9.1",
+    date: "2026-12-24",
+    title: "Operai: stato solo con il tasto destro",
+    items: [
+      "Nell'elenco degli operai (tabella e schede del telefono) lo stato è un semplice banner: Attivo o Inattivo si cambia con il tasto destro (o la pressione lunga) sulla riga.",
+    ],
+  },
+  {
     version: "5.9.0",
     date: "2026-12-23",
     title: "Il tasto destro del Magazzino",

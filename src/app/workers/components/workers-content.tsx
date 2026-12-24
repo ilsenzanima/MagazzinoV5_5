@@ -5,7 +5,6 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Worker, workersApi } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Plus, HardHat, Mail, Pencil, Calendar, ArrowUp, ArrowDown, ArrowUpDown } from "lucide-react";
@@ -108,6 +107,7 @@ export default function WorkersContent({ initialWorkers }: WorkersContentProps) 
     const handleWorkerUpdated = () => { window.location.reload(); };
 
     const handleToggleStatus = async (worker: Worker, checked: boolean) => {
+        if (togglingId === worker.id) return; // cambio già in corso
         try {
             setTogglingId(worker.id);
             const updated = await workersApi.toggleStatus(worker.id, checked);
@@ -219,14 +219,6 @@ export default function WorkersContent({ initialWorkers }: WorkersContentProps) 
                                 {canEdit && <TableCell className="border-r py-2 text-right text-sm text-slate-700 dark:text-slate-300">{euro(worker.trasfertaRate)}</TableCell>}
                                 <TableCell className="border-r py-2" onClick={(e) => e.stopPropagation()}>
                                     <div className="flex items-center gap-2">
-                                        {canEdit && (
-                                            <Switch
-                                                checked={worker.isActive}
-                                                disabled={togglingId === worker.id}
-                                                onCheckedChange={(checked) => handleToggleStatus(worker, checked)}
-                                                aria-label="Attivo / inattivo"
-                                            />
-                                        )}
                                         <StatusBadge active={worker.isActive} />
                                     </div>
                                 </TableCell>
@@ -290,14 +282,6 @@ export default function WorkersContent({ initialWorkers }: WorkersContentProps) 
                             </div>
                             <div className="flex items-center justify-between border-t pt-1 dark:border-border" onClick={(e) => e.stopPropagation()}>
                                 <StatusBadge active={worker.isActive} />
-                                {canEdit && (
-                                    <Switch
-                                        checked={worker.isActive}
-                                        disabled={togglingId === worker.id}
-                                        onCheckedChange={(checked) => handleToggleStatus(worker, checked)}
-                                        aria-label="Attivo / inattivo"
-                                    />
-                                )}
                             </div>
                         </CardContent>
                     </Card>
