@@ -14,6 +14,7 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { format } from "date-fns";
 import { it } from "date-fns/locale";
+import { usePageActions } from "@/lib/context-menu/page-actions";
 import { useAuth } from "@/components/auth-provider";
 import { notify } from "@/lib/notify";
 import { createClient } from "@/lib/supabase/client";
@@ -24,8 +25,8 @@ import { buildAndDownloadDocumentationZip } from "@/lib/zip/build-documentation-
 import { JobSectionMenu, type SectionMenuGroup } from "@/components/jobs/JobSectionMenu";
 import { JobActionsMenu } from "@/components/jobs/JobActionsMenu";
 import { Badge } from "@/components/ui/badge";
-import { NotchTabs, NotchActions } from "@/components/ui/notch-tabs";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { NotchTabs, NotchActions } from "@/components/ui/notch-tabs";
 import { JobPortalDialog } from "@/components/guest-sites/JobPortalDialog";
 import { JOB_CATEGORY_LABELS, JOB_CATEGORY_BADGE_COLORS } from "@/lib/types";
 import { jobConformitaDocumentTypesApi } from "@/lib/services/job-conformita-document-types";
@@ -587,6 +588,14 @@ export default function JobDetailsPage() {
         }
     };
 
+    // Tasto destro: cambio di stato (solo admin e operativo), nel sottomenu «Stato commessa»
+    usePageActions(job && (userRole === 'admin' || userRole === 'operativo')
+        ? (['active', 'suspended', 'completed'] as const).map(st => ({
+            label: STATUS_LABEL[st], submenu: 'Stato commessa', contextOnly: true, current: job.status === st,
+            disabled: changingStatus, onClick: () => { void handleStatusChange(st) },
+        }))
+        : []);
+
     if (loading) {
         return (
             <DashboardLayout>
@@ -699,28 +708,7 @@ export default function JobDetailsPage() {
                             <Badge className={`shrink-0 text-xs ${JOB_CATEGORY_BADGE_COLORS[job.category]}`}>
                                 {JOB_CATEGORY_LABELS[job.category]}
                             </Badge>
-                            {(userRole === 'admin' || userRole === 'operativo') ? (
-                                <DropdownMenu>
-                                    <DropdownMenuTrigger asChild>
-                                        <button type="button" disabled={changingStatus} title="Cambia stato" className="rounded-full outline-none focus-visible:ring-2 focus-visible:ring-blue-400 disabled:opacity-60">
-                                            <Badge className={`cursor-pointer gap-1 text-xs ${statusColor(job.status)}`}>
-                                                {STATUS_LABEL[job.status] ?? job.status}
-                                                {changingStatus ? <Loader2 className="h-3 w-3 animate-spin" /> : <ChevronDown className="h-3 w-3" />}
-                                            </Badge>
-                                        </button>
-                                    </DropdownMenuTrigger>
-                                    <DropdownMenuContent align="end">
-                                        {(['active', 'suspended', 'completed'] as const).map(st => (
-                                            <DropdownMenuItem key={st} onClick={() => handleStatusChange(st)} className={job.status === st ? 'font-semibold' : ''}>
-                                                <span className={`mr-2 inline-block h-2 w-2 rounded-full ${statusColor(st)}`} />
-                                                {STATUS_LABEL[st]}
-                                            </DropdownMenuItem>
-                                        ))}
-                                    </DropdownMenuContent>
-                                </DropdownMenu>
-                            ) : (
-                                <Badge className={`shrink-0 text-xs ${statusColor(job.status)}`}>{STATUS_LABEL[job.status] ?? job.status}</Badge>
-                            )}
+                            <Badge className={`shrink-0 text-xs ${statusColor(job.status)}`}>{STATUS_LABEL[job.status] ?? job.status}</Badge>
                         </NotchActions>
                     </NotchTabs>
                             </div>

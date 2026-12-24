@@ -17,6 +17,12 @@ export interface PageAction {
   contextOnly?: boolean
   // Solo su PC (es. «Apri in nuova scheda»: su telefono e con il sito installato come app darebbe problemi)
   desktopOnly?: boolean
+  // Voci con la stessa scritta qui finiscono in un sottomenu tutto loro (es. «Stato commessa»), non in «Azioni della pagina»
+  submenu?: string
+  // Voce messa direttamente nel menu (es. «Nuova cartella»), non dentro «Azioni della pagina»
+  topLevel?: boolean
+  // Voce già attiva (nei sottomenu serve a mostrare quale è quella scelta)
+  current?: boolean
 }
 
 const registry = new Map<string, PageAction[]>()

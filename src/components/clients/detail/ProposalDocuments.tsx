@@ -1,5 +1,6 @@
 "use client"
 
+import { usePageActions } from "@/lib/context-menu/page-actions"
 import { RowActionsMenu } from "@/components/ui/row-actions"
 import { useState, useEffect, useRef, useMemo } from "react"
 import { Printer } from "lucide-react"
@@ -475,6 +476,10 @@ export function ProposalDocuments({ proposalId }: Props) {
     const hasUntyped = documents.some(d => !d.documentTypeId)
     const folderTypes = docTypes.filter(t => t.allowsFolders)
     const folderTypeForNew = (typeFilter !== 'all' && folderTypes.find(t => t.id === typeFilter)?.id) || folderTypes[0]?.id
+    // «Nuova cartella» sta nel tasto destro (il pulsante in alto non si vedeva)
+    usePageActions(folderTypes.length > 0
+        ? [{ label: 'Nuova cartella', icon: <FolderPlus className="h-4 w-4" />, topLevel: true, contextOnly: true, onClick: () => openNewFolder(folderTypeForNew!) }]
+        : [])
     const headCls = "border-r text-xs font-semibold uppercase tracking-wide text-slate-600"
 
     const openDocument = (doc: ProposalDocument, siblings: ProposalDocument[] = shownDocs) =>
@@ -542,11 +547,6 @@ export function ProposalDocuments({ proposalId }: Props) {
                         <div className="flex flex-wrap items-center gap-2 empty:hidden">
                             {anyFilterActive && (
                                 <Button variant="ghost" className="shrink-0 text-xs text-slate-600" onClick={resetFilters}>Azzera filtri</Button>
-                            )}
-                            {folderTypes.length > 0 && (
-                                <Button variant="outline" size="sm" onClick={() => openNewFolder(folderTypeForNew)}>
-                                    <FolderPlus className="mr-1.5 h-4 w-4" />Nuova cartella
-                                </Button>
                             )}
                         </div>
                         <DocumentBulkBar docs={selectedDocs} onClear={sel.clear} />

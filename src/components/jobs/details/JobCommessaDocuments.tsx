@@ -1,5 +1,6 @@
 "use client"
 
+import { usePageActions } from "@/lib/context-menu/page-actions"
 import { PhoneSearchPortal } from "@/components/layout/mobile-actions";
 import { Printer } from "lucide-react"
 import { DocumentBulkBar, useDocSelection, printOne, downloadOne } from "@/components/documents/DocumentBulkBar"
@@ -600,6 +601,10 @@ export function JobCommessaDocuments({ jobId, jobLabel }: JobCommessaDocumentsPr
   ]
 
   const filterType = typeFilter !== "all" && typeFilter !== UNTYPED_KEY ? docTypes.find(t => t.id === typeFilter) : undefined
+  // «Nuova cartella» sta nel tasto destro (il pulsante in alto a sinistra non si vedeva)
+  usePageActions(docTypes.some(t => t.allowsFolders)
+    ? [{ label: "Nuova cartella", icon: <FolderPlus className="h-4 w-4" />, topLevel: true, contextOnly: true, onClick: () => openNewFolder(filterType?.allowsFolders ? filterType.id : undefined) }]
+    : [])
   const folderOptions = folders.filter(f => !filterType || f.documentTypeId === filterType.id)
   const anyFilterActive = !!search.trim() || typeFilter !== "all" || folderFilter !== "all"
 
@@ -766,13 +771,6 @@ export function JobCommessaDocuments({ jobId, jobLabel }: JobCommessaDocumentsPr
             <>
               {/* Ricerca e comandi */}
               <div className="flex flex-wrap items-center gap-2 empty:hidden">
-                {docTypes.some(t => t.allowsFolders) && (
-                  <NotchActions>
-                    <NotchButton onClick={() => openNewFolder(filterType?.allowsFolders ? filterType.id : undefined)}>
-                      <FolderPlus />Nuova cartella
-                    </NotchButton>
-                  </NotchActions>
-                )}
                 <NotchSearch value={search} onChange={v => { setSearch(v); setPage(1) }} placeholder="Cerca per nome o nota" />
                 {anyFilterActive && (
                   <Button variant="ghost" className="shrink-0 text-xs text-slate-600" onClick={resetFilters}>Azzera filtri</Button>

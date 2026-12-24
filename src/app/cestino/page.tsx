@@ -146,7 +146,6 @@ function TrashTable({ rows, loading, onRestore, onHardDelete }: TrashTableProps)
             <TableHead className={head}>Elemento</TableHead>
             <TableHead className={`hidden w-56 md:table-cell ${head}`}>Eliminato</TableHead>
             <TableHead className={`hidden w-44 lg:table-cell ${head}`}>Scadenza</TableHead>
-            <TableHead className="w-48" />
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -157,6 +156,11 @@ function TrashTable({ rows, loading, onRestore, onHardDelete }: TrashTableProps)
             return (
               <TableRow key={row.section + row.id}>
                 <TableCell>
+                  {/* Ripristina ed Elimina si usano con il tasto destro sulla riga */}
+                  <RowActionsMenu items={[
+                    { label: "Ripristina", icon: <RotateCcw />, contextOnly: true, disabled: working, onClick: () => handleRestore(row) },
+                    { label: "Elimina definitivamente", icon: <X />, danger: true, contextOnly: true, disabled: working, onClick: () => setConfirm(row) },
+                  ]} />
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700 dark:bg-muted dark:text-slate-200">
                     <Icon className="h-3.5 w-3.5" />
                     {SINGULAR_LABELS[row.section]}
@@ -174,21 +178,6 @@ function TrashTable({ rows, loading, onRestore, onHardDelete }: TrashTableProps)
                   <Badge variant={days <= 3 ? "destructive" : days <= 7 ? "secondary" : "outline"} className="text-xs">
                     {days === 0 ? "Scaduto: da eliminare" : `${days} giorni`}
                   </Badge>
-                </TableCell>
-                <TableCell>
-                  <div className="flex items-center justify-end gap-2">
-                    <Button variant="outline" size="sm" onClick={() => handleRestore(row)} disabled={working} className="gap-1.5">
-                      {working ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RotateCcw className="h-3.5 w-3.5" />}
-                      Ripristina
-                    </Button>
-                    <Button
-                      variant="outline" size="sm" onClick={() => setConfirm(row)} disabled={working}
-                      className="gap-1.5 text-red-600 border-red-200 hover:bg-red-50"
-                    >
-                      <X className="h-3.5 w-3.5" />
-                      Elimina
-                    </Button>
-                  </div>
                 </TableCell>
               </TableRow>
             );

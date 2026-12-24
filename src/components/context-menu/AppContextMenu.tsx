@@ -251,14 +251,20 @@ function MenuView({ menu, onClose, router, onAlias, onCode, onNumber }: MenuView
   }
   // Le azioni del pulsante «Azioni» della pagina, con le stesse voci (non mentre si crea qualcosa)
   const pageActions = creating ? [] : getPageActions()
-  if (pageActions.length > 0) {
-    const sorted = [...pageActions.filter(a => !a.danger), ...pageActions.filter(a => a.danger)]
+  const toSub = (a: PageAction) => ({
+    key: a.label, label: a.current ? `${a.label} ✓` : a.label, icon: a.icon, disabled: a.disabled || a.current, danger: a.danger,
+    onSelect: () => runAction(a),
+  })
+  pageActions.filter(a => a.topLevel && !a.submenu).forEach(a => items.push({ key: `page-${a.label}`, group: "page", label: a.label, icon: a.icon, disabled: a.disabled, onSelect: () => runAction(a) }))
+  Array.from(new Set(pageActions.filter(a => a.submenu).map(a => a.submenu!))).forEach(name => {
+    items.push({ key: `page-sub-${name}`, group: "page", label: name, icon: <MenuIcon className="h-4 w-4" />, onSelect: () => {}, submenu: pageActions.filter(a => a.submenu === name).map(toSub) })
+  })
+  const plainActions = pageActions.filter(a => !a.submenu && !a.topLevel)
+  if (plainActions.length > 0) {
+    const sorted = [...plainActions.filter(a => !a.danger), ...plainActions.filter(a => a.danger)]
     items.push({
       key: "page-actions", group: "page", label: "Azioni della pagina", icon: <MenuIcon className="h-4 w-4" />, onSelect: () => {},
-      submenu: sorted.map(a => ({
-        key: a.label, label: a.label, icon: a.icon, disabled: a.disabled, danger: a.danger,
-        onSelect: () => runAction(a),
-      })),
+      submenu: sorted.map(toSub),
     })
   }
   items.push(

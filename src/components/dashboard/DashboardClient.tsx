@@ -16,6 +16,11 @@ import { usePhone } from "@/components/layout/mobile-actions";
 import { countExpiredTrash } from "@/lib/services/trash";
 import { formatCurrency } from "@/lib/utils/format";
 import { PurchaseRowActions } from "@/components/purchases/PurchaseRowActions";
+import { WorkerRowActions } from "@/components/workers/WorkerRowActions";
+import { RowActionsMenu } from "@/components/ui/row-actions";
+import { invoicesApi } from "@/lib/services/invoices";
+import { openStoredDocument } from "@/lib/open-stored-document";
+import { notify } from "@/lib/notify";
 import { PurchaseItemsDialog } from "@/components/purchases/PurchaseItemsDialog";
 import {
   Search, Loader2, Truck, ShoppingCart, Briefcase, FileText, AlertTriangle, FileEdit, Hourglass, ClipboardList, ChevronRight, CalendarX, CalendarDays, MessageSquareText, PackageCheck, ScanSearch, Trash2, type LucideIcon,
@@ -97,7 +102,24 @@ const SEARCH_SCOPES: { value: string; label: string; path: string }[] = [
   { value: "purchases", label: "Acquisti", path: "/purchases" },
 ];
 
-interface SearchHit { id: string; title: string; sub?: string; href: string; usage?: number; itemId?: string; purchaseId?: string }
+// Voci del tasto destro su una fattura trovata dalla ricerca (come nell'elenco Acquisti)
+function InvoiceHitActions({ id }: { id: string }) {
+  const openDoc = async () => {
+    try {
+      const urls = (await invoicesApi.getById(id)).documentUrls ?? [];
+      if (urls.length === 0) { notify.info("Nessun documento caricato per questa fattura"); return; }
+      urls.forEach(u => { void openStoredDocument(u); });
+    } catch { notify.error("Non sono riuscito ad aprire il documento"); }
+  };
+  return (
+    <RowActionsMenu items={[
+      { label: "Apri documento caricato", onClick: openDoc, contextOnly: true },
+      { label: "Modifica", href: `/invoices/${id}?edit=1`, newTab: true, contextOnly: true },
+    ]} />
+  );
+}
+
+interface SearchHit { id: string; title: string; sub?: string; href: string; usage?: number; itemId?: string; purchaseId?: string; invoiceId?: string; workerId?: string }
 
 // Risultati mentre si scrive: pochi, per capire al volo se e' quello che cerchi
 async function searchHits(scope: string, raw: string): Promise<SearchHit[]> {
@@ -112,7 +134,7 @@ async function searchHits(scope: string, raw: string): Promise<SearchHit[]> {
       if (!res.ok) return [];
       const json = await res.json() as { categories: { key: string; label: string }[]; results: { cat: string; id: string; title: string; subtitle?: string; href: string; usage?: number }[] };
       const label = (key: string) => json.categories.find(c => c.key === key)?.label ?? key;
-      return (json.results ?? []).map(r => ({ id: `${r.cat}-${r.id}`, title: r.title, sub: [label(r.cat), r.subtitle].filter(Boolean).join(" · "), href: r.href, usage: r.usage, itemId: r.cat === "articoli" ? r.id : undefined }));
+      return (json.results ?? []).map(r => ({ id: `${r.cat}-${r.id}`, title: r.title, sub: [label(r.cat), r.subtitle].filter(Boolean).join(" · "), href: r.href, usage: r.usage, itemId: r.cat === "articoli" ? r.id : undefined, purchaseId: r.cat === "acquisti" ? r.id : undefined, invoiceId: r.cat === "fatture" ? r.id : undefined, workerId: r.cat === "operai" ? r.id : undefined }));
     }
     case "inventory": {
       // Stessa ricerca tollerante della pagina Inventario (ordine libero, errori di battitura, jolly *)
@@ -282,7 +304,9 @@ export const DashboardClient = memo(function DashboardClient({ stats, todo }: Da
                   ) : (
                     <>
                       {hits.map(h => (
-                        <Link key={h.id} href={h.href} {...ctxItem(h.itemId, h.title)} {...(h.purchaseId ? { "data-ctx-row": "" } : {})} className="flex items-center gap-3 border-b px-4 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                        <Link key={h.id} href={h.href} {...ctxItem(h.itemId, h.title)} {...(h.purchaseId || h.invoiceId || h.workerId ? { "data-ctx-row": "" } : {})} className="flex items-center gap-3 border-b px-4 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                          {h.invoiceId && canSeePrices && <InvoiceHitActions id={h.invoiceId} />}
+                          {h.workerId && canSeePrices && <WorkerRowActions workerId={h.workerId} name={h.title} />}
                           {h.purchaseId && <PurchaseRowActions id={h.purchaseId} isOrder={false} canEdit={canSeePrices} onShowItems={() => setItemsDoc({ id: h.purchaseId!, title: [h.title, h.sub].filter(Boolean).join(" · ") })} />}
                           <span className="min-w-0 flex-1">
                             <span className="block truncate text-sm font-medium text-slate-800 dark:text-slate-100">{h.title}<MostUsedBadge usageCount={h.usage} /></span>
