@@ -1,40 +1,48 @@
-"use client"
+"use client";
 
 import { HardHat } from "lucide-react";
+import { RowActionsMenu } from "@/components/ui/row-actions";
+import { jobsApi } from "@/lib/services/jobs";
+import { notify } from "@/lib/notify";
 
 interface JobOnSiteToggleProps {
     onSite: boolean;
     canEdit: boolean;
-    disabled?: boolean;
-    onToggle: () => void;
 }
 
-// Elmetto: acceso = commessa «in cantiere» (operai al lavoro), mostrata per prima nelle ricerche
-export function JobOnSiteToggle({ onSite, canEdit, disabled, onToggle }: JobOnSiteToggleProps) {
-    const label = onSite ? "In cantiere: appare per prima nelle ricerche" : "Segna come in cantiere";
-    const look = onSite
-        ? "bg-amber-400 text-amber-950 border-amber-500"
-        : "bg-transparent text-slate-400 border-slate-200 dark:border-slate-700 hover:text-amber-600 hover:border-amber-400";
-
-    if (!canEdit) {
-        return onSite ? (
-            <span title="In cantiere" className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border bg-amber-400 text-amber-950 border-amber-500">
+// Elmetto (solo indicatore): acceso = commessa «in cantiere» (operai al lavoro), mostrata per prima nelle ricerche.
+// Si cambia con il tasto destro sulla commessa (vedi JobOnSiteActions).
+export function JobOnSiteToggle({ onSite, canEdit }: JobOnSiteToggleProps) {
+    if (onSite) {
+        return (
+            <span title="In cantiere: appare per prima nelle ricerche" className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border bg-amber-400 text-amber-950 border-amber-500">
                 <HardHat className="h-4 w-4" />
             </span>
-        ) : null;
+        );
     }
-
+    if (!canEdit) return null;
     return (
-        <button
-            type="button"
-            title={label}
-            aria-label={label}
-            aria-pressed={onSite}
-            disabled={disabled}
-            onClick={(e) => { e.stopPropagation(); onToggle(); }}
-            className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border transition-colors disabled:opacity-50 ${look}`}
-        >
+        <span title="Non in cantiere (tasto destro per cambiare)" className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-slate-200 text-slate-300 dark:border-slate-700">
             <HardHat className="h-4 w-4" />
-        </button>
+        </span>
+    );
+}
+
+// Voce del tasto destro «Segna come in cantiere / Togli da in cantiere» (nessun pulsante). Salva subito e avvisa con onChanged.
+export function JobOnSiteActions({ jobId, onSite, canEdit, onChanged }: { jobId: string; onSite: boolean; canEdit: boolean; onChanged: (next: boolean) => void }) {
+    const toggle = async () => {
+        const next = !onSite;
+        try {
+            await jobsApi.update(jobId, { onSite: next });
+            onChanged(next);
+            notify.success(next ? "Commessa segnata in cantiere" : "Commessa tolta da in cantiere");
+        } catch (err) {
+            notify.error(err instanceof Error ? err.message : "Errore durante l'aggiornamento della commessa");
+        }
+    };
+    return (
+        <RowActionsMenu items={[
+            { label: onSite ? "Togli da «in cantiere»" : "Segna come «in cantiere»", icon: <HardHat />, onClick: () => { void toggle(); }, contextOnly: true, hidden: !canEdit },
+        ]} />
     );
 }

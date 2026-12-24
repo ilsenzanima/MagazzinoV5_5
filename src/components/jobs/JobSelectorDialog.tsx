@@ -12,6 +12,8 @@ import { Job } from "@/lib/api";
 import { Search, Briefcase, Check, Loader2, HardHat } from "lucide-react";
 import { useState, useMemo, useDeferredValue, memo, useEffect } from "react";
 import { Badge } from "@/components/ui/badge";
+import { useAuth } from "@/components/auth-provider";
+import { JobOnSiteActions } from "@/components/jobs/JobOnSiteToggle";
 
 interface JobSelectorDialogProps {
   open: boolean;
@@ -25,6 +27,10 @@ interface JobSelectorDialogProps {
 export const JobSelectorDialog = memo(function JobSelectorDialog({ open, onOpenChange, onSelect, jobs, onSearch, loading }: JobSelectorDialogProps) {
   const [searchTerm, setSearchTerm] = useState("");
   const deferredSearchTerm = useDeferredValue(searchTerm);
+  const { userRole } = useAuth();
+  const canEdit = userRole === "admin" || userRole === "operativo";
+  // «In cantiere» cambiato col tasto destro: si vede subito, senza ricaricare l'elenco
+  const [onSiteOverride, setOnSiteOverride] = useState<Record<string, boolean>>({});
 
   // Effect for server-side search
   useEffect(() => {
@@ -104,7 +110,8 @@ export const JobSelectorDialog = memo(function JobSelectorDialog({ open, onOpenC
                 filteredJobs.map((job) => (
                   <TableRow key={job.id} className="cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800" onClick={() => onSelect(job)}>
                     <TableCell className="font-mono text-xs font-bold text-blue-600 dark:text-blue-400">
-                      {job.onSite && <HardHat className="mr-1 inline h-3.5 w-3.5 text-amber-500" aria-label="In cantiere" />}{job.code}
+                      <JobOnSiteActions jobId={job.id} onSite={onSiteOverride[job.id] ?? !!job.onSite} canEdit={canEdit} onChanged={v => setOnSiteOverride(prev => ({ ...prev, [job.id]: v }))} />
+                      {(onSiteOverride[job.id] ?? job.onSite) && <HardHat className="mr-1 inline h-3.5 w-3.5 text-amber-500" aria-label="In cantiere" />}{job.code}
                     </TableCell>
                     <TableCell className="font-medium">{job.name}</TableCell>
                     <TableCell className="text-sm text-slate-500">{job.description || '-'}</TableCell>
