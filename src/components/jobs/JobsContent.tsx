@@ -4,10 +4,10 @@ import { notify } from "@/lib/notify";
 import { useState, useEffect, useMemo, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Briefcase, Calendar, Building, MapPin, Plus, Loader2, ArrowUp, ArrowDown, ArrowUpDown, Link2 } from "lucide-react";
+import { Briefcase, Calendar, Building, MapPin, Plus, Loader2, ArrowUp, ArrowDown, ArrowUpDown, Link2, HardHat } from "lucide-react";
 import { RowActionsMenu } from "@/components/ui/row-actions";
 import { Badge } from "@/components/ui/badge";
-import { JobOnSiteToggle, JobOnSiteActions } from "@/components/jobs/JobOnSiteToggle";
+import { JobOnSiteToggle } from "@/components/jobs/JobOnSiteToggle";
 import { ListPageHeader } from "@/components/ui/list-page-header";
 import { ListsLink } from "@/components/lists/ListsLink";
 import { FloatingAddButton } from "@/components/ui/floating-add-button";
@@ -63,13 +63,26 @@ const STATUS_CONFIG = {
 
 type JobStatus = keyof typeof STATUS_CONFIG;
 
-// Voci del tasto destro su una commessa dell'elenco: «Stato commessa» (nessun pulsante)
-function JobStatusActions({ job, canEdit, disabled, onChange }: { job: Job; canEdit: boolean; disabled: boolean; onChange: (s: JobStatus) => void }) {
+// Voci del tasto destro su una commessa dell'elenco (un solo gruppo per riga): «in cantiere» e «Stato commessa»
+function JobStatusActions({ job, canEdit, disabled, onChange, onSiteChange }: { job: Job; canEdit: boolean; disabled: boolean; onChange: (s: JobStatus) => void; onSiteChange: (v: boolean) => void }) {
+  const toggleOnSite = async () => {
+    const next = !job.onSite;
+    try {
+      await jobsApi.update(job.id, { onSite: next });
+      onSiteChange(next);
+      notify.success(next ? "Commessa segnata in cantiere" : "Commessa tolta da in cantiere");
+    } catch (err) {
+      notify.error(err instanceof Error ? err.message : "Errore durante l'aggiornamento della commessa");
+    }
+  };
   return (
-    <RowActionsMenu items={(Object.keys(STATUS_CONFIG) as JobStatus[]).map(st => ({
-      label: STATUS_CONFIG[st].label, submenu: "Stato commessa", contextOnly: true, hidden: !canEdit,
-      current: job.status === st, disabled, onClick: () => onChange(st),
-    }))} />
+    <RowActionsMenu items={[
+      { label: job.onSite ? "Togli da «in cantiere»" : "Segna come «in cantiere»", icon: <HardHat />, onClick: () => { void toggleOnSite(); }, contextOnly: true, hidden: !canEdit || job.status !== 'active', disabled },
+      ...(Object.keys(STATUS_CONFIG) as JobStatus[]).map(st => ({
+        label: STATUS_CONFIG[st].label, submenu: "Stato commessa", contextOnly: true, hidden: !canEdit,
+        current: job.status === st, disabled, onClick: () => onChange(st),
+      })),
+    ]} />
   );
 }
 
@@ -394,10 +407,9 @@ export default function JobsContent({ initialJobs, initialTotal }: JobsContentPr
                 ) : jobs.map((job) => (
                   <TableRow key={job.id} className="cursor-pointer" data-ctx-href={`/jobs/${job.id}`} onClick={() => router.push(`/jobs/${job.id}`)}>
                     <TableCell className="border-r py-2 text-center" onClick={(e) => e.stopPropagation()}>
-                      <JobStatusActions job={job} canEdit={canEdit} disabled={updatingStatus === job.id} onChange={(st) => handleStatusChange(job, st)} />
+                      <JobStatusActions job={job} canEdit={canEdit} disabled={updatingStatus === job.id} onChange={(st) => handleStatusChange(job, st)} onSiteChange={(v) => setJobs(prev => prev.map(j => j.id === job.id ? { ...j, onSite: v } : j))} />
                       {job.status === 'active' && (
-                        <><JobOnSiteToggle onSite={!!job.onSite} canEdit={canEdit} />
-                        <JobOnSiteActions jobId={job.id} onSite={!!job.onSite} canEdit={canEdit} onChanged={(v) => setJobs(prev => prev.map(j => j.id === job.id ? { ...j, onSite: v } : j))} /></>
+                        <JobOnSiteToggle onSite={!!job.onSite} canEdit={canEdit} />
                       )}
                     </TableCell>
                     <TableCell className="border-r py-2" onClick={(e) => e.stopPropagation()}>
@@ -457,14 +469,13 @@ export default function JobsContent({ initialJobs, initialTotal }: JobsContentPr
                     </div>
                     <div className="flex shrink-0 items-center gap-1.5">
                       {job.status === 'active' && (
-                        <><JobOnSiteToggle onSite={!!job.onSite} canEdit={canEdit} />
-                        <JobOnSiteActions jobId={job.id} onSite={!!job.onSite} canEdit={canEdit} onChanged={(v) => setJobs(prev => prev.map(j => j.id === job.id ? { ...j, onSite: v } : j))} /></>
+                        <JobOnSiteToggle onSite={!!job.onSite} canEdit={canEdit} />
                       )}
                       <Badge className={`shrink-0 text-[10px] ${JOB_CATEGORY_BADGE_COLORS[job.category]}`}>{JOB_CATEGORY_LABELS[job.category]}</Badge>
                     </div>
                   </div>
                   <div className="mt-2" onClick={(e) => e.stopPropagation()}>
-                    <JobStatusActions job={job} canEdit={canEdit} disabled={updatingStatus === job.id} onChange={(st) => handleStatusChange(job, st)} />
+                    <JobStatusActions job={job} canEdit={canEdit} disabled={updatingStatus === job.id} onChange={(st) => handleStatusChange(job, st)} onSiteChange={(v) => setJobs(prev => prev.map(j => j.id === job.id ? { ...j, onSite: v } : j))} />
                     <StatusBadge status={job.status} />
                   </div>
                 </CardHeader>
