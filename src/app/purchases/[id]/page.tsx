@@ -42,8 +42,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogT
 import { FieldTip } from "@/components/ui/field-tip";
 import { HelpTip } from "@/components/ui/help-tip";
 import { Badge } from "@/components/ui/badge";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { RowActionsButton } from "@/components/ui/row-actions";
+import { RowActionsMenu } from "@/components/ui/row-actions";
 import { AlertDialog, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { complianceApi, ComplianceDocument } from "@/lib/services/compliance";
 import { createClient } from "@/lib/supabase/client";
@@ -694,33 +693,13 @@ export default function PurchaseDetailPage() {
         }
         return (
             <div className="flex justify-end">
-                <DropdownMenu>
-                    <DropdownMenuTrigger asChild><RowActionsButton aria-label="Azioni riga" /></DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                        <DropdownMenuItem onClick={() => requestEdit(item)} disabled={item.transportApplied}>
-                            <Pen className="mr-2 h-4 w-4" />Modifica
-                        </DropdownMenuItem>
-                        {!isOrder && !item.returnedAt && (
-                            <DropdownMenuItem onClick={() => guardAction(() => openReturnDialog(item))}>
-                                <Undo2 className="mr-2 h-4 w-4" />Registra reso
-                            </DropdownMenuItem>
-                        )}
-                        {item.returnedAt && (
-                            <DropdownMenuItem onClick={() => guardAction(() => openReturnDialog(item, true))}>
-                                <Pen className="mr-2 h-4 w-4" />Modifica reso
-                            </DropdownMenuItem>
-                        )}
-                        <DropdownMenuSeparator />
-                        {item.returnedAt && (
-                            <DropdownMenuItem onClick={() => setCancelReturnItemId(item.id)} className="text-red-600 focus:text-red-600">
-                                <RotateCcw className="mr-2 h-4 w-4" />Elimina reso
-                            </DropdownMenuItem>
-                        )}
-                        <DropdownMenuItem onClick={() => { setItemToDelete(item.id); setDeleteItemDialogOpen(true); }} className="text-red-600 focus:text-red-600">
-                            <Trash2 className="mr-2 h-4 w-4" />Elimina riga
-                        </DropdownMenuItem>
-                    </DropdownMenuContent>
-                </DropdownMenu>
+                <RowActionsMenu ariaLabel="Azioni riga" items={[
+                    { label: "Modifica", icon: <Pen />, onClick: () => requestEdit(item), disabled: item.transportApplied },
+                    { label: "Registra reso", icon: <Undo2 />, onClick: () => guardAction(() => openReturnDialog(item)), hidden: isOrder || !!item.returnedAt },
+                    { label: "Modifica reso", icon: <Pen />, onClick: () => guardAction(() => openReturnDialog(item, true)), hidden: !item.returnedAt },
+                    { label: "Elimina reso", icon: <RotateCcw />, onClick: () => setCancelReturnItemId(item.id), danger: true, hidden: !item.returnedAt },
+                    { label: "Elimina riga", icon: <Trash2 />, onClick: () => { setItemToDelete(item.id); setDeleteItemDialogOpen(true); }, danger: true },
+                ]} />
             </div>
         );
     };
@@ -972,7 +951,7 @@ export default function PurchaseDetailPage() {
                                         </NotchButton>
                                     </>
                                 ) : (
-                                    <ActionsMenu items={[
+                                    <ActionsMenu rightClick={false} items={[
                                         { label: "Modifica", icon: <Pen />, onClick: startEditingHeader },
                                         { label: "Elimina", icon: <Trash2 />, onClick: () => setDeleteDialogOpen(true), danger: true },
                                     ]} />
