@@ -92,7 +92,7 @@ export function VansView({ tabs }: { tabs: Tabs }) {
                             </TableHeader>
                             <TableBody>
                                 {rows.map(v => (
-                                    <TableRow key={v.id} className="cursor-pointer" onClick={() => router.push(`/load-notes/furgoni/${v.id}`)}>
+                                    <TableRow key={v.id} className="cursor-pointer" data-ctx-href={`/load-notes/furgoni/${v.id}`} onClick={() => router.push(`/load-notes/furgoni/${v.id}`)}>
                                         <TableCell className="border-r py-2 text-sm font-medium">
                                             <span className="flex items-center gap-2"><Truck className="h-4 w-4 shrink-0 text-blue-600" /><span className="truncate">{v.name}</span></span>
                                         </TableCell>
@@ -110,7 +110,7 @@ export function VansView({ tabs }: { tabs: Tabs }) {
                     {/* Schede: telefono */}
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:hidden">
                         {rows.map(v => (
-                            <Card key={v.id} className="cursor-pointer border-slate-200 transition-shadow hover:shadow-md dark:border-slate-700" onClick={() => router.push(`/load-notes/furgoni/${v.id}`)}>
+                            <Card key={v.id} className="cursor-pointer border-slate-200 transition-shadow hover:shadow-md dark:border-slate-700" data-ctx-href={`/load-notes/furgoni/${v.id}`} onClick={() => router.push(`/load-notes/furgoni/${v.id}`)}>
                                 <CardContent className="p-4">
                                     <div className="flex items-center gap-2">
                                         <Truck className="h-4 w-4 shrink-0 text-blue-600" />

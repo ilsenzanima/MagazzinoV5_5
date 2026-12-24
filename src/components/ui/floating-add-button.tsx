@@ -34,7 +34,9 @@ export function FloatingAddButton({ href, onClick, label, actions, icon, variant
     useMobileActions(
         actions && actions.length > 0
             ? actions.map(a => ({ label: a.label, href: a.href, onClick: a.onClick, icon, danger: variant === "danger" }))
-            : [{ label: label ?? "Nuovo", href, onClick, icon, danger: variant === "danger" }]
+            : [{ label: label ?? "Nuovo", href, onClick, icon, danger: variant === "danger" }],
+        // Il pulsante blu si usa da solo: le sue voci non vanno nel tasto destro
+        { rightClick: false }
     );
     if (actions && actions.length > 0) {
         return <FloatingAddMenu actions={actions} icon={icon} variant={variant} />;

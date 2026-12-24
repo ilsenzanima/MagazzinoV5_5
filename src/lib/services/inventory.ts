@@ -732,7 +732,9 @@ export const inventoryApi = {
             jobId: m.job_id,
             jobCode: m.job_code,
             jobDescription: m.job_description,
-            isFictitious: m.is_fictitious
+            isFictitious: m.is_fictitious,
+            purchaseId: m.purchase_id ?? undefined,
+            deliveryNoteId: m.delivery_note_id ?? undefined
         }));
     },
 

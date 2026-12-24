@@ -77,6 +77,31 @@ Il menu a sinistra è diviso in gruppi:
 
 **Impostazioni**, **Guida** e (per gli admin) **Strumenti admin** si aprono dal menu che compare toccando il tuo nome in alto a destra. Da telefono il menu è quello in basso, con la lente per la ricerca. Questa guida segue lo stesso ordine.
 
+## Il tasto destro (o la pressione lunga)
+
+Su quasi tutto il sito il tasto destro del mouse apre il menu del Magazzino, non quello del browser.
+
+- Su un **link o una riga cliccabile** trovi «Apri», «Apri in nuova scheda» e «Copia indirizzo».
+- Su un **materiale** (righe delle bolle, delle analisi costi e dell'elenco articoli) trovi «Alias», «Aggiungi codice produttore», «Scorta minima», «Pezzi per scatola» (solo admin e operativo), «Apri scheda articolo in nuova scheda» e «Copia codice» / «Copia nome». Si apre in una nuova scheda per non perdere la bolla o l'analisi che stai compilando.
+- Ovunque trovi «Copia» (se hai selezionato del testo), «Seleziona tutto», «Indietro», «Avanti», «Ricarica» e «Segnala».
+- Mentre **crei o modifichi** qualcosa (nuova bolla, acquisto, fattura, commessa...) il menu non apre mai nulla nella stessa pagina, così non perdi il lavoro: restano solo le voci che aprono una nuova scheda, più Copia, Seleziona tutto e Segnala.
+- Nei **documenti** di commessa e cantiere, nei DDT, nelle offerte, nelle analisi costi e nelle offerte fornitore il tasto destro su una riga offre le stesse voci del pulsante «Azioni».
+- In **Presenze** il tasto destro su una cella del calendario apre un menu rapido: scegli una sola voce per quel giorno (Ferie/Permesso, Malattia, Infortunio, Corso, Visita medica, Sciopero, Assenza), apri i dettagli della giornata o svuotala. Solo per chi può modificare le presenze.
+- Nei **corsi** e nelle **visite mediche** di un operaio il tasto destro su una riga offre Modifica ed Elimina; in **Utenti e operai** le stesse voci del pulsante «Azioni».
+- Su ogni **articolo** trovi anche «**Crea variante / modello**»: apre la creazione di un nuovo articolo partendo da quello, saltando il primo passo della procedura guidata.
+- Nella scheda articolo, un clic su un **lotto** o su un **movimento** apre un piccolo menu: «Apri» (stessa scheda) o «Apri in nuova scheda» per la bolla di riferimento. Su telefono si apre direttamente.
+- In **Acquisti e ordini** il tasto destro su una riga offre: «Apri documento caricato» (il DDT, se presente), «Materiali in bolla» (l'elenco dei materiali in una finestra, utile quando in tabella non c'è spazio), «Converti in Acquisto» (solo ordini) e «Modifica». Le stesse voci (senza Converti) ci sono sui risultati «Acquisti» della ricerca in Panoramica.
+- In **Movimentazione** il tasto destro su una bolla offre anche «Materiali in bolla» (elenco in una finestra) e «Sposta articoli» (apre la bolla già in modalità di selezione, per le bolle con commessa). Nelle **Note di carico** trovi Modifica, Archivia (o Riapri) ed Elimina, che chiede conferma.
+- Su un **operaio** (elenco Operai, e nome in Presenze) il tasto destro offre: Apri, Apri in nuova scheda (solo PC), «Corsi e visite mediche» (i corsi con il giorno in cui sono stati fatti e la data dell'ultima visita medica), «Info annuali» (le statistiche dell'anno in un elenco) e, solo nell'elenco Operai, «Segna come attivo / inattivo».
+- Nel **Cronoprogramma** un clic sulla riga di una commessa non la apre più da solo: usa il tasto destro sulla barra (Apri, Apri in nuova scheda su PC).
+- Nella pagina di una **commessa** il tasto destro ha «Stato commessa» (Attiva, Sospesa, Completata); nei **documenti** (commesse e offerte) c'è «Nuova cartella»; nel **Cestino** Ripristina ed Elimina definitivamente stanno nel tasto destro sulla riga.
+- Nelle **pagine di dettaglio** (articolo, acquisto, fattura, bolla, commessa...) trovi il sottomenu «**Azioni della pagina**»: contiene le stesse voci del pulsante «Azioni» in alto, che resta al suo posto. Le voci del pulsante blu flottante (es. «Aggiungi articolo») non ci sono: per quelle si usa solo il pulsante blu.
+- Negli **elenchi** (articoli, movimentazione, archivio analisi costi, cestino) il tasto destro su una riga offre le stesse voci del pulsante «Azioni» di fine riga. Negli articoli e nelle bolle c'è anche «**Modifica**»: apre la modifica direttamente, in una nuova scheda (solo per chi può modificare).
+- «**Segnala questo elemento**»: tasto destro su un pulsante, una riga o una cella. La segnalazione indica proprio quell'elemento (lo evidenzia nella pagina) e aggiunge in automatico le misure dello schermo e il browser, così chi la legge capisce cosa non va. Quello che scrivi nei campi non viene mai registrato.
+- Dentro i **campi di testo** resta il menu normale del browser (Taglia, Copia, Incolla...).
+- Tenendo premuto **Maiusc** mentre clicchi, si apre sempre il menu del browser.
+- Su **telefono e tablet** si usa la pressione lunga (circa mezzo secondo) su un link o una riga.
+
 ## In breve
 
 - Acquisto crea lotti, bolla li consuma, il prezzo segue il lotto.

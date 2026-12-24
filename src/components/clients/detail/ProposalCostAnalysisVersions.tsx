@@ -9,8 +9,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog"
 import { Checkbox } from "@/components/ui/checkbox"
 import { InlineNote } from "@/components/jobs/details/JobDocuments"
-import { RowActionsButton, SelectionBar, BulkButton } from "@/components/ui/row-actions"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { RowActionsMenu, SelectionBar, BulkButton } from "@/components/ui/row-actions"
 import { Loader2, Calculator, Pencil, Trash2, ArrowUp, ArrowDown, ArrowUpDown, Download, Printer } from "lucide-react"
 import { clientProposalsApi } from "@/lib/services/client-proposals"
 import { buildExportInputs, downloadCostAnalysesPdf, printCostAnalysesPdf } from "@/lib/cost-analysis-export"
@@ -225,17 +224,13 @@ export function ProposalCostAnalysisVersions({ proposalId, jobId, jobLabel, onEd
                                 <TableCell className="border-r py-2 text-sm text-slate-600 dark:text-slate-300">{new Date(v.createdAt).toLocaleDateString('it-IT')}</TableCell>
                                 <TableCell className="py-2">
                                     <div className="flex items-center justify-end" onClick={e => e.stopPropagation()}>
-                                        <DropdownMenu>
-                                            <DropdownMenuTrigger asChild><RowActionsButton aria-label="Azioni analisi costi" /></DropdownMenuTrigger>
-                                            <DropdownMenuContent align="end">
-                                                <DropdownMenuItem onClick={() => setOpenVersionId(v.id)}><Calculator className="mr-2 h-4 w-4" />Apri</DropdownMenuItem>
-                                                <DropdownMenuItem disabled={exporting} onClick={() => runExport([v], 'download')}><Download className="mr-2 h-4 w-4" />Scarica PDF</DropdownMenuItem>
-                                                <DropdownMenuItem disabled={exporting} onClick={() => runExport([v], 'print')}><Printer className="mr-2 h-4 w-4" />Stampa</DropdownMenuItem>
-                                                <DropdownMenuItem onClick={() => openEdit(v)}><Pencil className="mr-2 h-4 w-4" />Modifica</DropdownMenuItem>
-                                                <DropdownMenuSeparator />
-                                                <DropdownMenuItem onClick={() => setDeleteTarget(v)} className="text-red-600 focus:text-red-600"><Trash2 className="mr-2 h-4 w-4" />Elimina</DropdownMenuItem>
-                                            </DropdownMenuContent>
-                                        </DropdownMenu>
+                                        <RowActionsMenu ariaLabel="Azioni analisi costi" items={[
+                                            { label: "Apri", icon: <Calculator />, onClick: () => setOpenVersionId(v.id) },
+                                            { label: "Scarica PDF", icon: <Download />, disabled: exporting, onClick: () => runExport([v], 'download') },
+                                            { label: "Stampa", icon: <Printer />, disabled: exporting, onClick: () => runExport([v], 'print') },
+                                            { label: "Modifica", icon: <Pencil />, onClick: () => openEdit(v) },
+                                            { label: "Elimina", icon: <Trash2 />, danger: true, onClick: () => setDeleteTarget(v) },
+                                        ]} />
                                     </div>
                                 </TableCell>
                             </TableRow>

@@ -1,6 +1,7 @@
 "use client"
 
 import { notify } from "@/lib/notify";
+import { ctxItem } from "@/lib/context-menu/targets"
 
 import DashboardLayout from "@/components/layout/DashboardLayout";
 import { NotchTabs, NotchActions, NotchButton } from "@/components/ui/notch-tabs";
@@ -813,7 +814,7 @@ function NewPurchaseContent() {
                                                 : null;
                                             const packsShown = line.packQuantity ? (packsFromQuantity(line.quantity, line.packQuantity)?.toString() ?? "") : "";
                                             return (
-                                                <TableRow key={line.tempId} className="group">
+                                                <TableRow key={line.tempId} {...ctxItem(line.itemId, line.itemName, line.itemCode)} className="group">
                                                     {/* Materiale */}
                                                     <TableCell
                                                         className="cursor-pointer select-none py-2"

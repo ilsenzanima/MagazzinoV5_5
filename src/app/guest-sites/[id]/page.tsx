@@ -111,6 +111,15 @@ function GuestSiteDetailContent() {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [id, userRole]);
 
+    // «Modifica info» dal tasto destro sull'elenco: la pagina si apre già con la finestra di modifica (?edit=1)
+    const editRequested = useRef(false);
+    useEffect(() => {
+        if (editRequested.current || !site) return;
+        if (new URLSearchParams(window.location.search).get("edit") !== "1") return;
+        const t = setTimeout(() => { if (editRequested.current) return; editRequested.current = true; setEditingDetails(true); }, 0);
+        return () => clearTimeout(t);
+    }, [site]);
+
     const loadData = async () => {
         try {
             setLoading(true);

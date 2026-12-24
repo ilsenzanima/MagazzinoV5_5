@@ -15,8 +15,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { FloatingAddButton } from "@/components/ui/floating-add-button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { RowActionsButton } from "@/components/ui/row-actions"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { RowActionsMenu, type RowActionItem } from "@/components/ui/row-actions"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { REQUIRED_DAILY_HOURS } from "@/lib/services/attendance-check"
 import { CreateUserDialog } from "@/components/admin/CreateUserDialog"
@@ -149,6 +148,14 @@ export function UtentiOperai() {
   const freeUsers = profiles.filter(p => !p.worker_id)
   const freeWorkers = workers.filter(w => w.is_active && (!linkedWorkerIds.has(w.id) || w.id === editing?.worker_id))
 
+  // Le voci di una riga (menu «Azioni» su telefono, tasto destro su PC)
+  const rowItems = (p: Profile | undefined, w: Worker | undefined): RowActionItem[] => p ? [
+    { label: "Modifica", onClick: () => openEdit(p) },
+    { label: "Elimina utente", onClick: () => removeUser(p), disabled: p.role === "admin", danger: true },
+  ] : [
+    { label: "Collega a un utente", onClick: () => { setLinkingWorker(w!); setLinkUser("") }, hidden: !(linkAvailable && freeUsers.length > 0) },
+  ]
+
   return (
     <div className="space-y-3">
       {!linkAvailable && (
@@ -163,7 +170,7 @@ export function UtentiOperai() {
         {loading ? (
           <div className="py-10 text-center"><Loader2 className="mx-auto h-6 w-6 animate-spin text-slate-400" /></div>
         ) : rows.map(({ key, profile: p, worker: w }) => (
-          <div key={key} className="rounded-xl border bg-card p-4 shadow-sm">
+          <div key={key} data-ctx-row className="rounded-xl border bg-card p-4 shadow-sm">
             <div className="flex items-start gap-3">
               <Avatar className="h-9 w-9 shrink-0"><AvatarFallback>{(p ? profileName(p) : workerName(w!)).charAt(0).toUpperCase()}</AvatarFallback></Avatar>
               <div className="min-w-0 flex-1">
@@ -172,19 +179,7 @@ export function UtentiOperai() {
               </div>
               {p && <Badge variant={p.role === "admin" ? "default" : "secondary"} className="shrink-0">{p.role}</Badge>}
               {(p || (linkAvailable && freeUsers.length > 0)) && (
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild><RowActionsButton /></DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-52">
-                    {p ? (
-                      <>
-                        <DropdownMenuItem onClick={() => openEdit(p)} className="gap-2"><Pencil className="h-4 w-4" />Modifica</DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => removeUser(p)} disabled={p.role === "admin"} className="gap-2 text-red-600 focus:text-red-600"><Trash2 className="h-4 w-4" />Elimina utente</DropdownMenuItem>
-                      </>
-                    ) : (
-                      <DropdownMenuItem onClick={() => { setLinkingWorker(w!); setLinkUser("") }} className="gap-2"><Link2 className="h-4 w-4" />Collega a un utente</DropdownMenuItem>
-                    )}
-                  </DropdownMenuContent>
-                </DropdownMenu>
+                <RowActionsMenu items={rowItems(p, w)} />
               )}
             </div>
             {w && (
@@ -245,6 +240,8 @@ export function UtentiOperai() {
                   )}
                 </TableCell>
                 <TableCell className="py-2">
+                  {/* Voci del tasto destro sulla riga (i pulsanti accanto restano) */}
+                  <RowActionsMenu items={rowItems(p, w).map(i => ({ ...i, contextOnly: true }))} />
                   <div className="flex items-center justify-end gap-1">
                     {p ? (
                       <>

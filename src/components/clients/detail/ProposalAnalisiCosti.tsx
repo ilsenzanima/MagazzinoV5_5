@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect, useMemo, useCallback, useRef } from "react"
+import { ctxItem } from "@/lib/context-menu/targets"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -87,7 +88,7 @@ function MaterialTable({ rows, onUpdate, onDelete, onAdd }: { rows: CostAnalysis
                         const label = row.itemModel ? `${row.itemName} (${row.itemModel})` : row.itemName
                         const stripe = idx % 2 === 1 ? 'bg-slate-50/80 dark:bg-slate-800/30' : ''
                         return (
-                            <tr key={row.id} className={`border-b border-slate-100 dark:border-slate-800 ${stripe}`}>
+                            <tr key={row.id} {...ctxItem(row.itemId, row.itemName)} className={`border-b border-slate-100 dark:border-slate-800 ${stripe}`}>
                                 <td className="p-2 text-slate-800 dark:text-slate-200 text-sm leading-snug">{label}</td>
                                 <td className="p-2 text-right whitespace-nowrap">
                                     {row.maxPurchasePrice !== null ? <span className="text-xs font-mono text-slate-600">{fmt(row.maxPurchasePrice)}<span className="text-slate-400 text-[10px] ml-0.5">{unitPfx}</span></span> : <Badge variant="outline" className="text-xs text-slate-400 border-slate-300">N/D</Badge>}

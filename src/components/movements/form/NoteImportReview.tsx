@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowLeft, AlertTriangle, Plus, X } from "lucide-react";
+import { ctxItem } from "@/lib/context-menu/targets"
 import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -129,7 +130,7 @@ export function NoteImportReview({ plan, totals, onChange, onBack, onConfirm, li
                     const sum = e.rows.reduce((s, r) => s + (parseFloat(r.qty) || 0), 0);
                     const skipped = e.decision === "skip";
                     return (
-                        <div key={e.item.id} className={`rounded-lg border p-3 ${skipped ? "opacity-70" : ""}`}>
+                        <div key={e.item.id} {...ctxItem(e.item.inventoryId, e.item.inventoryName, e.item.inventoryCode)} className={`rounded-lg border p-3 ${skipped ? "opacity-70" : ""}`}>
                             <div className="flex flex-wrap items-start justify-between gap-2">
                                 <div className="min-w-0">
                                     <p className="text-sm font-semibold">

@@ -1,6 +1,7 @@
 "use client";
 
 import { MostUsedBadge } from "@/components/inventory/MostUsedBadge";
+import { ctxItem } from "@/lib/context-menu/targets"
 import { memo, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import Link from "next/link";
@@ -14,6 +15,13 @@ import { NovitaCard } from "@/components/dashboard/NovitaCard";
 import { usePhone } from "@/components/layout/mobile-actions";
 import { countExpiredTrash } from "@/lib/services/trash";
 import { formatCurrency } from "@/lib/utils/format";
+import { PurchaseRowActions } from "@/components/purchases/PurchaseRowActions";
+import { WorkerRowActions } from "@/components/workers/WorkerRowActions";
+import { RowActionsMenu } from "@/components/ui/row-actions";
+import { invoicesApi } from "@/lib/services/invoices";
+import { openStoredDocument } from "@/lib/open-stored-document";
+import { notify } from "@/lib/notify";
+import { PurchaseItemsDialog } from "@/components/purchases/PurchaseItemsDialog";
 import {
   Search, Loader2, Truck, ShoppingCart, Briefcase, FileText, AlertTriangle, FileEdit, Hourglass, ClipboardList, ChevronRight, CalendarX, CalendarDays, MessageSquareText, PackageCheck, ScanSearch, Trash2, type LucideIcon,
 } from "lucide-react";
@@ -94,7 +102,24 @@ const SEARCH_SCOPES: { value: string; label: string; path: string }[] = [
   { value: "purchases", label: "Acquisti", path: "/purchases" },
 ];
 
-interface SearchHit { id: string; title: string; sub?: string; href: string; usage?: number }
+// Voci del tasto destro su una fattura trovata dalla ricerca (come nell'elenco Acquisti)
+function InvoiceHitActions({ id }: { id: string }) {
+  const openDoc = async () => {
+    try {
+      const urls = (await invoicesApi.getById(id)).documentUrls ?? [];
+      if (urls.length === 0) { notify.info("Nessun documento caricato per questa fattura"); return; }
+      urls.forEach(u => { void openStoredDocument(u); });
+    } catch { notify.error("Non sono riuscito ad aprire il documento"); }
+  };
+  return (
+    <RowActionsMenu items={[
+      { label: "Apri documento caricato", onClick: openDoc, contextOnly: true },
+      { label: "Modifica", href: `/invoices/${id}?edit=1`, newTab: true, contextOnly: true },
+    ]} />
+  );
+}
+
+interface SearchHit { id: string; title: string; sub?: string; href: string; usage?: number; itemId?: string; purchaseId?: string; invoiceId?: string; workerId?: string }
 
 // Risultati mentre si scrive: pochi, per capire al volo se e' quello che cerchi
 async function searchHits(scope: string, raw: string): Promise<SearchHit[]> {
@@ -109,12 +134,12 @@ async function searchHits(scope: string, raw: string): Promise<SearchHit[]> {
       if (!res.ok) return [];
       const json = await res.json() as { categories: { key: string; label: string }[]; results: { cat: string; id: string; title: string; subtitle?: string; href: string; usage?: number }[] };
       const label = (key: string) => json.categories.find(c => c.key === key)?.label ?? key;
-      return (json.results ?? []).map(r => ({ id: `${r.cat}-${r.id}`, title: r.title, sub: [label(r.cat), r.subtitle].filter(Boolean).join(" · "), href: r.href, usage: r.usage }));
+      return (json.results ?? []).map(r => ({ id: `${r.cat}-${r.id}`, title: r.title, sub: [label(r.cat), r.subtitle].filter(Boolean).join(" · "), href: r.href, usage: r.usage, itemId: r.cat === "articoli" ? r.id : undefined, purchaseId: r.cat === "acquisti" ? r.id : undefined, invoiceId: r.cat === "fatture" ? r.id : undefined, workerId: r.cat === "operai" ? r.id : undefined }));
     }
     case "inventory": {
       // Stessa ricerca tollerante della pagina Inventario (ordine libero, errori di battitura, jolly *)
       const { data } = await supabase.rpc("get_inventory_search", { p_search: raw.trim(), p_limit: 8, p_offset: 0 });
-      return (data ?? []).map((r: any) => ({ id: r.id, title: r.name, sub: [r.code, r.brand].filter(Boolean).join(" · "), href: `/inventory/${r.id}`, usage: r.usage_count != null ? Number(r.usage_count) : undefined }));
+      return (data ?? []).map((r: any) => ({ id: r.id, title: r.name, sub: [r.code, r.brand].filter(Boolean).join(" · "), href: `/inventory/${r.id}`, usage: r.usage_count != null ? Number(r.usage_count) : undefined, itemId: r.id }));
     }
     case "jobs": {
       const { data } = await supabase.from("jobs").select("id, code, name, clients(name)").is("deleted_at", null)
@@ -142,7 +167,7 @@ async function searchHits(scope: string, raw: string): Promise<SearchHit[]> {
         : `delivery_note_number.ilike.${like}`;
       const { data } = await supabase.from("purchases").select("id, delivery_note_number, suppliers(name)").eq("order_type", "purchase").is("deleted_at", null)
         .or(orFilter).order("created_at", { ascending: false }).limit(8);
-      return (data ?? []).map((r: any) => ({ id: r.id, title: `DDT ${r.delivery_note_number}`, sub: r.suppliers?.name, href: `/purchases/${r.id}` }));
+      return (data ?? []).map((r: any) => ({ id: r.id, title: `DDT ${r.delivery_note_number}`, sub: r.suppliers?.name, href: `/purchases/${r.id}`, purchaseId: r.id }));
     }
     default:
       return [];
@@ -175,6 +200,8 @@ export const DashboardClient = memo(function DashboardClient({ stats, todo }: Da
   }, [userRole]);
 
   const [hits, setHits] = useState<SearchHit[]>([]);
+  // Elenco materiali di una bolla (tasto destro su un risultato di «Acquisti»)
+  const [itemsDoc, setItemsDoc] = useState<{ id: string; title: string } | null>(null);
   const [searching, setSearching] = useState(false);
   useEffect(() => {
     if (query.trim().length < 2) { setHits([]); setSearching(false); return; }
@@ -277,7 +304,10 @@ export const DashboardClient = memo(function DashboardClient({ stats, todo }: Da
                   ) : (
                     <>
                       {hits.map(h => (
-                        <Link key={h.id} href={h.href} className="flex items-center gap-3 border-b px-4 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                        <Link key={h.id} href={h.href} {...ctxItem(h.itemId, h.title)} {...(h.purchaseId || h.invoiceId || h.workerId ? { "data-ctx-row": "" } : {})} className="flex items-center gap-3 border-b px-4 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                          {h.invoiceId && canSeePrices && <InvoiceHitActions id={h.invoiceId} />}
+                          {h.workerId && canSeePrices && <WorkerRowActions workerId={h.workerId} name={h.title} />}
+                          {h.purchaseId && <PurchaseRowActions id={h.purchaseId} isOrder={false} canEdit={canSeePrices} onShowItems={() => setItemsDoc({ id: h.purchaseId!, title: [h.title, h.sub].filter(Boolean).join(" · ") })} />}
                           <span className="min-w-0 flex-1">
                             <span className="block truncate text-sm font-medium text-slate-800 dark:text-slate-100">{h.title}<MostUsedBadge usageCount={h.usage} /></span>
                             {h.sub && <span className="block truncate text-xs text-slate-500">{h.sub}</span>}
@@ -339,6 +369,7 @@ export const DashboardClient = memo(function DashboardClient({ stats, todo }: Da
           </div>
         </NotchTabs>
       </div>
+      <PurchaseItemsDialog purchaseId={itemsDoc?.id ?? null} title={itemsDoc?.title} showPrices={canSeePrices} onClose={() => setItemsDoc(null)} />
     </DashboardLayout>
   );
 });

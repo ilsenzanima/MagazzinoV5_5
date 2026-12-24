@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Plus, Pencil, Trash2, Award, Loader2 } from "lucide-react";
 import { format, addYears, isBefore, isAfter, subMonths } from "date-fns";
 import { it } from "date-fns/locale";
+import { RowActionsMenu } from "@/components/ui/row-actions";
 import { useAuth } from "@/components/auth-provider";
 import { WorkerCourseDialog } from "./worker-course-dialog";
 import {
@@ -36,6 +37,7 @@ export function WorkerCoursesList({ workerId, workerName, addSignal }: WorkerCou
     const [loading, setLoading] = useState(true);
     const [dialogOpen, setDialogOpen] = useState(false);
     const [editingCourse, setEditingCourse] = useState<WorkerCourse | null>(null);
+    const [deleteTarget, setDeleteTarget] = useState<WorkerCourse | null>(null);
 
     const canEdit = userRole === 'admin' || userRole === 'operativo';
 
@@ -194,6 +196,10 @@ export function WorkerCoursesList({ workerId, workerName, addSignal }: WorkerCou
                                 return (
                                     <tr key={course.id} className="border-t border-slate-100 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/50">
                                         <td className="p-3 font-medium text-slate-900 dark:text-slate-100">
+                                            {canEdit && <RowActionsMenu items={[
+                                                { label: "Modifica", onClick: () => handleEditCourse(course), contextOnly: true },
+                                                { label: "Elimina", onClick: () => setDeleteTarget(course), danger: true, contextOnly: true },
+                                            ]} />}
                                             {course.courseName}
                                         </td>
                                         <td className="p-3 text-center text-slate-600 dark:text-slate-400">
@@ -266,6 +272,20 @@ export function WorkerCoursesList({ workerId, workerName, addSignal }: WorkerCou
                 course={editingCourse}
                 onSave={handleSave}
             />
+
+            {/* Conferma di eliminazione aperta dal tasto destro sulla riga */}
+            <AlertDialog open={!!deleteTarget} onOpenChange={(o) => { if (!o) setDeleteTarget(null); }}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>Eliminare corso?</AlertDialogTitle>
+                        <AlertDialogDescription>{`Eliminare il corso "${deleteTarget?.courseName}"?`}</AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel>Annulla</AlertDialogCancel>
+                        <AlertDialogAction onClick={() => { if (deleteTarget) handleDeleteCourse(deleteTarget.id); setDeleteTarget(null); }} className="bg-red-600 hover:bg-red-700">Elimina</AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
         </div>
     );
 }

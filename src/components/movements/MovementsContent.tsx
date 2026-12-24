@@ -25,8 +25,8 @@ import { format } from "date-fns";
 import { it } from "date-fns/locale";
 import { useAuth } from "@/components/auth-provider";
 import { Checkbox } from "@/components/ui/checkbox";
-import { RowActionsButton, SelectionBar, BulkButton } from "@/components/ui/row-actions";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { RowActionsMenu, SelectionBar, BulkButton, type RowActionItem } from "@/components/ui/row-actions";
+import { MovementItemsDialog } from "./MovementItemsDialog";
 import { loadFullNote, printMovements, downloadMovements } from "@/lib/movement-actions";
 
 // Movimenti per pagina: fisso, uguale per tutti
@@ -85,16 +85,16 @@ function SortArrow({ active, dir }: { active: boolean; dir: "asc" | "desc" }) {
 }
 
 // Scorciatoie: stampa o scarica il PDF della bolla senza aprirla
-async function quickPrint(e: React.MouseEvent | Event, movement: DeliveryNote) {
-  e.stopPropagation();
+async function quickPrint(e: React.MouseEvent | Event | undefined, movement: DeliveryNote) {
+  e?.stopPropagation();
   try { await printMovements([movement]); } catch (error) {
     console.error("Failed to print", error);
     notify.error("Errore durante la stampa");
   }
 }
 
-async function quickDownload(e: React.MouseEvent | Event, movement: DeliveryNote) {
-  e.stopPropagation();
+async function quickDownload(e: React.MouseEvent | Event | undefined, movement: DeliveryNote) {
+  e?.stopPropagation();
   try { await downloadMovements([movement]); } catch (error) {
     console.error("Failed to download", error);
     notify.error("Errore durante il download");
@@ -183,6 +183,17 @@ export default function MovementsContent({ initialMovements, initialTotalItems }
       notify.error(kind === "print" ? "Errore durante la stampa" : "Errore durante il download");
     } finally { setBulkBusy(null); }
   };
+  // Elenco materiali di una bolla (tasto destro sulla riga)
+  const [itemsNote, setItemsNote] = useState<{ id: string; title: string } | null>(null);
+  // Voci del pulsante Azioni della riga, più quelle solo da tasto destro
+  const rowItems = (m: DeliveryNote): RowActionItem[] => [
+    { label: "Materiali in bolla", onClick: () => setItemsNote({ id: m.id, title: `Bolla ${m.number}` }), contextOnly: true },
+    { label: "Sposta articoli", href: `/movements/${m.id}?move=1`, newTab: true, contextOnly: true, hidden: !(canEdit && m.jobId) },
+    { label: "Modifica", href: `/movements/${m.id}/edit`, newTab: true, contextOnly: true, hidden: !canEdit },
+    { label: "Stampa", icon: <Printer />, onClick: () => { void quickPrint(undefined, m) } },
+    { label: "Scarica PDF", icon: <Download />, onClick: () => { void quickDownload(undefined, m) } },
+  ];
+
   const rowHref = (m: DeliveryNote) => (m.isDraft ? `/movements/bozza/${m.id}` : `/movements/${m.id}`);
 
   useEffect(() => {
@@ -389,7 +400,7 @@ export default function MovementsContent({ initialMovements, initialTotalItems }
                     </TableCell>
                   </TableRow>
                 ) : rows.map((m) => (
-                  <TableRow key={m.id} className={`cursor-pointer ${m.isDraft ? "bg-amber-50/60 hover:bg-amber-50 dark:bg-amber-950/20" : ""}`} onClick={() => router.push(rowHref(m))}>
+                  <TableRow key={m.id} className={`cursor-pointer ${m.isDraft ? "bg-amber-50/60 hover:bg-amber-50 dark:bg-amber-950/20" : ""}`} data-ctx-href={rowHref(m)} onClick={() => router.push(rowHref(m))}>
                     <TableCell className="border-r py-2" onClick={e => e.stopPropagation()}>{!m.isDraft && <Checkbox checked={picked.has(m.id)} onCheckedChange={v => setPick([m], v === true)} aria-label="Seleziona bolla" />}</TableCell>
                     <TableCell className="border-r py-2"><div className="flex flex-wrap items-center gap-1">{m.isDraft && <DraftBadge />}<TypeBadge type={m.type} /></div></TableCell>
                     <TableCell className="border-r py-2 font-medium text-slate-900 dark:text-white">{m.number}</TableCell>
@@ -403,13 +414,7 @@ export default function MovementsContent({ initialMovements, initialTotalItems }
                     </TableCell>
                     <TableCell className="py-2 text-center" onClick={e => e.stopPropagation()}>
                       {!m.isDraft && (
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild><RowActionsButton aria-label="Azioni bolla" /></DropdownMenuTrigger>
-                          <DropdownMenuContent align="end" onClick={e => e.stopPropagation()}>
-                            <DropdownMenuItem onClick={e => quickPrint(e, m)}><Printer className="mr-2 h-4 w-4" />Stampa</DropdownMenuItem>
-                            <DropdownMenuItem onClick={e => quickDownload(e, m)}><Download className="mr-2 h-4 w-4" />Scarica PDF</DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
+                        <RowActionsMenu ariaLabel="Azioni bolla" items={rowItems(m)} />
                       )}
                     </TableCell>
                   </TableRow>
@@ -426,7 +431,8 @@ export default function MovementsContent({ initialMovements, initialTotalItems }
                 <p>Nessun movimento trovato</p>
               </div>
             ) : rows.map((movement) => (
-              <Link href={rowHref(movement)} key={movement.id}>
+              <Link href={rowHref(movement)} key={movement.id} data-ctx-row>
+                {!movement.isDraft && <RowActionsMenu items={rowItems(movement).map(i => ({ ...i, contextOnly: true }))} />}
                 <Card className="h-full cursor-pointer border-slate-200 transition-shadow hover:shadow-md dark:border-slate-700">
                   <CardContent className="p-3 sm:p-5">
                     <div className="mb-3 flex items-start justify-between sm:mb-4">
@@ -502,6 +508,8 @@ export default function MovementsContent({ initialMovements, initialTotalItems }
           />
         </div>
       )}
+
+      <MovementItemsDialog noteId={itemsNote?.id ?? null} title={itemsNote?.title} onClose={() => setItemsNote(null)} />
 
       {/* Pulsante «nuova bolla» sempre visibile (PC) */}
       {canEdit && <FloatingAddButton href="/movements/new" label="Nuova bolla" />}

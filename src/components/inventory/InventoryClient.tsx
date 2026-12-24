@@ -1,6 +1,7 @@
 "use client"
 
 import { MostUsedBadge } from "@/components/inventory/MostUsedBadge";
+import { ctxItem } from "@/lib/context-menu/targets"
 import { useState, useEffect, useRef } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -36,8 +37,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { InventoryItem } from "@/lib/mock-data";
 import { inventoryApi, itemTypesApi, ItemType } from "@/lib/api";
 import DashboardLayout from "@/components/layout/DashboardLayout";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { RowActionsButton } from "@/components/ui/row-actions";
+import { RowActionsMenu } from "@/components/ui/row-actions";
 import { QuickAliasDialog } from "@/components/inventory/QuickAliasDialog";
 import { notify } from "@/lib/notify";
 import type { Html5Qrcode } from "html5-qrcode";
@@ -751,7 +751,7 @@ export default function InventoryClient({ initialItems, initialTotal, initialTyp
                     : 'text-slate-800 dark:text-slate-200';
                   const pending = pendingMap?.get(item.id);
                   return (
-                    <TableRow key={item.id} className="cursor-pointer" onClick={() => router.push(`/inventory/${item.id}`)}>
+                    <TableRow key={item.id} className="cursor-pointer" {...ctxItem(item.id, item.name, item.code)} data-ctx-href={`/inventory/${item.id}`} onClick={() => router.push(`/inventory/${item.id}`)}>
                       <TableCell className="border-r py-1.5">
                         <div className="relative h-10 w-10 overflow-hidden rounded border bg-slate-50 dark:border-slate-700 dark:bg-slate-800">
                           <InventoryItemImage item={item} typeInfo={itemTypes.find(t => t.name === item.type)} thumb />
@@ -831,12 +831,10 @@ export default function InventoryClient({ initialItems, initialTotal, initialTyp
                       )}
                       {canEditCells && (
                         <TableCell className="border-l !px-1 py-1 text-center" onClick={(e) => e.stopPropagation()}>
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild><RowActionsButton /></DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                              <DropdownMenuItem onClick={() => setAliasTarget({ id: item.id, name: item.name })}>Aggiungi alias</DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
+                          <RowActionsMenu items={[
+                            { label: "Modifica", href: `/inventory/${item.id}?edit=1`, newTab: true, contextOnly: true },
+                            { label: "Aggiungi alias", onClick: () => setAliasTarget({ id: item.id, name: item.name }) },
+                          ]} />
                         </TableCell>
                       )}
                     </TableRow>
@@ -855,7 +853,12 @@ export default function InventoryClient({ initialItems, initialTotal, initialTyp
               </div>
             ) : (
               items.map((item) => (
-                <Link href={`/inventory/${item.id}`} key={item.id}>
+                <Link href={`/inventory/${item.id}`} key={item.id} {...ctxItem(item.id, item.name, item.code)}>
+                  {/* Voci del tasto destro / pressione lunga sulla scheda (nessun pulsante) */}
+                  {canEditCells && <RowActionsMenu items={[
+                    { label: "Modifica", href: `/inventory/${item.id}?edit=1`, newTab: true, contextOnly: true },
+                    { label: "Aggiungi alias", onClick: () => setAliasTarget({ id: item.id, name: item.name }), contextOnly: true },
+                  ]} />}
                   <Card className="overflow-hidden hover:shadow-md transition-shadow cursor-pointer group h-full">
                     <CardContent className="p-0 flex flex-col h-full">
                       {/* Immagine */}

@@ -1,15 +1,15 @@
 "use client"
 
+import { usePageActions } from "@/lib/context-menu/page-actions"
 import { PhoneSearchPortal } from "@/components/layout/mobile-actions";
 import { Printer } from "lucide-react"
 import { DocumentBulkBar, useDocSelection, printOne, downloadOne } from "@/components/documents/DocumentBulkBar"
 import { Checkbox } from "@/components/ui/checkbox"
-import { RowActionsButton } from "@/components/ui/row-actions"
+import { RowActionsMenu } from "@/components/ui/row-actions"
 import { useState, useEffect, useRef } from "react"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { FileText, Upload, Trash2, Loader2, Pencil, X, Download, FolderInput, FolderPlus, MoreHorizontal, ExternalLink, Search, Images, ArrowUp, ArrowDown, ArrowUpDown } from "lucide-react"
 import { jobCommessaDocumentsApi, JobCommessaDocument } from "@/lib/services/job-commessa-documents"
@@ -457,8 +457,8 @@ export function JobCommessaDocuments({ jobId, jobLabel }: JobCommessaDocumentsPr
     loadDocuments()
   }
 
-  const openEdit = (doc: JobCommessaDocument, e: React.MouseEvent) => {
-    e.stopPropagation()
+  const openEdit = (doc: JobCommessaDocument, e?: React.MouseEvent) => {
+    e?.stopPropagation()
     setActiveDoc(doc)
     setEditName(doc.name)
     setEditNotes(doc.notes || "")
@@ -601,6 +601,10 @@ export function JobCommessaDocuments({ jobId, jobLabel }: JobCommessaDocumentsPr
   ]
 
   const filterType = typeFilter !== "all" && typeFilter !== UNTYPED_KEY ? docTypes.find(t => t.id === typeFilter) : undefined
+  // «Nuova cartella» sta nel tasto destro (il pulsante in alto a sinistra non si vedeva)
+  usePageActions(docTypes.some(t => t.allowsFolders)
+    ? [{ label: "Nuova cartella", icon: <FolderPlus className="h-4 w-4" />, topLevel: true, contextOnly: true, onClick: () => openNewFolder(filterType?.allowsFolders ? filterType.id : undefined) }]
+    : [])
   const folderOptions = folders.filter(f => !filterType || f.documentTypeId === filterType.id)
   const anyFilterActive = !!search.trim() || typeFilter !== "all" || folderFilter !== "all"
 
@@ -665,44 +669,22 @@ export function JobCommessaDocuments({ jobId, jobLabel }: JobCommessaDocumentsPr
   }
 
   const rowMenu = (doc: JobCommessaDocument, siblings: JobCommessaDocument[] = shownDocs) => (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <RowActionsButton aria-label="Azioni documento" />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" onClick={e => e.stopPropagation()}>
-        <DropdownMenuItem onClick={() => openDoc(doc, siblings)}><ExternalLink className="mr-2 h-4 w-4" />Apri</DropdownMenuItem>
-        <DropdownMenuItem onClick={() => printOne(doc)}><Printer className="mr-2 h-4 w-4" />Stampa</DropdownMenuItem>
-        <DropdownMenuItem onClick={() => downloadOne(doc)}><Download className="mr-2 h-4 w-4" />Scarica</DropdownMenuItem>
-        <DropdownMenuItem onClick={e => openEdit(doc, e as unknown as React.MouseEvent)}><Pencil className="mr-2 h-4 w-4" />Modifica</DropdownMenuItem>
-        {docTypes.find(t => t.id === doc.documentTypeId)?.allowsFolders && (
-          <DropdownMenuItem onClick={() => openMove([doc])}><FolderInput className="mr-2 h-4 w-4" />Sposta in cartella</DropdownMenuItem>
-        )}
-        <DropdownMenuSeparator />
-        <DropdownMenuItem onClick={() => askDelete(doc)} className="text-red-600 focus:text-red-600">
-          <Trash2 className="mr-2 h-4 w-4" />Elimina
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <RowActionsMenu ariaLabel="Azioni documento" items={[
+        { label: "Apri", icon: <ExternalLink />, onClick: () => openDoc(doc, siblings) },
+        { label: "Stampa", icon: <Printer />, onClick: () => printOne(doc) },
+        { label: "Scarica", icon: <Download />, onClick: () => downloadOne(doc) },
+        { label: "Modifica", icon: <Pencil />, onClick: () => openEdit(doc) },
+        { label: "Sposta in cartella", icon: <FolderInput />, hidden: !docTypes.find(t => t.id === doc.documentTypeId)?.allowsFolders, onClick: () => openMove([doc]) },
+        { label: "Elimina", icon: <Trash2 />, danger: true, onClick: () => askDelete(doc) },
+    ]} />
   )
 
   const collectionMenu = (r: CollectionRow) => (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <RowActionsButton aria-label="Azioni raccolta" />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" onClick={e => e.stopPropagation()}>
-        <DropdownMenuItem onClick={() => showCollection({ typeId: r.typeId, folderId: r.folder?.id ?? null })}><Images className="mr-2 h-4 w-4" />Apri raccolta</DropdownMenuItem>
-        <DropdownMenuItem onClick={() => openUpload({ typeId: r.typeId, folderId: r.folder?.id ?? null })}><Upload className="mr-2 h-4 w-4" />Aggiungi foto</DropdownMenuItem>
-        {r.folder && (
-          <>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={() => askDeleteFolder(r.folder!)} className="text-red-600 focus:text-red-600">
-              <Trash2 className="mr-2 h-4 w-4" />Elimina cartella
-            </DropdownMenuItem>
-          </>
-        )}
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <RowActionsMenu ariaLabel="Azioni raccolta" items={[
+        { label: "Apri raccolta", icon: <Images />, onClick: () => showCollection({ typeId: r.typeId, folderId: r.folder?.id ?? null }) },
+        { label: "Aggiungi foto", icon: <Upload />, onClick: () => openUpload({ typeId: r.typeId, folderId: r.folder?.id ?? null }) },
+        { label: "Elimina cartella", icon: <Trash2 />, danger: true, hidden: !r.folder, onClick: () => askDeleteFolder(r.folder!) },
+    ]} />
   )
 
   const openRow = (r: TableRowData) =>
@@ -789,13 +771,6 @@ export function JobCommessaDocuments({ jobId, jobLabel }: JobCommessaDocumentsPr
             <>
               {/* Ricerca e comandi */}
               <div className="flex flex-wrap items-center gap-2 empty:hidden">
-                {docTypes.some(t => t.allowsFolders) && (
-                  <NotchActions>
-                    <NotchButton onClick={() => openNewFolder(filterType?.allowsFolders ? filterType.id : undefined)}>
-                      <FolderPlus />Nuova cartella
-                    </NotchButton>
-                  </NotchActions>
-                )}
                 <NotchSearch value={search} onChange={v => { setSearch(v); setPage(1) }} placeholder="Cerca per nome o nota" />
                 {anyFilterActive && (
                   <Button variant="ghost" className="shrink-0 text-xs text-slate-600" onClick={resetFilters}>Azzera filtri</Button>

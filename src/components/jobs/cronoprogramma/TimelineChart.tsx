@@ -81,6 +81,8 @@ interface TimelineChartProps {
     /** Numero di lavoratori presenti per data (YYYY-MM-DD) nel cantiere della fase, da disegnare come striscia sotto la barra */
     rowPresence?: (task: JobTask) => Map<string, number>;
     onTaskClick?: (taskId: string) => void;
+    // Pagina a cui porta una barra: la offre il tasto destro («Apri», «Apri in nuova scheda»)
+    taskHref?: (task: JobTask) => string | null;
     onDateChange?: (taskId: string, start: Date, end: Date) => void;
     onProgressChange?: (taskId: string, progress: number) => void;
     readonly?: boolean;
@@ -90,7 +92,7 @@ interface TimelineChartProps {
     height?: string;
 }
 
-export function TimelineChart({ tasks, taskLabel, isSummary, segments, barClass, popupContent, rowPresence, onTaskClick, onDateChange, onProgressChange, readonly = false, fill = false, height }: TimelineChartProps) {
+export function TimelineChart({ tasks, taskLabel, isSummary, segments, barClass, popupContent, rowPresence, onTaskClick, taskHref, onDateChange, onProgressChange, readonly = false, fill = false, height }: TimelineChartProps) {
     const containerRef = useRef<HTMLDivElement>(null);
     // Posizione di scorrimento tra un ridisegno e l'altro (il diagramma si rifà a ogni modifica)
     const savedScroll = useRef<{ left: number; top: number } | null>(null);
@@ -233,6 +235,8 @@ export function TimelineChart({ tasks, taskLabel, isSummary, segments, barClass,
 
                 tasks.forEach(t => {
                     const wrapper = ganttContainer.querySelector(`.bar-wrapper[data-id="${t.id}"]`);
+                    const href = taskHref?.(t);
+                    if (wrapper && href) wrapper.setAttribute("data-ctx-href", href);
                     const bar = wrapper?.querySelector(".bar");
                     if (!bar) return;
                     const x = parseFloat(bar.getAttribute("x") || "0");
@@ -338,7 +342,7 @@ export function TimelineChart({ tasks, taskLabel, isSummary, segments, barClass,
             if (el) savedScroll.current = { left: el.scrollLeft, top: el.scrollTop };
             if (containerRef.current) containerRef.current.innerHTML = "";
         };
-    }, [viewMode, tasks, taskLabel, isSummary, segments, barClass, popupContent, rowPresence, onTaskClick, onDateChange, onProgressChange, readonly]);
+    }, [viewMode, tasks, taskLabel, isSummary, segments, barClass, popupContent, rowPresence, onTaskClick, taskHref, onDateChange, onProgressChange, readonly]);
 
     if (tasks.length === 0) {
         return (

@@ -6,8 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { RowActionsButton } from "@/components/ui/row-actions";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { RowActionsMenu } from "@/components/ui/row-actions";
 import { FloatingAddButton } from "@/components/ui/floating-add-button";
 import { NotchTabs, NotchHelp } from "@/components/ui/notch-tabs";
 import {
@@ -115,19 +114,16 @@ function TrashTable({ rows, loading, onRestore, onHardDelete }: TrashTableProps)
           const Icon = SECTION_ICONS[row.section];
           const working = busy === row.section + row.id;
           return (
-            <div key={row.section + row.id} className="rounded-xl border bg-card p-4 shadow-sm">
+            <div key={row.section + row.id} data-ctx-row className="rounded-xl border bg-card p-4 shadow-sm">
               <div className="flex items-start justify-between gap-3">
                 <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700 dark:bg-muted dark:text-slate-200">
                   <Icon className="h-3.5 w-3.5" />
                   {SINGULAR_LABELS[row.section]}
                 </span>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild><RowActionsButton disabled={working} /></DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-52">
-                    <DropdownMenuItem onClick={() => handleRestore(row)} className="gap-2"><RotateCcw className="h-4 w-4" />Ripristina</DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => setConfirm(row)} className="gap-2 text-red-600 focus:text-red-600"><X className="h-4 w-4" />Elimina definitivamente</DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
+                <RowActionsMenu disabled={working} items={[
+                  { label: "Ripristina", icon: <RotateCcw />, onClick: () => handleRestore(row) },
+                  { label: "Elimina definitivamente", icon: <X />, danger: true, onClick: () => setConfirm(row) },
+                ]} />
               </div>
               <p className="mt-2 break-words text-sm font-semibold text-slate-800 dark:text-slate-200">{row.label}</p>
               {row.sublabel && <p className="break-words text-xs text-slate-500 dark:text-slate-400">{row.sublabel}</p>}
@@ -150,7 +146,6 @@ function TrashTable({ rows, loading, onRestore, onHardDelete }: TrashTableProps)
             <TableHead className={head}>Elemento</TableHead>
             <TableHead className={`hidden w-56 md:table-cell ${head}`}>Eliminato</TableHead>
             <TableHead className={`hidden w-44 lg:table-cell ${head}`}>Scadenza</TableHead>
-            <TableHead className="w-48" />
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -161,6 +156,11 @@ function TrashTable({ rows, loading, onRestore, onHardDelete }: TrashTableProps)
             return (
               <TableRow key={row.section + row.id}>
                 <TableCell>
+                  {/* Ripristina ed Elimina si usano con il tasto destro sulla riga */}
+                  <RowActionsMenu items={[
+                    { label: "Ripristina", icon: <RotateCcw />, contextOnly: true, disabled: working, onClick: () => handleRestore(row) },
+                    { label: "Elimina definitivamente", icon: <X />, danger: true, contextOnly: true, disabled: working, onClick: () => setConfirm(row) },
+                  ]} />
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700 dark:bg-muted dark:text-slate-200">
                     <Icon className="h-3.5 w-3.5" />
                     {SINGULAR_LABELS[row.section]}
@@ -178,21 +178,6 @@ function TrashTable({ rows, loading, onRestore, onHardDelete }: TrashTableProps)
                   <Badge variant={days <= 3 ? "destructive" : days <= 7 ? "secondary" : "outline"} className="text-xs">
                     {days === 0 ? "Scaduto: da eliminare" : `${days} giorni`}
                   </Badge>
-                </TableCell>
-                <TableCell>
-                  <div className="flex items-center justify-end gap-2">
-                    <Button variant="outline" size="sm" onClick={() => handleRestore(row)} disabled={working} className="gap-1.5">
-                      {working ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RotateCcw className="h-3.5 w-3.5" />}
-                      Ripristina
-                    </Button>
-                    <Button
-                      variant="outline" size="sm" onClick={() => setConfirm(row)} disabled={working}
-                      className="gap-1.5 text-red-600 border-red-200 hover:bg-red-50"
-                    >
-                      <X className="h-3.5 w-3.5" />
-                      Elimina
-                    </Button>
-                  </div>
                 </TableCell>
               </TableRow>
             );

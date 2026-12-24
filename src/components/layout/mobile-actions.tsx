@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react"
 import { createPortal } from "react-dom"
+import { usePageActions } from "@/lib/context-menu/page-actions"
 
 // Un'azione della pagina che su telefono compare nel pannello «Azioni» della barra in basso
 export interface MobileAction {
@@ -76,13 +77,15 @@ export function useRegisteredActions(): MobileAction[] {
 
 // La pagina dichiara le sue azioni: restano registrate finché il componente è a schermo.
 // Il gestore più recente viene sempre usato, quindi non serve ricreare le azioni a ogni render.
-export function useMobileActions(list: Omit<MobileAction, "id">[]) {
+export function useMobileActions(list: Omit<MobileAction, "id">[], opts?: { rightClick?: boolean }) {
   const ctx = useContext(Ctx)
   const register = ctx?.register
   const baseId = useId()
   const latest = useRef(list)
   latest.current = list
   const signature = list.map(a => `${a.label}|${a.href ?? ""}|${a.danger ? 1 : 0}|${a.warn ? 1 : 0}`).join("§")
+  // Le stesse azioni compaiono nel tasto destro («Azioni della pagina»), tranne quelle del pulsante flottante blu (rightClick: false); «Segnala» (warn) ha già la sua voce
+  usePageActions(opts?.rightClick === false ? [] : list.filter(a => !a.warn).map(a => ({ label: a.label, icon: a.icon, onClick: a.onClick, href: a.href, danger: a.danger })))
 
   useEffect(() => {
     if (!register) return

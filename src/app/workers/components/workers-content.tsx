@@ -15,6 +15,7 @@ import { useToast } from "@/components/ui/use-toast";
 import { ListPageHeader } from "@/components/ui/list-page-header";
 import { FloatingAddButton } from "@/components/ui/floating-add-button";
 import { PaginationControls } from "@/components/ui/pagination-controls";
+import { WorkerRowActions } from "@/components/workers/WorkerRowActions";
 
 // Operai per pagina: fisso, uguale per tutti
 const PAGE_SIZE = 50;
@@ -204,8 +205,11 @@ export default function WorkersContent({ initialWorkers }: WorkersContentProps) 
                                 </TableCell>
                             </TableRow>
                         ) : pageRows.map((worker) => (
-                            <TableRow key={worker.id} className={canEdit ? "cursor-pointer" : undefined} onClick={() => { if (canEdit) router.push(`/workers/${worker.id}`) }}>
-                                <TableCell className="border-r py-2 font-medium capitalize text-slate-900 dark:text-white">{worker.firstName} {worker.lastName}</TableCell>
+                            <TableRow key={worker.id} className={canEdit ? "cursor-pointer" : undefined} {...(canEdit ? { "data-ctx-href": `/workers/${worker.id}` } : {})} onClick={() => { if (canEdit) router.push(`/workers/${worker.id}`) }}>
+                                <TableCell className="border-r py-2 font-medium capitalize text-slate-900 dark:text-white">
+                                    {canEdit && <WorkerRowActions workerId={worker.id} name={`${worker.firstName} ${worker.lastName}`} isActive={worker.isActive} onToggleActive={(a) => handleToggleStatus(worker, a)} />}
+                                    {worker.firstName} {worker.lastName}
+                                </TableCell>
                                 <TableCell className="border-r py-2 text-sm text-slate-600 dark:text-slate-300">
                                     {worker.email ? (
                                         <a href={`mailto:${worker.email}`} className="block truncate text-blue-600 hover:underline" onClick={(e) => e.stopPropagation()} title={worker.email}>{worker.email}</a>
@@ -255,9 +259,10 @@ export default function WorkersContent({ initialWorkers }: WorkersContentProps) 
                         <p>Nessun operaio trovato</p>
                     </div>
                 ) : pageRows.map((worker) => (
-                    <Card key={worker.id} className={canEdit ? "cursor-pointer transition-shadow hover:shadow-md" : undefined} onClick={() => { if (canEdit) router.push(`/workers/${worker.id}`) }}>
+                    <Card key={worker.id} data-ctx-row {...(canEdit ? { "data-ctx-href": `/workers/${worker.id}` } : {})} className={canEdit ? "cursor-pointer transition-shadow hover:shadow-md" : undefined} onClick={() => { if (canEdit) router.push(`/workers/${worker.id}`) }}>
                         <CardHeader className="pb-2">
                             <CardTitle className="flex items-center justify-between">
+                                {canEdit && <WorkerRowActions workerId={worker.id} name={`${worker.firstName} ${worker.lastName}`} isActive={worker.isActive} onToggleActive={(a) => handleToggleStatus(worker, a)} />}
                                 <span className="truncate capitalize">{worker.firstName} {worker.lastName}</span>
                                 {canEdit && (
                                     <Button

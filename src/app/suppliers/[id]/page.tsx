@@ -410,7 +410,7 @@ export default function SupplierDetailPage() {
                               </TableCell>
                             </TableRow>
                           ) : docs.map(d => (
-                            <TableRow key={`${d.kind}-${d.id}`} className="cursor-pointer" onClick={() => router.push(docHref(d))}>
+                            <TableRow key={`${d.kind}-${d.id}`} className="cursor-pointer" data-ctx-href={docHref(d)} onClick={() => router.push(docHref(d))}>
                               <TableCell className="py-2"><KindBadge kind={d.kind} /></TableCell>
                               <TableCell className="py-2 font-medium">{docNumber(d)}</TableCell>
                               <TableCell className="py-2 text-sm text-slate-600 dark:text-slate-300">{fmtDate(docDate(d))}</TableCell>
@@ -477,7 +477,7 @@ export default function SupplierDetailPage() {
                         </TableHeader>
                         <TableBody>
                           {topItems.map(it => (
-                            <TableRow key={it.itemId} className="cursor-pointer" onClick={() => router.push(`/inventory/${it.itemId}`)}>
+                            <TableRow key={it.itemId} className="cursor-pointer" data-ctx-href={`/inventory/${it.itemId}`} onClick={() => router.push(`/inventory/${it.itemId}`)}>
                               <TableCell className="py-2">
                                 <div className="font-medium">{it.name}</div>
                                 <div className="text-xs text-slate-500">{it.code}</div>

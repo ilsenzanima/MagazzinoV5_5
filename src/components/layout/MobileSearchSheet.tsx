@@ -1,6 +1,7 @@
 "use client"
 
 import { MostUsedBadge } from "@/components/inventory/MostUsedBadge";
+import { ctxItem } from "@/lib/context-menu/targets"
 import { useEffect, useMemo, useState } from "react"
 import { useRouter } from "next/navigation"
 import { ChevronRight, Loader2, Search } from "lucide-react"
@@ -153,7 +154,7 @@ export function MobileSearchSheet({ onClose, className }: { onClose: () => void;
                 <ul className="divide-y">
                   {hits.map(h => (
                     <li key={`${h.cat}-${h.id}`}>
-                      <button type="button" onClick={() => go(h.href)} className="flex w-full items-center gap-3 px-4 py-3 text-left active:bg-slate-100 dark:active:bg-slate-800">
+                      <button type="button" onClick={() => go(h.href)} {...ctxItem(h.cat === "articoli" ? h.id : null, h.title)} className="flex w-full items-center gap-3 px-4 py-3 text-left active:bg-slate-100 dark:active:bg-slate-800">
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-sm font-medium">{h.title}<MostUsedBadge usageCount={h.usage} /></span>
                           {h.subtitle && <span className="block truncate text-xs text-muted-foreground">{h.subtitle}</span>}

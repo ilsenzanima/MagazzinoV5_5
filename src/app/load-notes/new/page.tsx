@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect, useCallback } from "react";
+import { ctxItem } from "@/lib/context-menu/targets"
 import DashboardLayout from "@/components/layout/DashboardLayout";
 import { NotchTabs, NotchActions, NotchButton } from "@/components/ui/notch-tabs";
 import { Button } from "@/components/ui/button";
@@ -388,7 +389,7 @@ export default function NewLoadNotePage() {
                                         {lines.map((line, index) => {
                                             const isLast = index === lines.length - 1;
                                             return (
-                                                <TableRow key={line.tempId} className="group">
+                                                <TableRow key={line.tempId} {...ctxItem(line.itemId, line.itemName, line.itemCode)} className="group">
                                                     {/* Materiale */}
                                                     <TableCell
                                                         className="cursor-pointer select-none py-2"

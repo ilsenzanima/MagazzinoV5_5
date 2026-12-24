@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
+import { ctxItem } from "@/lib/context-menu/targets"
 import Link from "next/link";
 import DashboardLayout from "@/components/layout/DashboardLayout";
 import { Card, CardContent } from "@/components/ui/card";
@@ -121,7 +122,7 @@ export default function InventoryVerificaPage() {
                         ) : (
                             <div className="space-y-3">
                                 {items.map(item => (
-                                    <Card key={item.id}>
+                                    <Card key={item.id} {...ctxItem(item.id, item.name, item.code)}>
                                         <CardContent className="p-4 flex items-center gap-4">
                                             <Checkbox
                                                 checked={false}

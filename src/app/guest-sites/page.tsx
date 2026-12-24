@@ -41,6 +41,7 @@ import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
 import { ListPageHeader } from "@/components/ui/list-page-header";
 import { FloatingAddButton } from "@/components/ui/floating-add-button";
 import { PaginationControls } from "@/components/ui/pagination-controls";
+import { RowActionsMenu } from "@/components/ui/row-actions";
 import { format } from "date-fns";
 import { it } from "date-fns/locale";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -255,8 +256,19 @@ function GuestSitesContent() {
         </Select>
     );
 
+    // Voci del tasto destro (o pressione lunga) su un cantiere ospite: le stesse azioni dei pulsanti, più «Modifica info»
+    const guestMenu = (site: GuestSite) => (
+        <RowActionsMenu items={[
+            { label: "Modifica info", href: `/guest-sites/${site.id}?edit=1`, newTab: true, contextOnly: true },
+            { label: "Copia il link del portale", onClick: () => copy(portalUrl(site.id), "Link copiato negli appunti"), contextOnly: true },
+            { label: "Apri il portale", onClick: () => window.open(portalUrl(site.id), "_blank", "noopener,noreferrer"), contextOnly: true },
+            { label: "Elimina portale", onClick: () => setDeleteSite(site), danger: true, contextOnly: true },
+        ]} />
+    );
+
     const rowActions = (site: GuestSite) => (
         <div className="flex justify-end gap-0.5" onClick={(e) => e.stopPropagation()}>
+            {guestMenu(site)}
             <Button variant="ghost" size="icon" className="h-7 w-7 md:size-7" title="Copia il link del portale" aria-label="Copia il link del portale" onClick={() => copy(portalUrl(site.id), "Link copiato negli appunti")}>
                 <LinkIcon className="h-4 w-4" />
             </Button>
@@ -338,7 +350,7 @@ function GuestSitesContent() {
                                         </TableCell>
                                     </TableRow>
                                 ) : rows.map((site) => (
-                                    <TableRow key={site.id} className="cursor-pointer" onClick={() => router.push(`/guest-sites/${site.id}`)}>
+                                    <TableRow key={site.id} className="cursor-pointer" data-ctx-href={`/guest-sites/${site.id}`} onClick={() => router.push(`/guest-sites/${site.id}`)}>
                                         <TableCell className="border-r py-2">
                                             <span className="line-clamp-2 text-sm font-medium text-slate-900 dark:text-white" title={site.name}>{site.name}</span>
                                         </TableCell>
@@ -365,7 +377,7 @@ function GuestSitesContent() {
                                 <p>{sites.length === 0 ? "Nessun cantiere ospite" : "Nessun cantiere trovato"}</p>
                             </div>
                         ) : rows.map((site) => (
-                            <Card key={site.id} className="cursor-pointer border-slate-200 dark:border-slate-700" onClick={() => router.push(`/guest-sites/${site.id}`)}>
+                            <Card key={site.id} data-ctx-row className="cursor-pointer border-slate-200 dark:border-slate-700" data-ctx-href={`/guest-sites/${site.id}`} onClick={() => router.push(`/guest-sites/${site.id}`)}>
                                 <CardContent className="space-y-2 p-3">
                                     <div>
                                         <p className="break-words text-sm font-semibold text-slate-900 dark:text-white">{site.name}</p>

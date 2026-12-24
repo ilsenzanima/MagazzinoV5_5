@@ -3,12 +3,18 @@ import { format, isToday, isWeekend } from "date-fns";
 import { it } from "date-fns/locale";
 import { cn, isItalianHoliday } from "@/lib/utils";
 import { AttendanceStatus } from "./AttendanceToolbar";
+import { WorkerRowActions } from "@/components/workers/WorkerRowActions";
+
+// Nome con cui AttendanceClient registra le voci del tasto destro sulle celle
+export const ATTENDANCE_CELL_ACTIONS = "attendance-cell";
 
 interface MonthGridProps {
     days: Date[];
     workers: Worker[];
     attendanceMap: Record<string, Record<string, Attendance[]>>;
     onCellClick: (worker: Worker, date: Date, assignments: Attendance[]) => void;
+    // Chi può aprire la scheda dell'operaio (tasto destro sul nome)
+    canOpenWorker?: boolean;
     selectedTool: AttendanceStatus | 'delete' | null;
     // Giornata aperta nel dettaglio: resta a colori con la cornice, il resto va in grigio
     focus?: { workerId: string; date: string } | null;
@@ -32,6 +38,7 @@ export default function AttendanceMonthGrid({
     workers,
     attendanceMap,
     onCellClick,
+    canOpenWorker = false,
     selectedTool,
     focus
 }: MonthGridProps) {
@@ -69,7 +76,11 @@ export default function AttendanceMonthGrid({
                 <tbody>
                     {workers.map(worker => (
                         <tr key={worker.id} className="group hover:bg-gray-50 dark:hover:bg-slate-800">
-                            <td className="sticky left-0 z-10 p-2 font-medium bg-white dark:bg-card group-hover:bg-gray-50 dark:group-hover:bg-slate-800 border-r dark:border-slate-700 border-b shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)] whitespace-nowrap">
+                            <td
+                                data-ctx-row
+                                {...(canOpenWorker ? { "data-ctx-href": `/workers/${worker.id}` } : {})}
+                                className="sticky left-0 z-10 p-2 font-medium bg-white dark:bg-card group-hover:bg-gray-50 dark:group-hover:bg-slate-800 border-r dark:border-slate-700 border-b shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)] whitespace-nowrap">
+                                {canOpenWorker && <WorkerRowActions workerId={worker.id} name={`${worker.firstName} ${worker.lastName}`} />}
                                 <div className="flex items-center justify-between gap-3">
                                 <div>
                                 <span className="md:hidden">{worker.lastName}</span>
@@ -107,6 +118,11 @@ export default function AttendanceMonthGrid({
                                         )}
                                         onClick={() => onCellClick(worker, day, assignments)}
                                         title={tooltipText || undefined}
+                                        // Tasto destro sulla cella: menu rapido (vedi AttendanceClient)
+                                        data-ctx-row
+                                        data-row-actions={ATTENDANCE_CELL_ACTIONS}
+                                        data-att-worker={worker.id}
+                                        data-att-date={dateKey}
                                     >
                                         {(() => {
                                             // Calculate total work hours (presence entries + transfer)

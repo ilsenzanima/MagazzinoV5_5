@@ -7,8 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
-import { RowActionsButton } from "@/components/ui/row-actions"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { RowActionsMenu } from "@/components/ui/row-actions"
 import { DocumentBulkBar, useDocSelection, printOne, downloadOne } from "@/components/documents/DocumentBulkBar"
 import { Printer, Download } from "lucide-react"
 import { Input } from "@/components/ui/input"
@@ -219,22 +218,18 @@ export function ProposalConformita({ proposalId }: Props) {
                                     <TableCell className="truncate border-r py-2 text-sm text-slate-500" title={assoc.customNotes || undefined}>{assoc.customNotes || <span className="text-slate-300">—</span>}</TableCell>
                                     <TableCell className="py-2" onClick={e => e.stopPropagation()}>
                                         <div className="flex items-center justify-end">
-                                            <DropdownMenu>
-                                                <DropdownMenuTrigger asChild><RowActionsButton aria-label="Azioni documento" /></DropdownMenuTrigger>
-                                                <DropdownMenuContent align="end">
-                                                    {doc?.fileUrl && <DropdownMenuItem onClick={() => openDoc(doc.fileUrl)}><ExternalLink className="mr-2 h-4 w-4" />Apri</DropdownMenuItem>}
-                                                    {doc?.fileUrl && <DropdownMenuItem onClick={() => printOne(toDoc(assoc))}><Printer className="mr-2 h-4 w-4" />Stampa</DropdownMenuItem>}
-                                                    {doc?.fileUrl && <DropdownMenuItem onClick={() => downloadOne(toDoc(assoc))}><Download className="mr-2 h-4 w-4" />Scarica</DropdownMenuItem>}
-                                                    <DropdownMenuItem onClick={() => {
-                                                        setEditing(assoc)
-                                                        setEditName(assoc.customName || "")
-                                                        setEditNotes(assoc.customNotes || "")
-                                                        setEditOpen(true)
-                                                    }}><Pencil className="mr-2 h-4 w-4" />Personalizza</DropdownMenuItem>
-                                                    <DropdownMenuSeparator />
-                                                    <DropdownMenuItem onClick={() => { setToDisassociate(assoc); setDisassociateOpen(true) }} className="text-red-600 focus:text-red-600"><Unlink className="mr-2 h-4 w-4" />Disassocia</DropdownMenuItem>
-                                                </DropdownMenuContent>
-                                            </DropdownMenu>
+                                            <RowActionsMenu ariaLabel="Azioni documento" items={[
+                                                { label: "Apri", icon: <ExternalLink />, hidden: !doc?.fileUrl, onClick: () => openDoc(doc!.fileUrl) },
+                                                { label: "Stampa", icon: <Printer />, hidden: !doc?.fileUrl, onClick: () => printOne(toDoc(assoc)) },
+                                                { label: "Scarica", icon: <Download />, hidden: !doc?.fileUrl, onClick: () => downloadOne(toDoc(assoc)) },
+                                                { label: "Personalizza", icon: <Pencil />, onClick: () => {
+                                                    setEditing(assoc)
+                                                    setEditName(assoc.customName || "")
+                                                    setEditNotes(assoc.customNotes || "")
+                                                    setEditOpen(true)
+                                                } },
+                                                { label: "Disassocia", icon: <Unlink />, danger: true, onClick: () => { setToDisassociate(assoc); setDisassociateOpen(true) } },
+                                            ]} />
                                         </div>
                                     </TableCell>
                                 </TableRow>

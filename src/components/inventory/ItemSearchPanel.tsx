@@ -1,4 +1,5 @@
 import { MostUsedBadge } from "@/components/inventory/MostUsedBadge";
+import { ctxItem } from "@/lib/context-menu/targets"
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -100,7 +101,7 @@ export function ItemSearchPanel({ active, onSelect, items, onSearch, loading, on
               </TableRow>
             ) : (
               filteredItems.map((item) => (
-                <TableRow key={item.id} className="cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800" onClick={() => onSelect(item)}>
+                <TableRow key={item.id} {...ctxItem(item.id, item.name, item.code)} className="cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800" onClick={() => onSelect(item)}>
                   <TableCell className="font-mono text-xs">{item.code}</TableCell>
                   <TableCell className="font-medium">
                     {item.name}<MostUsedBadge usageCount={item.usageCount} />

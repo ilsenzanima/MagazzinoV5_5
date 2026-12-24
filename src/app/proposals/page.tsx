@@ -408,7 +408,7 @@ function ProposalsPageContent() {
                     </TableCell>
                   </TableRow>
                 ) : pageRows.map(p => (
-                  <TableRow key={p.id} className="cursor-pointer" onClick={() => router.push(`/clients/${p.clientId}/proposals/${p.id}`)}>
+                  <TableRow key={p.id} className="cursor-pointer" data-ctx-href={`/clients/${p.clientId}/proposals/${p.id}`} onClick={() => router.push(`/clients/${p.clientId}/proposals/${p.id}`)}>
                     <TableCell className="border-r py-2">
                       <div className="line-clamp-2 font-medium text-slate-900 dark:text-white" title={p.title}>{p.title}</div>
                       {p.description && <div className="line-clamp-1 text-[11px] text-slate-400" title={p.description}>{p.description}</div>}

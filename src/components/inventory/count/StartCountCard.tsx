@@ -47,8 +47,9 @@ export function StartCountCard({ isAdmin, past, onStarted, onChanged, fmtDate, o
 
   // Conte annullate rimaste da prima: si possono eliminare del tutto
   const removePast = async (p: InventoryCount) => {
-    if (!await confirmDialog(`Eliminare «${p.name}»? Verrà cancellato del tutto, con le quantità inserite (le foto restano sull'articolo).`)) return
-    try { await inventoryCountsApi.cancel(p.id); notify.success("Inventario eliminato"); onChanged?.() }
+    const closed = p.status === "chiusa"
+    if (!await confirmDialog(`Eliminare «${p.name}»? Verrà cancellato del tutto, con le quantità inserite${closed ? " e i risultati dell'inventario chiuso" : ""} (le foto restano sull'articolo; le giacenze del magazzino non vengono toccate). Non si può tornare indietro.`)) return
+    try { await inventoryCountsApi.remove(p.id); notify.success("Inventario eliminato"); onChanged?.() }
     catch (e) { console.error(e); notify.error(countErrorMessage(e, "Eliminazione non riuscita")) }
   }
 
@@ -97,7 +98,7 @@ export function StartCountCard({ isAdmin, past, onStarted, onChanged, fmtDate, o
                 <span className="flex items-center gap-2 text-xs text-slate-500">
                   {STATUS_LABEL[p.status] ?? p.status}
                   {onOpenPast && p.status === "chiusa" && <Button size="sm" variant="outline" onClick={() => onOpenPast(p.id)}>Apri</Button>}
-                  {isAdmin && p.status === "annullata" && <Button size="sm" variant="outline" onClick={() => removePast(p)}>Elimina</Button>}
+                  {isAdmin && <Button size="sm" variant="outline" onClick={() => removePast(p)}>Elimina</Button>}
                 </span>
               </li>
             ))}

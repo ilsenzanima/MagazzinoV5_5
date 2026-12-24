@@ -1,6 +1,7 @@
 "use client"
 
 import { notify } from "@/lib/notify";;
+import { ctxItem } from "@/lib/context-menu/targets"
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -13,7 +14,7 @@ import { ArrowLeft, Plus, Trash2, Loader2, Save, ArrowDownRight, ArrowUpRight, S
 import Link from "next/link";
 import { NotchTabs, NotchActions, NotchButton } from "@/components/ui/notch-tabs";
 import { ActionsMenu } from "@/components/ui/actions-menu";
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { format } from "date-fns";
 import { it } from "date-fns/locale";
@@ -277,6 +278,15 @@ export default function MovementDetailContent({ initialMovement }: MovementDetai
         }
     };
 
+    // «Sposta articoli» dal tasto destro sull'elenco: la bolla si apre già in selezione (?move=1)
+    const moveRequested = useRef(false);
+    useEffect(() => {
+        if (moveRequested.current || !isStaff || !movement.jobId || items.length === 0) return;
+        if (new URLSearchParams(window.location.search).get('move') !== '1') return;
+        const t = setTimeout(() => { if (moveRequested.current) return; moveRequested.current = true; setSelectedItemIds(new Set()); setIsMoveMode(true); }, 0);
+        return () => clearTimeout(t);
+    }, [isStaff, movement.jobId, items.length]);
+
     const handleCancelMoveMode = () => {
         setIsMoveMode(false);
         setSelectedItemIds(new Set());
@@ -526,6 +536,7 @@ export default function MovementDetailContent({ initialMovement }: MovementDetai
                                     items.map((item, index) => (
                                         <TableRow
                                             key={item.id}
+                                            {...ctxItem(item.inventoryId, item.inventoryName, item.inventoryCode)}
                                             className={`${isMoveMode ? "cursor-pointer select-none" : ""} ${isMoveMode && item.id && selectedItemIds.has(item.id) ? "bg-amber-50 dark:bg-amber-900/20" : ""}`}
                                             onClick={isMoveMode && item.id ? () => handleToggleItemSelection(item.id!) : undefined}
                                         >
@@ -625,6 +636,7 @@ export default function MovementDetailContent({ initialMovement }: MovementDetai
                             items.map((item, index) => (
                                 <div
                                     key={item.id}
+                                    {...ctxItem(item.inventoryId, item.inventoryName, item.inventoryCode)}
                                     className={`bg-slate-50 dark:bg-slate-800 p-2.5 rounded-md space-y-2 text-sm border shadow-sm ${isMoveMode && item.id && selectedItemIds.has(item.id) ? "border-amber-500 bg-amber-50 dark:bg-amber-900/20" : "border-slate-200 dark:border-slate-700"} ${isMoveMode ? "cursor-pointer select-none" : ""}`}
                                     onClick={isMoveMode && item.id ? () => handleToggleItemSelection(item.id!) : undefined}
                                 >

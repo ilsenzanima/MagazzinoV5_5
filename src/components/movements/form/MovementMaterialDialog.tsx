@@ -1,6 +1,7 @@
 "use client";
 
 import { MostUsedBadge } from "@/components/inventory/MostUsedBadge";
+import { ctxItem } from "@/lib/context-menu/targets"
 import { useState, useEffect, useMemo } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
@@ -698,6 +699,7 @@ export function MovementMaterialDialog({
                                             filteredBatches.map((batch, idx) => (
                                                 <TableRow
                                                     key={idx}
+                                                    {...ctxItem(batch.itemId, batch.itemName, batch.itemCode)}
                                                     className="cursor-pointer hover:bg-muted/50"
                                                     onClick={() => handleSelectBatch(batch)}
                                                 >
@@ -817,6 +819,7 @@ export function MovementMaterialDialog({
                                                 return (
                                                 <TableRow
                                                     key={item.id}
+                                                    {...ctxItem(item.id, item.name, item.code)}
                                                     className="cursor-pointer hover:bg-muted/50"
                                                     onClick={() => handleSelectItem(item)}
                                                 >
@@ -990,6 +993,7 @@ export function MovementMaterialDialog({
                                                         return (
                                                             <div
                                                                 key={item.id}
+                                                                {...ctxItem(item.inventoryId, item.inventoryName, item.inventoryCode)}
                                                                 className={`flex items-center gap-2 p-2 rounded border text-sm transition-colors ${
                                                                     isChecked
                                                                         ? "bg-muted/30 border-transparent opacity-60"
@@ -1209,6 +1213,7 @@ export function MovementMaterialDialog({
                                                             return (
                                                                 <div
                                                                     key={item.id}
+                                                                    {...ctxItem(item.itemId, item.itemName, item.itemCode)}
                                                                     className={`flex items-center gap-2 p-2 rounded border text-sm transition-colors ${
                                                                         isExhausted
                                                                             ? "opacity-40 cursor-not-allowed bg-muted/20"
