@@ -1,5 +1,6 @@
 "use client"
 
+import { ctxItem } from "@/lib/context-menu/targets"
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { AlertTriangle, CheckCircle2, FileDown, Loader2, RotateCcw, Trash2, Warehouse } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -273,7 +274,7 @@ function ReviewItem({ r, readOnly, busy, onConfirm, onRecount, onReopen, onValue
   const k = KIND_LABEL[r.kind]
   const sys = r.theory?.systemPieces
   return (
-    <li className="px-3 py-2.5">
+    <li className="px-3 py-2.5" {...ctxItem(r.line.itemId, r.line.name, r.line.code)}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
           <div className="truncate text-sm font-medium">{r.line.name}{r.line.model ? ` (${r.line.model})` : ""}</div>

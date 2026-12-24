@@ -29,7 +29,7 @@ function SelectionMobileActions({ count, onMove, onRemove }: { count: number; on
     useMobileActions(count > 0 ? [
         { label: `Sposta su nota (${count})`, icon: <ArrowRightLeft className="h-5 w-5" />, onClick: onMove },
         { label: `Togli dal furgone (${count})`, icon: <Trash2 className="h-5 w-5" />, onClick: onRemove },
-    ] : []);
+    ] : [], { rightClick: false });
     return null;
 }
 
@@ -152,7 +152,7 @@ export default function VanDetailPage() {
                 </Link>
                 <NotchTabs title={van.name}>
                     <NotchActions>
-                        <ActionsMenu items={[
+                        <ActionsMenu rightClick={false} items={[
                             van.archived
                                 ? { label: "Riattiva", icon: <RotateCcw />, onClick: () => run(() => vansService.update(van.id, { archived: !van.archived }), "Impossibile aggiornare") }
                                 : { label: "Archivia", icon: <Archive />, onClick: () => run(() => vansService.update(van.id, { archived: !van.archived }), "Impossibile aggiornare") },

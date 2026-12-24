@@ -202,9 +202,9 @@ function MenuView({ menu, onClose, router, onAlias, onCode, onNumber }: MenuView
   const creating = isCreationPath(pathname)
   const items: MenuItem[] = []
   // Azioni della riga (le stesse del pulsante «Azioni» di riga, più «Modifica» dove esiste). In nuova scheda se hanno un indirizzo.
-  const rowActions = creating ? [] : getRowActions(menu.rowActionsId, menu.element)
   // Su telefono (dito o schermo stretto) niente nuove schede: servono solo le voci utili alla riga
   const compact = typeof window !== "undefined" && (window.matchMedia("(pointer: coarse)").matches || window.innerWidth < 768)
+  const rowActions = (creating ? [] : getRowActions(menu.rowActionsId, menu.element)).filter(a => !(compact && a.desktopOnly))
   const runAction = (a: PageAction) => {
     if (a.href) {
       if (a.newTab && !(compact && !creating)) window.open(a.href, "_blank", "noopener,noreferrer")

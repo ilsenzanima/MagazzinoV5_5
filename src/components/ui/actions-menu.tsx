@@ -25,10 +25,11 @@ const DANGER_BTN = "border-red-700 bg-red-600 text-white hover:bg-red-700 hover:
 // Menu «Azioni» standard delle pagine: su PC un solo pulsante con tutte le azioni, su telefono (dove i pulsanti
 // della barra finiscono gia' nel pannello Azioni della barra in basso) un pulsante per azione.
 // Va messo dentro <NotchActions>. Le azioni principali (Salva, Conferma…) restano fuori, sempre in vista.
-export function ActionsMenu({ items, label = "Azioni" }: { items: ActionItem[]; label?: string }) {
+// rightClick={false}: le voci non compaiono nel sottomenu «Azioni della pagina» del tasto destro
+export function ActionsMenu({ items, label = "Azioni", rightClick = true }: { items: ActionItem[]; label?: string; rightClick?: boolean }) {
   const phone = usePhone()
   const list = items.filter(i => !i.hidden)
-  usePageActions(list.map(i => ({ label: i.label, icon: i.icon, onClick: i.onClick, href: i.href, disabled: i.disabled, danger: i.danger })))
+  usePageActions(!rightClick ? [] : list.map(i => ({ label: i.label, icon: i.icon, onClick: i.onClick, href: i.href, disabled: i.disabled, danger: i.danger })))
   if (list.length === 0) return null
 
   if (phone) {

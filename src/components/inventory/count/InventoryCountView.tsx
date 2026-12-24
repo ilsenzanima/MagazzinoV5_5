@@ -1,5 +1,6 @@
 "use client"
 
+import { ctxItem } from "@/lib/context-menu/targets"
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { AlertTriangle, Camera, CheckCircle2, ClipboardCheck, ClipboardList, Loader2, ScanLine, Warehouse } from "lucide-react"
 import { NotchTabs, NotchActions, NotchHelp, NotchSearch } from "@/components/ui/notch-tabs"
@@ -238,7 +239,7 @@ export function InventoryCountView() {
             {rows.slice(0, visible).map(l => {
               const s = summaries.get(l.id)
               return (
-                <li key={l.id}>
+                <li key={l.id} {...ctxItem(l.itemId, l.name, l.code)}>
                   <button type="button" onClick={() => { if (!inReview) setActive(l) }}
                     className="flex w-full items-center gap-3 px-3 py-2.5 text-left hover:bg-slate-50 dark:hover:bg-slate-900">
                     <div className="h-11 w-11 shrink-0 overflow-hidden rounded-md border bg-slate-50">

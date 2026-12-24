@@ -139,7 +139,7 @@ export default function LoadNoteDetailPage() {
                         }
                     >
                         <NotchActions>
-                            <ActionsMenu items={[
+                            <ActionsMenu rightClick={false} items={[
                                 { label: "Modifica", icon: <Edit />, href: `/load-notes/${noteId}/edit` },
                                 note.status === 'pending'
                                     ? { label: "Archivia", icon: <Archive />, onClick: handleToggleStatus }

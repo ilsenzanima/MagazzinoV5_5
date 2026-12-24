@@ -72,12 +72,14 @@ export interface RowActionItem {
   newTab?: boolean
   // Solo nel tasto destro della riga, non nel pulsante «Azioni»
   contextOnly?: boolean
+  // Solo su PC (es. «Apri in nuova scheda»)
+  desktopOnly?: boolean
 }
 
 // Pulsante «Azioni» di una riga: le voci sono le stesse del tasto destro sulla riga (le voci contextOnly solo lì)
 export function RowActionsMenu({ items, ariaLabel, disabled, className }: { items: RowActionItem[]; ariaLabel?: string; disabled?: boolean; className?: string }) {
   const list = items.filter(i => !i.hidden)
-  const id = useRowActions(list.map(i => ({ label: i.label, icon: i.icon, onClick: i.onClick, href: i.href, disabled: i.disabled, danger: i.danger, newTab: i.newTab, contextOnly: i.contextOnly })))
+  const id = useRowActions(list.map(i => ({ label: i.label, icon: i.icon, onClick: i.onClick, href: i.href, disabled: i.disabled, danger: i.danger, newTab: i.newTab, contextOnly: i.contextOnly, desktopOnly: i.desktopOnly })))
   const shown = list.filter(i => !i.contextOnly)
   const normal = shown.filter(i => !i.danger)
   const danger = shown.filter(i => i.danger)

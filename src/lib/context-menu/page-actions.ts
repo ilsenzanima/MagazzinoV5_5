@@ -15,6 +15,8 @@ export interface PageAction {
   newTab?: boolean
   // Solo nel tasto destro, non nel pulsante «Azioni» (es. «Modifica» sulla riga)
   contextOnly?: boolean
+  // Solo su PC (es. «Apri in nuova scheda»: su telefono e con il sito installato come app darebbe problemi)
+  desktopOnly?: boolean
 }
 
 const registry = new Map<string, PageAction[]>()

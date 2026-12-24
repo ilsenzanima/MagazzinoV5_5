@@ -50,6 +50,13 @@ export default function AnalisiCostiArchivePage() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [openId, openVersion, closeVersion] = useHistoryStep<string>("magCostArchive");
 
+  // «Apri in nuova scheda» dal tasto destro: l'analisi si apre già nell'editor (?v=)
+  useEffect(() => {
+    const v = new URLSearchParams(window.location.search).get("v");
+    if (v) openVersion(v);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // «Usa come base»
   const [baseOpen, setBaseOpen] = useState(false);
   const [baseIds, setBaseIds] = useState<string[]>([]);
@@ -341,6 +348,8 @@ export default function AnalisiCostiArchivePage() {
                       <TableCell className="py-2" onClick={e => e.stopPropagation()}>
                         <div className="flex items-center justify-end">
                           <RowActionsMenu ariaLabel="Azioni analisi costi" items={[
+                            { label: "Apri", onClick: () => openVersion(v.id), contextOnly: true },
+                            { label: "Apri in nuova scheda", href: `/analisi-costi?v=${v.id}`, newTab: true, desktopOnly: true, contextOnly: true },
                             { label: "Scarica PDF", icon: <Download />, disabled: exporting, onClick: () => runExport([v], "download") },
                             { label: "Stampa", icon: <Printer />, disabled: exporting, onClick: () => runExport([v], "print") },
                             { label: "Usa come base", icon: <Copy />, onClick: () => openBase([v.id]) },
