@@ -212,13 +212,19 @@ function MenuView({ menu, onClose, router, onAlias, onCode, onNumber }: MenuView
     } else a.onClick?.()
   }
   if (rowActions.length > 0) {
-    const sorted = [...rowActions.filter(a => !a.danger), ...rowActions.filter(a => a.danger)]
+    const subNames = Array.from(new Set(rowActions.filter(a => a.submenu).map(a => a.submenu!)))
+    const plain = rowActions.filter(a => !a.submenu)
+    const sorted = [...plain.filter(a => !a.danger), ...plain.filter(a => a.danger)]
     const mapped = sorted.map(a => ({ key: `row-${a.label}`, label: a.label, icon: a.icon, disabled: a.disabled, danger: a.danger, onSelect: () => runAction(a) }))
     if (mapped.length > 10) {
       items.push({ key: "row-actions", group: "row", label: "Azioni", icon: <MenuIcon className="h-4 w-4" />, onSelect: () => {}, submenu: mapped })
     } else {
       mapped.forEach(m => items.push({ key: m.key, group: "row", label: m.label, icon: m.icon, disabled: m.disabled, warn: false, onSelect: m.onSelect }))
     }
+    subNames.forEach(name => items.push({
+      key: `row-sub-${name}`, group: "row", label: name, icon: <MenuIcon className="h-4 w-4" />, onSelect: () => {},
+      submenu: rowActions.filter(a => a.submenu === name).map(a => ({ key: `${name}-${a.label}`, label: a.current ? `${a.label} ✓` : a.label, icon: a.icon, disabled: a.disabled || a.current, danger: a.danger, onSelect: () => runAction(a) })),
+    }))
   }
   if (menu.item) {
     const it = menu.item

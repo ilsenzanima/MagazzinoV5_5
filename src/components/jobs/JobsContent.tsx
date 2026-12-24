@@ -5,6 +5,7 @@ import { useState, useEffect, useMemo, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Briefcase, Calendar, Building, MapPin, Plus, Loader2, ArrowUp, ArrowDown, ArrowUpDown, Link2 } from "lucide-react";
+import { RowActionsMenu } from "@/components/ui/row-actions";
 import { Badge } from "@/components/ui/badge";
 import { JobOnSiteToggle } from "@/components/jobs/JobOnSiteToggle";
 import { ListPageHeader } from "@/components/ui/list-page-header";
@@ -61,6 +62,16 @@ const STATUS_CONFIG = {
 } as const;
 
 type JobStatus = keyof typeof STATUS_CONFIG;
+
+// Voci del tasto destro su una commessa dell'elenco: «Stato commessa» (nessun pulsante)
+function JobStatusActions({ job, canEdit, disabled, onChange }: { job: Job; canEdit: boolean; disabled: boolean; onChange: (s: JobStatus) => void }) {
+  return (
+    <RowActionsMenu items={(Object.keys(STATUS_CONFIG) as JobStatus[]).map(st => ({
+      label: STATUS_CONFIG[st].label, submenu: "Stato commessa", contextOnly: true, hidden: !canEdit,
+      current: job.status === st, disabled, onClick: () => onChange(st),
+    }))} />
+  );
+}
 
 function StatusBadge({ status }: { status: string }) {
   const cfg = STATUS_CONFIG[status as JobStatus];
@@ -396,21 +407,13 @@ export default function JobsContent({ initialJobs, initialTotal }: JobsContentPr
                 ) : jobs.map((job) => (
                   <TableRow key={job.id} className="cursor-pointer" data-ctx-href={`/jobs/${job.id}`} onClick={() => router.push(`/jobs/${job.id}`)}>
                     <TableCell className="border-r py-2 text-center" onClick={(e) => e.stopPropagation()}>
+                      <JobStatusActions job={job} canEdit={canEdit} disabled={updatingStatus === job.id} onChange={(st) => handleStatusChange(job, st)} />
                       {job.status === 'active' && (
                         <JobOnSiteToggle onSite={!!job.onSite} canEdit={canEdit} disabled={updatingStatus === job.id} onToggle={() => handleOnSiteToggle(job)} />
                       )}
                     </TableCell>
                     <TableCell className="border-r py-2" onClick={(e) => e.stopPropagation()}>
-                      {canEdit ? (
-                        <Select value={job.status} onValueChange={(v) => handleStatusChange(job, v as JobStatus)} disabled={updatingStatus === job.id}>
-                          <SelectTrigger aria-label="Cambia stato" className={`h-7 w-full gap-1 rounded-md border px-2 text-xs font-medium ${STATUS_CONFIG[job.status as JobStatus]?.badge ?? ''}`}>
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {(Object.keys(STATUS_CONFIG) as JobStatus[]).map(s => <SelectItem key={s} value={s}>{STATUS_CONFIG[s].label}</SelectItem>)}
-                          </SelectContent>
-                        </Select>
-                      ) : <StatusBadge status={job.status} />}
+                      <StatusBadge status={job.status} />
                     </TableCell>
                     <TableCell className="border-r py-2 font-mono text-xs text-slate-500">{job.code}</TableCell>
                     <TableCell className="border-r py-2">
@@ -454,6 +457,7 @@ export default function JobsContent({ initialJobs, initialTotal }: JobsContentPr
                 key={job.id}
                 className="flex h-full cursor-pointer flex-col transition-shadow hover:shadow-md"
                 data-ctx-href={`/jobs/${job.id}`}
+                data-ctx-row
                 onClick={() => router.push(`/jobs/${job.id}`)}
               >
                 <CardHeader className="p-4 pb-2">
@@ -471,16 +475,8 @@ export default function JobsContent({ initialJobs, initialTotal }: JobsContentPr
                     </div>
                   </div>
                   <div className="mt-2" onClick={(e) => e.stopPropagation()}>
-                    {canEdit ? (
-                      <Select value={job.status} onValueChange={(v) => handleStatusChange(job, v as JobStatus)} disabled={updatingStatus === job.id}>
-                        <SelectTrigger aria-label="Cambia stato" className={`h-8 w-40 gap-1 rounded-md border px-2 text-xs font-medium ${STATUS_CONFIG[job.status as JobStatus]?.badge ?? ''}`}>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {(Object.keys(STATUS_CONFIG) as JobStatus[]).map(s => <SelectItem key={s} value={s}>{STATUS_CONFIG[s].label}</SelectItem>)}
-                        </SelectContent>
-                      </Select>
-                    ) : <StatusBadge status={job.status} />}
+                    <JobStatusActions job={job} canEdit={canEdit} disabled={updatingStatus === job.id} onChange={(st) => handleStatusChange(job, st)} />
+                    <StatusBadge status={job.status} />
                   </div>
                 </CardHeader>
                 <CardContent className="flex-1 space-y-3 p-4 pt-0 text-sm text-slate-600 dark:text-muted-foreground">
