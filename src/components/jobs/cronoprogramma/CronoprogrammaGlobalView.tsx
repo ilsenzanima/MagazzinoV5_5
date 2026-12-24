@@ -2,7 +2,6 @@
 
 import { useState, useEffect, useMemo } from "react"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
 import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -93,7 +92,6 @@ const emptyForm = {
 }
 
 export function CronoprogrammaGlobalView() {
-    const router = useRouter()
     const [tasks, setTasks] = useState<JobTask[]>([])
     const [jobs, setJobs] = useState<Job[]>([])
     const [attendance, setAttendance] = useState<Attendance[]>([])
@@ -313,9 +311,10 @@ export function CronoprogrammaGlobalView() {
         setIsFormOpen(true)
     }
 
-    // Clic su una barra: la fase si modifica qui, la riga della commessa apre la sua scheda
+    // Clic su una barra: la fase si modifica qui; la riga della commessa non apre più nulla da sola
+    // (la scheda della commessa si apre dal tasto destro: «Apri» / «Apri in nuova scheda»)
     const handleTaskClick = (id: string) => {
-        if (isSummaryId(id)) { router.push(`/jobs/${id.slice(SUMMARY_PREFIX.length)}`); return }
+        if (isSummaryId(id)) return
         const t = tasks.find(t => t.id === id)
         if (t) openEdit(t)
     }
@@ -478,6 +477,7 @@ export function CronoprogrammaGlobalView() {
                                 rowPresence={rowPresence}
                                 readonly={false}
                                 onTaskClick={handleTaskClick}
+                                taskHref={(t) => isSummaryId(t.id) ? `/jobs/${t.id.slice(SUMMARY_PREFIX.length)}` : (t.jobId ? `/jobs/${t.jobId}` : null)}
                                 onDateChange={handleDateChange}
                                 onProgressChange={handleProgressChange}
                             />

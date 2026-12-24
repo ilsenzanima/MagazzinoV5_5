@@ -31,6 +31,8 @@ export const CHANGELOG: ChangelogEntry[] = [
       "Nella scheda articolo, cliccando su un lotto (Storico lotti) o su un movimento (Storico movimenti) si sceglie se aprire la bolla di riferimento qui o in una nuova scheda; su telefono si apre direttamente.",
       "In Acquisti e ordini il tasto destro su una riga ha: Apri documento caricato (DDT), Materiali in bolla (elenco in una finestra), Converti in Acquisto (solo ordini) e Modifica (si apre già in modifica). Le stesse voci, tranne Converti, si trovano sui risultati «Acquisti» della ricerca in Panoramica; sulle fatture ci sono Apri documento e Modifica.",
       "In Movimentazione il tasto destro su una bolla aggiunge «Materiali in bolla» (elenco in una finestra) e «Sposta articoli» (la bolla si apre già in selezione). Nelle Note di carico il tasto destro su una nota ha Modifica, Archivia/Riapri ed Elimina (con conferma).",
+      "Su un operaio (elenco Operai e nomi in Presenze) il tasto destro ha: Apri, Apri in nuova scheda (solo PC), Corsi e visite mediche (corsi con il giorno in cui sono stati fatti e ultima visita), Info annuali (le statistiche dell'anno in un elenco) e, solo in Operai, Segna come attivo/inattivo.",
+      "Nel Cronoprogramma un clic sulla riga di una commessa non la apre più da solo: con il tasto destro su una barra trovi Apri e Apri in nuova scheda (solo PC).",
       "«Segnala questo elemento»: con il tasto destro su un pulsante, una riga o una cella la segnalazione dice proprio quale elemento è, lo evidenzia e aggiunge in automatico schermo e browser.",
       "Sempre disponibili: Copia, Seleziona tutto, Indietro, Avanti, Ricarica e Segnala.",
       "Nei campi di testo resta il menu normale del browser, e con Maiusc + tasto destro lo riavete ovunque.",

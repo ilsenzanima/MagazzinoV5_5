@@ -583,6 +583,7 @@ export default function AttendanceClient({ initialWorkers, initialJobs }: Attend
                     workers={initialWorkers}
                     attendanceMap={filteredAttendanceMap}
                     onCellClick={handleCellClick}
+                    canOpenWorker={canEdit}
                     selectedTool={selectedTool}
                     focus={selectedWorker && selectedDate ? { workerId: selectedWorker.id, date: format(selectedDate, 'yyyy-MM-dd') } : null}
                 />

@@ -49,6 +49,7 @@ import { MobileActionsProvider } from "./mobile-actions";
 import { NotificationBell } from "./NotificationBell";
 import { FeedbackButton } from "@/components/feedback/FeedbackButton";
 import { AppContextMenu } from "@/components/context-menu/AppContextMenu";
+import { WorkerInfoHost } from "@/components/context-menu/WorkerInfoHost";
 import { inventoryApi } from "@/lib/services/inventory";
 import { useRailRequest } from "./RailSidebar";
 
@@ -488,6 +489,7 @@ export default function DashboardLayout({
         <MobileNavBar />
         <FeedbackButton />
         <AppContextMenu />
+        <WorkerInfoHost />
       </div>
     </div>
     </MobileActionsProvider>
