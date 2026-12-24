@@ -25,7 +25,8 @@ import { format } from "date-fns";
 import { it } from "date-fns/locale";
 import { useAuth } from "@/components/auth-provider";
 import { Checkbox } from "@/components/ui/checkbox";
-import { RowActionsMenu, SelectionBar, BulkButton } from "@/components/ui/row-actions";
+import { RowActionsMenu, SelectionBar, BulkButton, type RowActionItem } from "@/components/ui/row-actions";
+import { MovementItemsDialog } from "./MovementItemsDialog";
 import { loadFullNote, printMovements, downloadMovements } from "@/lib/movement-actions";
 
 // Movimenti per pagina: fisso, uguale per tutti
@@ -182,6 +183,17 @@ export default function MovementsContent({ initialMovements, initialTotalItems }
       notify.error(kind === "print" ? "Errore durante la stampa" : "Errore durante il download");
     } finally { setBulkBusy(null); }
   };
+  // Elenco materiali di una bolla (tasto destro sulla riga)
+  const [itemsNote, setItemsNote] = useState<{ id: string; title: string } | null>(null);
+  // Voci del pulsante Azioni della riga, più quelle solo da tasto destro
+  const rowItems = (m: DeliveryNote): RowActionItem[] => [
+    { label: "Materiali in bolla", onClick: () => setItemsNote({ id: m.id, title: `Bolla ${m.number}` }), contextOnly: true },
+    { label: "Sposta articoli", href: `/movements/${m.id}?move=1`, newTab: true, contextOnly: true, hidden: !(canEdit && m.jobId) },
+    { label: "Modifica", href: `/movements/${m.id}/edit`, newTab: true, contextOnly: true, hidden: !canEdit },
+    { label: "Stampa", icon: <Printer />, onClick: () => { void quickPrint(undefined, m) } },
+    { label: "Scarica PDF", icon: <Download />, onClick: () => { void quickDownload(undefined, m) } },
+  ];
+
   const rowHref = (m: DeliveryNote) => (m.isDraft ? `/movements/bozza/${m.id}` : `/movements/${m.id}`);
 
   useEffect(() => {
@@ -402,11 +414,7 @@ export default function MovementsContent({ initialMovements, initialTotalItems }
                     </TableCell>
                     <TableCell className="py-2 text-center" onClick={e => e.stopPropagation()}>
                       {!m.isDraft && (
-                        <RowActionsMenu ariaLabel="Azioni bolla" items={[
-                          { label: "Modifica", href: `/movements/${m.id}/edit`, newTab: true, contextOnly: true, hidden: !canEdit },
-                          { label: "Stampa", icon: <Printer />, onClick: () => { void quickPrint(undefined, m) } },
-                          { label: "Scarica PDF", icon: <Download />, onClick: () => { void quickDownload(undefined, m) } },
-                        ]} />
+                        <RowActionsMenu ariaLabel="Azioni bolla" items={rowItems(m)} />
                       )}
                     </TableCell>
                   </TableRow>
@@ -423,7 +431,8 @@ export default function MovementsContent({ initialMovements, initialTotalItems }
                 <p>Nessun movimento trovato</p>
               </div>
             ) : rows.map((movement) => (
-              <Link href={rowHref(movement)} key={movement.id}>
+              <Link href={rowHref(movement)} key={movement.id} data-ctx-row>
+                {!movement.isDraft && <RowActionsMenu items={rowItems(movement).map(i => ({ ...i, contextOnly: true }))} />}
                 <Card className="h-full cursor-pointer border-slate-200 transition-shadow hover:shadow-md dark:border-slate-700">
                   <CardContent className="p-3 sm:p-5">
                     <div className="mb-3 flex items-start justify-between sm:mb-4">
@@ -499,6 +508,8 @@ export default function MovementsContent({ initialMovements, initialTotalItems }
           />
         </div>
       )}
+
+      <MovementItemsDialog noteId={itemsNote?.id ?? null} title={itemsNote?.title} onClose={() => setItemsNote(null)} />
 
       {/* Pulsante «nuova bolla» sempre visibile (PC) */}
       {canEdit && <FloatingAddButton href="/movements/new" label="Nuova bolla" />}

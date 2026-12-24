@@ -22,6 +22,7 @@ import Link from "next/link";
 import { LoadNote } from "@/lib/types";
 import { loadNotesService } from "@/lib/services/load-notes";
 import { VansView } from "@/components/load-notes/VansView";
+import { RowActionsMenu } from "@/components/ui/row-actions";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import { it } from "date-fns/locale";
@@ -165,9 +166,9 @@ function LoadNotesContent() {
         setStatus("pending"); setType("all"); setJobId(""); setSearchTerm(""); setPage(1);
     };
 
-    const handleDelete = async (id: string, e: React.MouseEvent) => {
-        e.preventDefault();
-        e.stopPropagation();
+    const handleDelete = async (id: string, e?: React.MouseEvent) => {
+        e?.preventDefault();
+        e?.stopPropagation();
         if (!await confirmDialog("Sei sicuro di voler eliminare questa nota?")) return;
         try {
             await loadNotesService.delete(id);
@@ -178,9 +179,9 @@ function LoadNotesContent() {
         }
     };
 
-    const handleToggleStatus = async (id: string, currentStatus: string, e: React.MouseEvent) => {
-        e.preventDefault();
-        e.stopPropagation();
+    const handleToggleStatus = async (id: string, currentStatus: string, e?: React.MouseEvent) => {
+        e?.preventDefault();
+        e?.stopPropagation();
         try {
             await loadNotesService.toggleStatus(id, currentStatus);
             toast.success(currentStatus === "pending" ? "Nota archiviata" : "Nota riaperta");
@@ -257,8 +258,20 @@ function LoadNotesContent() {
         </div>
     );
 
+    // Voci del tasto destro (o pressione lunga) su una nota: le stesse del pulsante Azioni della nota
+    const noteMenu = (note: LoadNote) => (
+        <RowActionsMenu items={[
+            { label: "Modifica", href: `/load-notes/${note.id}/edit`, newTab: true, contextOnly: true },
+            note.status === "pending"
+                ? { label: "Archivia", onClick: () => { void handleToggleStatus(note.id, note.status); }, contextOnly: true }
+                : { label: "Riapri", onClick: () => { void handleToggleStatus(note.id, note.status); }, contextOnly: true },
+            { label: "Elimina", onClick: () => { void handleDelete(note.id); }, danger: true, contextOnly: true },
+        ]} />
+    );
+
     const actionButtons = (note: LoadNote) => (
         <div className="flex items-center justify-end gap-1">
+            {noteMenu(note)}
             <Button
                 variant="ghost"
                 size="icon"
@@ -422,7 +435,8 @@ function LoadNotesContent() {
                                 <p>Nessuna nota trovata</p>
                             </div>
                         ) : pageRows.map((note) => (
-                            <Link href={`/load-notes/${note.id}`} key={note.id}>
+                            <Link href={`/load-notes/${note.id}`} key={note.id} data-ctx-row>
+                                {noteMenu(note)}
                                 <Card className="h-full cursor-pointer border-slate-200 transition-shadow hover:shadow-md dark:border-slate-700">
                                     <CardContent className="p-4">
                                         <div className="mb-2 flex flex-wrap items-center gap-1.5">

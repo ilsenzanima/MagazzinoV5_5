@@ -14,7 +14,7 @@ import { ArrowLeft, Plus, Trash2, Loader2, Save, ArrowDownRight, ArrowUpRight, S
 import Link from "next/link";
 import { NotchTabs, NotchActions, NotchButton } from "@/components/ui/notch-tabs";
 import { ActionsMenu } from "@/components/ui/actions-menu";
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { format } from "date-fns";
 import { it } from "date-fns/locale";
@@ -277,6 +277,15 @@ export default function MovementDetailContent({ initialMovement }: MovementDetai
             setIsMoveMode(true);
         }
     };
+
+    // «Sposta articoli» dal tasto destro sull'elenco: la bolla si apre già in selezione (?move=1)
+    const moveRequested = useRef(false);
+    useEffect(() => {
+        if (moveRequested.current || !isStaff || !movement.jobId || items.length === 0) return;
+        if (new URLSearchParams(window.location.search).get('move') !== '1') return;
+        const t = setTimeout(() => { if (moveRequested.current) return; moveRequested.current = true; setSelectedItemIds(new Set()); setIsMoveMode(true); }, 0);
+        return () => clearTimeout(t);
+    }, [isStaff, movement.jobId, items.length]);
 
     const handleCancelMoveMode = () => {
         setIsMoveMode(false);
