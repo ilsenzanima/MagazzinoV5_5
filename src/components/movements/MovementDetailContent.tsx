@@ -355,7 +355,7 @@ export default function MovementDetailContent({ initialMovement }: MovementDetai
                                         </NotchButton>
                                     </>
                                 ) : (
-                                    <ActionsMenu items={[
+                                    <ActionsMenu rightClick={false} items={[
                                         { label: "Stampa", icon: <Printer />, onClick: handlePrintNow },
                                         { label: "Scarica PDF", icon: <Download />, onClick: handlePrint },
                                         { label: "Sposta articoli", icon: <MoveRight />, onClick: handleToggleMoveMode, hidden: !(isStaff && items.length > 0 && !!movement.jobId) },

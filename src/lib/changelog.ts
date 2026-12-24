@@ -17,7 +17,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: "2026-12-24",
     title: "Operai: stato solo con il tasto destro",
     items: [
-      "Acquisti, dettaglio bolla: nel tasto destro su una riga non c'è più «Azioni della pagina» (poteva sembrare riferito alla riga): ci sono le voci della riga, cioè Modifica, Registra o modifica reso ed Elimina.",
+      "«Azioni della pagina» è stato tolto dal tasto destro nelle pagine con una tabella di righe (dettaglio bolla di Movimentazione, fatture, scheda articolo, commessa): le azioni restano nel pulsante «Azioni» in alto. Acquisti, dettaglio bolla: nel tasto destro su una riga ci sono le voci della riga, cioè Modifica, Registra o modifica reso ed Elimina.",
       "Nell'elenco degli operai (tabella e schede del telefono) lo stato è un semplice banner: Attivo o Inattivo si cambia con il tasto destro (o la pressione lunga) sulla riga.",
     ],
   },
