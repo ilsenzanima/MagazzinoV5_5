@@ -770,7 +770,7 @@ export default function InventoryDetailPage() {
                     </NotchButton>
                   </>
                 ) : (
-                  <ActionsMenu items={[
+                  <ActionsMenu rightClick={false} items={[
                     { label: "Modifica", icon: <Pencil />, onClick: handleEdit },
                     { label: "Elimina", icon: <Trash2 />, onClick: () => setDeleteDialogOpen(true), danger: true, hidden: userRole !== 'admin' },
                   ]} />

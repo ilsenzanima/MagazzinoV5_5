@@ -590,7 +590,7 @@ export default function InvoiceDetailPage() {
                                     </NotchButton>
                                 </>
                             ) : (
-                                <ActionsMenu items={[
+                                <ActionsMenu rightClick={false} items={[
                                     { label: "Modifica", icon: <Pencil />, onClick: startEdit, hidden: !canEdit },
                                     { label: "Elimina", icon: deleting ? <Loader2 className="animate-spin" /> : <Trash2 />, onClick: () => setDeleteDialogOpen(true), disabled: deleting, danger: true, hidden: !(userRole === 'admin' || userRole === 'operativo') },
                                 ]} />
