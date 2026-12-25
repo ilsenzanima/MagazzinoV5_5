@@ -3,13 +3,14 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import { createPortal } from "react-dom"
 import { usePathname, useRouter } from "next/navigation"
-import { ChevronRight, Menu as MenuIcon, ArrowLeft, ArrowRight, Barcode, Boxes, Copy, CopyPlus, Languages, TriangleAlert, ExternalLink, Link2, MessageSquarePlus, MousePointerClick, RefreshCw, TextSelect } from "lucide-react"
+import { ChevronRight, Menu as MenuIcon, ArrowLeft, ArrowRight, Barcode, Boxes, Camera, Copy, CopyPlus, Languages, TriangleAlert, ExternalLink, Link2, MessageSquarePlus, MousePointerClick, RefreshCw, TextSelect } from "lucide-react"
 import { describeElement, findCtxItem, findLinkHref, isCreationPath, shouldUseNativeMenu, type CtxItem } from "@/lib/context-menu/targets"
 import { OPEN_CHOICE_EVENT, type OpenChoiceDetail } from "@/lib/context-menu/open-choice"
 import { findRowActionsId, getPageActions, getRowActions, type PageAction } from "@/lib/context-menu/page-actions"
 import { useAuth } from "@/components/auth-provider"
 import { QuickAliasDialog } from "@/components/inventory/QuickAliasDialog"
 import { QuickSupplierCodeDialog } from "@/components/context-menu/QuickSupplierCodeDialog"
+import { QuickItemPhotoDialog } from "@/components/context-menu/QuickItemPhotoDialog"
 import { QuickItemNumberDialog, type QuickNumberField } from "@/components/context-menu/QuickItemNumberDialog"
 import { notify } from "@/lib/notify"
 
@@ -57,6 +58,7 @@ export function AppContextMenu() {
   const [menu, setMenu] = useState<MenuState | null>(null)
   const [aliasTarget, setAliasTarget] = useState<{ id: string; name: string } | null>(null)
   const [codeTarget, setCodeTarget] = useState<{ id: string; name: string } | null>(null)
+  const [photoTarget, setPhotoTarget] = useState<{ id: string; name: string; n: number } | null>(null)
   const [numberTarget, setNumberTarget] = useState<{ id: string; name: string; field: QuickNumberField } | null>(null)
   const lastOpenAt = useRef(0)
   const pathnameRef = useRef(pathname)
@@ -152,12 +154,14 @@ export function AppContextMenu() {
           router={router}
           onAlias={setAliasTarget}
           onCode={setCodeTarget}
+          onPhoto={(item) => setPhotoTarget({ id: item.id, name: item.name, n: Date.now() })}
           onNumber={(item, field) => setNumberTarget({ id: item.id, name: item.name, field })}
         />,
         document.body,
       )}
       <QuickAliasDialog item={aliasTarget} onClose={() => setAliasTarget(null)} />
       <QuickSupplierCodeDialog item={codeTarget} onClose={() => setCodeTarget(null)} />
+      <QuickItemPhotoDialog target={photoTarget} onClose={() => setPhotoTarget(null)} />
       <QuickItemNumberDialog target={numberTarget} onClose={() => setNumberTarget(null)} />
     </>
   )
@@ -169,10 +173,11 @@ interface MenuViewProps {
   router: ReturnType<typeof useRouter>
   onAlias: (item: { id: string; name: string }) => void
   onCode: (item: { id: string; name: string }) => void
+  onPhoto: (item: { id: string; name: string }) => void
   onNumber: (item: CtxItem, field: QuickNumberField) => void
 }
 
-function MenuView({ menu, onClose, router, onAlias, onCode, onNumber }: MenuViewProps) {
+function MenuView({ menu, onClose, router, onAlias, onCode, onPhoto, onNumber }: MenuViewProps) {
   const { userRole } = useAuth()
   const canEditItems = userRole === "admin" || userRole === "operativo"
   const ref = useRef<HTMLDivElement>(null)
@@ -234,6 +239,8 @@ function MenuView({ menu, onClose, router, onAlias, onCode, onNumber }: MenuView
       items.push(
         ...(aliasInRow ? [] : [{ key: "alias", group: "item" as const, label: "Alias", icon: <Languages className="h-4 w-4" />, onSelect: () => onAlias({ id: it.id, name: it.name }) }]),
         { key: "supplier-code", group: "item", label: "Aggiungi codice produttore", icon: <Barcode className="h-4 w-4" />, onSelect: () => onCode({ id: it.id, name: it.name }) },
+        // «Aggiungi/aggiorna foto»: solo nella pagina Inventario
+        ...(pathname === "/inventory" ? [{ key: "photo", group: "item" as const, label: "Aggiungi/aggiorna foto", icon: <Camera className="h-4 w-4" />, onSelect: () => onPhoto({ id: it.id, name: it.name }) }] : []),
         { key: "min-stock", group: "item", label: "Scorta minima", icon: <TriangleAlert className="h-4 w-4" />, onSelect: () => onNumber(it, "minStock") },
         { key: "variant", group: "item", label: "Crea variante / modello", icon: <CopyPlus className="h-4 w-4" />, onSelect: () => { const u = `/inventory/new?cloneId=${it.id}`; if (compact && !creating) router.push(u); else window.open(u, "_blank", "noopener,noreferrer") } },
         { key: "pack", group: "item", label: "Pezzi per scatola", icon: <Boxes className="h-4 w-4" />, onSelect: () => onNumber(it, "packQuantity") },
