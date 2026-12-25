@@ -1,5 +1,6 @@
 "use client"
 
+import { PhotoPickerDialog } from "@/components/ui/photo-picker-dialog"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { Camera, Loader2, Trash2, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -49,7 +50,7 @@ export function CountEntryDialog({ countId, line, summary, onClose, onSaved, onN
   const [note, setNote] = useState("")
   const [photo, setPhoto] = useState<File | null>(null)
   const [saving, setSaving] = useState(false)
-  const fileRef = useRef<HTMLInputElement>(null)
+  const [pickerOpen, setPickerOpen] = useState(false)
 
   // Il modulo riparte pulito a ogni articolo (il genitore cambia la `key`), con i pezzi per pacco gia noti
 
@@ -102,13 +103,6 @@ export function CountEntryDialog({ countId, line, summary, onClose, onSaved, onN
 
   const removeEntry = async (e: CountEntry) => {
     try { await inventoryCountsApi.removeEntry(e); onSaved() } catch { notify.error("Non puoi togliere questa conta") }
-  }
-
-  const pickPhoto = (f: File | undefined) => {
-    if (!f) return
-    const problem = checkCountPhoto(f)
-    if (problem) { notify.error(problem); return }
-    setPhoto(f)
   }
 
   return (
@@ -186,12 +180,12 @@ export function CountEntryDialog({ countId, line, summary, onClose, onSaved, onN
                   className="absolute right-0.5 top-0.5 grid h-5 w-5 place-items-center rounded-full bg-slate-900/70 text-white"><X className="h-3 w-3" /></button>
               </div>
             ) : (
-              <Button type="button" variant="outline" size="sm" onClick={() => fileRef.current?.click()}>
+              <Button type="button" variant="outline" size="sm" onClick={() => setPickerOpen(true)}>
                 <Camera className="mr-1.5 h-4 w-4" />Foto dell&apos;articolo
               </Button>
             )}
-            <input ref={fileRef} type="file" accept={COUNT_PHOTO_TYPES.join(",")} capture="environment" className="hidden"
-              onChange={e => { pickPhoto(e.target.files?.[0]); e.target.value = "" }} />
+            <PhotoPickerDialog open={pickerOpen} onOpenChange={setPickerOpen} onPicked={setPhoto} crop={false}
+              validate={checkCountPhoto} accept={COUNT_PHOTO_TYPES.join(",")} title="Foto dell'articolo" />
             <span className="text-xs text-slate-500">Facoltativa: utile per l&apos;anagrafica.</span>
           </div>
 

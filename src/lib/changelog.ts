@@ -13,6 +13,17 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "5.9.2",
+    date: "2026-12-25",
+    title: "Foto articolo: trascina, incolla o scegli",
+    items: [
+      "Una sola finestra per la foto articolo: trascini una foto, la incolli (Ctrl+V) oppure clicchi per scegliere il file (su telefono anche «Scatta foto»). Poi si ritaglia e si salva. La trovi nella scheda articolo (Cambia), nella modifica, nella creazione guidata, dal tasto destro in Inventario e nella conta inventario (qui senza ritaglio).",
+      "Anche fuori dalla finestra, nella scheda articolo, nella modifica e nella creazione guidata puoi incollare una foto copiata (Ctrl+V): si apre direttamente il ritaglio.",
+      "Nell'elenco Inventario il tasto destro (o la pressione lunga) su un articolo ha la voce «Aggiungi/aggiorna foto»: scegli il file (o scatti la foto), la ritagli e si salva senza aprire la scheda. Solo per admin e operativo.",
+      "Nell'elenco Inventario, accanto al codice di ogni articolo c'è il pulsante «Visualizza codici» (c'è anche nel tasto destro): si apre una finestra con il nostro codice, il codice produttore e gli altri codici, ognuno con l'icona per copiarlo.",
+    ],
+  },
+  {
     version: "5.9.1",
     date: "2026-12-24",
     title: "Operai: stato solo con il tasto destro",

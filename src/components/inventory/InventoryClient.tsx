@@ -21,6 +21,7 @@ import {
   ArrowUp,
   ArrowDown,
   ArrowUpDown,
+  Barcode,
   Wrench } from "lucide-react";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { checkDateInfo } from "@/lib/utils/equipment-check";
@@ -39,6 +40,7 @@ import { inventoryApi, itemTypesApi, ItemType } from "@/lib/api";
 import DashboardLayout from "@/components/layout/DashboardLayout";
 import { RowActionsMenu } from "@/components/ui/row-actions";
 import { QuickAliasDialog } from "@/components/inventory/QuickAliasDialog";
+import { ItemCodesDialog } from "@/components/inventory/ItemCodesDialog";
 import { notify } from "@/lib/notify";
 import type { Html5Qrcode } from "html5-qrcode";
 import {
@@ -244,6 +246,7 @@ export default function InventoryClient({ initialItems, initialTotal, initialTyp
   const [kind, setKind] = useState<"materials" | "equipment">(initialKind);
   const [isScanning, setIsScanning] = useState(false);
   const [items, setItems] = useState<InventoryItem[]>(initialItems);
+  const [codesTarget, setCodesTarget] = useState<{ id: string; name: string } | null>(null);
   const [aliasTarget, setAliasTarget] = useState<{ id: string; name: string } | null>(null);
   const [itemTypes, setItemTypes] = useState<ItemType[]>(initialTypes);
   const [selectedBrand, setSelectedBrand] = useState<string>(initialBrand);
@@ -757,7 +760,15 @@ export default function InventoryClient({ initialItems, initialTotal, initialTyp
                           <InventoryItemImage item={item} typeInfo={itemTypes.find(t => t.name === item.type)} thumb />
                         </div>
                       </TableCell>
-                      <TableCell className="border-r py-2 font-mono text-xs text-slate-500">{item.code}</TableCell>
+                      <TableCell className="border-r py-2 font-mono text-xs text-slate-500">
+                        <div className="flex items-center gap-1">
+                          <span>{item.code}</span>
+                          <Button type="button" variant="ghost" size="icon" className="h-6 w-6 shrink-0 text-slate-400 hover:text-slate-700" title="Visualizza codici" aria-label="Visualizza codici"
+                            onClick={(e) => { e.stopPropagation(); setCodesTarget({ id: item.id, name: item.name }); }}>
+                            <Barcode className="h-3.5 w-3.5" />
+                          </Button>
+                        </div>
+                      </TableCell>
                       <TableCell className="border-r py-2 font-medium text-slate-900 dark:text-white">
                         <Link href={`/inventory/${item.id}`} onClick={(e) => e.stopPropagation()} className="hover:underline">{item.name}</Link><MostUsedBadge usageCount={item.usageCount} />
                       </TableCell>
@@ -988,6 +999,7 @@ export default function InventoryClient({ initialItems, initialTotal, initialTyp
         </DialogContent>
       </Dialog>
       <QuickAliasDialog item={aliasTarget} onClose={() => setAliasTarget(null)} />
+      <ItemCodesDialog item={codesTarget} onClose={() => setCodesTarget(null)} />
     </DashboardLayout>
   );
 }

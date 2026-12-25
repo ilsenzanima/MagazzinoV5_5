@@ -11,6 +11,8 @@ const ImageCropper = dynamic(
 );
 
 import { useState, useEffect, forwardRef, useImperativeHandle } from "react";
+import { usePasteImage } from "@/hooks/usePasteImage";
+import { PhotoPickerDialog } from "@/components/ui/photo-picker-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -163,20 +165,21 @@ export const InventoryItemForm = forwardRef<InventoryItemFormHandle, InventoryIt
     const [isCropperOpen, setIsCropperOpen] = useState(false);
     const [tempImageSrc, setTempImageSrc] = useState<string | null>(null);
 
-    const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const file = e.target.files?.[0];
-        if (file) {
-            // Read file to get source for cropper
-            const reader = new FileReader();
-            reader.addEventListener("load", () => {
-                setTempImageSrc(reader.result?.toString() || "");
-                setIsCropperOpen(true);
-                // Reset input so same file selection triggers change again if needed
-                e.target.value = "";
-            });
-            reader.readAsDataURL(file);
-        }
+    // Apre il ritaglio con il file scelto (o incollato)
+    const openCropperWithFile = (file: File) => {
+        const reader = new FileReader();
+        reader.addEventListener("load", () => {
+            setTempImageSrc(reader.result?.toString() || "");
+            setIsCropperOpen(true);
+        });
+        reader.readAsDataURL(file);
     };
+
+    // Finestra «Foto articolo» (trascina, incolla o scegli il file)
+    const [photoPickerOpen, setPhotoPickerOpen] = useState(false);
+
+    // Ctrl+V: incolla un'immagine copiata dagli appunti
+    usePasteImage(openCropperWithFile, !isCropperOpen && !photoPickerOpen);
 
     const handleCropComplete = (croppedFile: File) => {
         setImageFile(croppedFile);
@@ -234,6 +237,7 @@ export const InventoryItemForm = forwardRef<InventoryItemFormHandle, InventoryIt
 
     return (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <PhotoPickerDialog open={photoPickerOpen} onOpenChange={setPhotoPickerOpen} onPicked={handleCropComplete} title="Foto articolo" />
             <ImageCropper
                 open={isCropperOpen}
                 onOpenChange={setIsCropperOpen}
@@ -260,19 +264,9 @@ export const InventoryItemForm = forwardRef<InventoryItemFormHandle, InventoryIt
                                 </div>
                             )}
                             <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                                <Label htmlFor="image-upload" className="cursor-pointer">
-                                    <div className="bg-secondary text-secondary-foreground hover:bg-secondary/80 h-9 px-3 rounded-md flex items-center text-sm font-medium shadow-sm">
-                                        Scegli File
-                                    </div>
-                                    <Input
-                                        id="image-upload"
-                                        type="file"
-                                        accept="image/*"
-                                        capture="environment"
-                                        className="hidden"
-                                        onChange={handleImageUpload}
-                                    />
-                                </Label>
+                                <Button type="button" variant="secondary" size="sm" className="h-9 px-3 shadow-sm" onClick={() => setPhotoPickerOpen(true)}>
+                                    Scegli File
+                                </Button>
                             </div>
                         </div>
 
