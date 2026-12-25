@@ -10,6 +10,7 @@ import { findRowActionsId, getPageActions, getRowActions, type PageAction } from
 import { useAuth } from "@/components/auth-provider"
 import { QuickAliasDialog } from "@/components/inventory/QuickAliasDialog"
 import { QuickSupplierCodeDialog } from "@/components/context-menu/QuickSupplierCodeDialog"
+import { ItemCodesDialog } from "@/components/inventory/ItemCodesDialog"
 import { QuickItemPhotoDialog } from "@/components/context-menu/QuickItemPhotoDialog"
 import { QuickItemNumberDialog, type QuickNumberField } from "@/components/context-menu/QuickItemNumberDialog"
 import { notify } from "@/lib/notify"
@@ -58,6 +59,7 @@ export function AppContextMenu() {
   const [menu, setMenu] = useState<MenuState | null>(null)
   const [aliasTarget, setAliasTarget] = useState<{ id: string; name: string } | null>(null)
   const [codeTarget, setCodeTarget] = useState<{ id: string; name: string } | null>(null)
+  const [codesTarget, setCodesTarget] = useState<{ id: string; name: string } | null>(null)
   const [photoTarget, setPhotoTarget] = useState<{ id: string; name: string; n: number } | null>(null)
   const [numberTarget, setNumberTarget] = useState<{ id: string; name: string; field: QuickNumberField } | null>(null)
   const lastOpenAt = useRef(0)
@@ -154,6 +156,7 @@ export function AppContextMenu() {
           router={router}
           onAlias={setAliasTarget}
           onCode={setCodeTarget}
+          onCodes={setCodesTarget}
           onPhoto={(item) => setPhotoTarget({ id: item.id, name: item.name, n: Date.now() })}
           onNumber={(item, field) => setNumberTarget({ id: item.id, name: item.name, field })}
         />,
@@ -161,6 +164,7 @@ export function AppContextMenu() {
       )}
       <QuickAliasDialog item={aliasTarget} onClose={() => setAliasTarget(null)} />
       <QuickSupplierCodeDialog item={codeTarget} onClose={() => setCodeTarget(null)} />
+      <ItemCodesDialog item={codesTarget} onClose={() => setCodesTarget(null)} />
       <QuickItemPhotoDialog target={photoTarget} onClose={() => setPhotoTarget(null)} />
       <QuickItemNumberDialog target={numberTarget} onClose={() => setNumberTarget(null)} />
     </>
@@ -174,10 +178,11 @@ interface MenuViewProps {
   onAlias: (item: { id: string; name: string }) => void
   onCode: (item: { id: string; name: string }) => void
   onPhoto: (item: { id: string; name: string }) => void
+  onCodes: (item: { id: string; name: string }) => void
   onNumber: (item: CtxItem, field: QuickNumberField) => void
 }
 
-function MenuView({ menu, onClose, router, onAlias, onCode, onPhoto, onNumber }: MenuViewProps) {
+function MenuView({ menu, onClose, router, onAlias, onCode, onPhoto, onCodes, onNumber }: MenuViewProps) {
   const { userRole } = useAuth()
   const canEditItems = userRole === "admin" || userRole === "operativo"
   const ref = useRef<HTMLDivElement>(null)
@@ -245,6 +250,10 @@ function MenuView({ menu, onClose, router, onAlias, onCode, onPhoto, onNumber }:
         { key: "variant", group: "item", label: "Crea variante / modello", icon: <CopyPlus className="h-4 w-4" />, onSelect: () => { const u = `/inventory/new?cloneId=${it.id}`; if (compact && !creating) router.push(u); else window.open(u, "_blank", "noopener,noreferrer") } },
         { key: "pack", group: "item", label: "Pezzi per scatola", icon: <Boxes className="h-4 w-4" />, onSelect: () => onNumber(it, "packQuantity") },
       )
+    }
+    // «Visualizza codici»: solo nella pagina Inventario, per tutti
+    if (pathname === "/inventory") {
+      items.push({ key: "codes", group: "item", label: "Visualizza codici", icon: <Barcode className="h-4 w-4" />, onSelect: () => onCodes({ id: it.id, name: it.name }) })
     }
     // Sempre in nuova scheda: aprirla nella stessa pagina farebbe perdere i dati di una bolla o di un'analisi in corso
     items.push(

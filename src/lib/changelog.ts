@@ -18,6 +18,8 @@ export const CHANGELOG: ChangelogEntry[] = [
     title: "Foto articolo: anche con copia e incolla",
     items: [
       "Nella scheda articolo, nella modifica e nella creazione guidata puoi incollare una foto copiata (Ctrl+V): si apre il ritaglio, poi la foto si salva come sempre.",
+      "Nell'elenco Inventario il tasto destro (o la pressione lunga) su un articolo ha la voce «Aggiungi/aggiorna foto»: scegli il file (o scatti la foto), la ritagli e si salva senza aprire la scheda. Solo per admin e operativo.",
+      "Nell'elenco Inventario, accanto al codice di ogni articolo c'è il pulsante «Visualizza codici» (c'è anche nel tasto destro): si apre una finestra con il nostro codice, il codice produttore e gli altri codici, ognuno con l'icona per copiarlo.",
     ],
   },
   {
