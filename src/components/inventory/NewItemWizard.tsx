@@ -18,6 +18,7 @@ import { brandsApi, itemTypesApi, unitsApi, inventoryApi, Brand, ItemType, Unit 
 import type { InventoryItem } from "@/lib/types";
 import { DuplicateItemsNotice } from "@/components/inventory/DuplicateItemsNotice";
 import { usePasteImage } from "@/hooks/usePasteImage";
+import { PhotoPickerDialog } from "@/components/ui/photo-picker-dialog";
 import {
     VariantField, VariantTemplate, VariantValues,
     SUBTYPE_KEY, cleanValues, coefficientFrom, composeVariant, defaultValues, effectiveSection, hasSubtypes,
@@ -179,6 +180,7 @@ export const NewItemWizard = forwardRef<NewItemWizardHandle, NewItemWizardProps>
 
     // Foto
     const [cropOpen, setCropOpen] = useState(false);
+    const [pickerOpen, setPickerOpen] = useState(false);
     const [cropSrc, setCropSrc] = useState<string | null>(null);
     const [previewUrl, setPreviewUrl] = useState("");
 
@@ -443,16 +445,6 @@ export const NewItemWizard = forwardRef<NewItemWizardHandle, NewItemWizardProps>
         reader.readAsDataURL(file);
     };
 
-    const onPickImage = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const file = e.target.files?.[0];
-        if (!file) return;
-        openCropWithFile(file);
-        e.target.value = "";
-    };
-
-    // Ctrl+V: incolla un'immagine copiata (solo nel passo dove si carica la foto)
-    usePasteImage(openCropWithFile, open && step === 1 && !cropOpen);
-
     const onCropped = (file: File) => {
         patch({ imageFile: file });
         setPreviewUrl(URL.createObjectURL(file));
@@ -478,6 +470,7 @@ export const NewItemWizard = forwardRef<NewItemWizardHandle, NewItemWizardProps>
 
     return (
         <>
+            <PhotoPickerDialog open={pickerOpen} onOpenChange={setPickerOpen} onPicked={onCropped} title="Foto articolo" />
             <ImageCropper open={cropOpen} onOpenChange={setCropOpen} imageSrc={cropSrc}
                 onCropComplete={onCropped} title="Ritaglia Foto Articolo" />
 
@@ -689,12 +682,9 @@ export const NewItemWizard = forwardRef<NewItemWizardHandle, NewItemWizardProps>
                                                 <img src={draft.imageFile ? previewUrl : draft.imageUrl} alt="Anteprima"
                                                     className="h-20 w-20 rounded-md border object-cover" />
                                             )}
-                                            <Label htmlFor="w-image" className="cursor-pointer">
-                                                <span className="inline-flex h-9 items-center rounded-md bg-secondary px-3 text-sm font-medium text-secondary-foreground hover:bg-secondary/80">
-                                                    <Upload className="mr-2 h-4 w-4" /> {draft.imageFile ? "Cambia foto" : "Carica foto"}
-                                                </span>
-                                                <input id="w-image" type="file" accept="image/*" className="hidden" onChange={onPickImage} />
-                                            </Label>
+                                            <Button type="button" variant="secondary" size="sm" onClick={() => setPickerOpen(true)}>
+                                                <Upload className="mr-2 h-4 w-4" /> {draft.imageFile ? "Cambia foto" : "Carica foto"}
+                                            </Button>
                                         </div>
                                     ) : draft.imageUrl ? (
                                         <p className="text-[11px] text-slate-500">Verrà mantenuta la foto dell&apos;articolo copiato.</p>

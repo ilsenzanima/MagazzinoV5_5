@@ -1,6 +1,7 @@
 "use client";
 
 import { usePasteImage } from "@/hooks/usePasteImage";
+import { PhotoPickerDialog } from "@/components/ui/photo-picker-dialog";
 import { FloatingAddButton } from "@/components/ui/floating-add-button";
 import { useState, useEffect, useRef } from "react";
 import { confirmDialog } from "@/components/ui/confirm-host";
@@ -434,19 +435,13 @@ export default function InventoryDetailPage() {
     reader.readAsDataURL(file);
   };
 
-  // Handle Image Upload
-  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file && item) {
-      openCropperWithFile(file);
-      e.target.value = "";
-    }
-  };
+  // Finestra «Foto articolo» (trascina, incolla o scegli il file)
+  const [isPhotoPickerOpen, setIsPhotoPickerOpen] = useState(false);
 
   // Ctrl+V: incolla un'immagine copiata (solo admin e operativo, e se il ritaglio non e' gia' aperto)
   usePasteImage(
     (file) => { if (item) openCropperWithFile(file); },
-    !!item && (userRole === "admin" || userRole === "operativo") && !isCropperOpen,
+    !!item && (userRole === "admin" || userRole === "operativo") && !isCropperOpen && !isPhotoPickerOpen,
   );
 
   const handleCropComplete = async (croppedFile: File) => {
@@ -745,6 +740,12 @@ export default function InventoryDetailPage() {
   return (
     <>
     <DashboardLayout>
+      <PhotoPickerDialog
+        open={isPhotoPickerOpen}
+        onOpenChange={setIsPhotoPickerOpen}
+        onPicked={handleCropComplete}
+        title="Foto articolo"
+      />
       <ImageCropper
         open={isCropperOpen}
         onOpenChange={setIsCropperOpen}
@@ -814,19 +815,9 @@ export default function InventoryDetailPage() {
                   <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
                     {(userRole === 'admin' || userRole === 'operativo') && (
                       <>
-                        <Label htmlFor="image-upload" className="cursor-pointer">
-                          <div className="bg-secondary text-secondary-foreground hover:bg-secondary/80 h-9 px-3 rounded-md flex items-center text-sm font-medium shadow-sm">
-                            <Upload className="mr-2 h-4 w-4" /> Cambia
-                          </div>
-                          <Input
-                            id="image-upload"
-                            type="file"
-                            accept="image/*"
-                            capture="environment"
-                            className="hidden"
-                            onChange={handleImageUpload}
-                          />
-                        </Label>
+                        <Button type="button" variant="secondary" size="sm" className="h-9 px-3 shadow-sm" onClick={() => setIsPhotoPickerOpen(true)}>
+                          <Upload className="mr-2 h-4 w-4" /> Cambia
+                        </Button>
 
                         {item.image && (
                           <Button

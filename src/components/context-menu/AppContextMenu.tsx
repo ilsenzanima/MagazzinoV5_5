@@ -60,7 +60,7 @@ export function AppContextMenu() {
   const [aliasTarget, setAliasTarget] = useState<{ id: string; name: string } | null>(null)
   const [codeTarget, setCodeTarget] = useState<{ id: string; name: string } | null>(null)
   const [codesTarget, setCodesTarget] = useState<{ id: string; name: string } | null>(null)
-  const [photoTarget, setPhotoTarget] = useState<{ id: string; name: string; n: number } | null>(null)
+  const [photoTarget, setPhotoTarget] = useState<{ id: string; name: string } | null>(null)
   const [numberTarget, setNumberTarget] = useState<{ id: string; name: string; field: QuickNumberField } | null>(null)
   const lastOpenAt = useRef(0)
   const pathnameRef = useRef(pathname)
@@ -157,7 +157,7 @@ export function AppContextMenu() {
           onAlias={setAliasTarget}
           onCode={setCodeTarget}
           onCodes={setCodesTarget}
-          onPhoto={(item) => setPhotoTarget({ id: item.id, name: item.name, n: Date.now() })}
+          onPhoto={(item) => setPhotoTarget({ id: item.id, name: item.name })}
           onNumber={(item, field) => setNumberTarget({ id: item.id, name: item.name, field })}
         />,
         document.body,
