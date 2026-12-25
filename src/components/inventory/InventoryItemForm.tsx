@@ -11,6 +11,7 @@ const ImageCropper = dynamic(
 );
 
 import { useState, useEffect, forwardRef, useImperativeHandle } from "react";
+import { usePasteImage } from "@/hooks/usePasteImage";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -163,20 +164,27 @@ export const InventoryItemForm = forwardRef<InventoryItemFormHandle, InventoryIt
     const [isCropperOpen, setIsCropperOpen] = useState(false);
     const [tempImageSrc, setTempImageSrc] = useState<string | null>(null);
 
+    // Apre il ritaglio con il file scelto (o incollato)
+    const openCropperWithFile = (file: File) => {
+        const reader = new FileReader();
+        reader.addEventListener("load", () => {
+            setTempImageSrc(reader.result?.toString() || "");
+            setIsCropperOpen(true);
+        });
+        reader.readAsDataURL(file);
+    };
+
     const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
         if (file) {
-            // Read file to get source for cropper
-            const reader = new FileReader();
-            reader.addEventListener("load", () => {
-                setTempImageSrc(reader.result?.toString() || "");
-                setIsCropperOpen(true);
-                // Reset input so same file selection triggers change again if needed
-                e.target.value = "";
-            });
-            reader.readAsDataURL(file);
+            openCropperWithFile(file);
+            // Reset input so same file selection triggers change again if needed
+            e.target.value = "";
         }
     };
+
+    // Ctrl+V: incolla un'immagine copiata dagli appunti
+    usePasteImage(openCropperWithFile, !isCropperOpen);
 
     const handleCropComplete = (croppedFile: File) => {
         setImageFile(croppedFile);

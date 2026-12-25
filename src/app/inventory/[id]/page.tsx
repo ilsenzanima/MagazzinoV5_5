@@ -1,5 +1,6 @@
 "use client";
 
+import { usePasteImage } from "@/hooks/usePasteImage";
 import { FloatingAddButton } from "@/components/ui/floating-add-button";
 import { useState, useEffect, useRef } from "react";
 import { confirmDialog } from "@/components/ui/confirm-host";
@@ -423,19 +424,30 @@ export default function InventoryDetailPage() {
     }
   };
 
+  // Apre il ritaglio con il file scelto (o incollato)
+  const openCropperWithFile = (file: File) => {
+    const reader = new FileReader();
+    reader.addEventListener("load", () => {
+      setTempImageSrc(reader.result?.toString() || "");
+      setIsCropperOpen(true);
+    });
+    reader.readAsDataURL(file);
+  };
+
   // Handle Image Upload
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file && item) {
-      const reader = new FileReader();
-      reader.addEventListener("load", () => {
-        setTempImageSrc(reader.result?.toString() || "");
-        setIsCropperOpen(true);
-        e.target.value = "";
-      });
-      reader.readAsDataURL(file);
+      openCropperWithFile(file);
+      e.target.value = "";
     }
   };
+
+  // Ctrl+V: incolla un'immagine copiata (solo admin e operativo, e se il ritaglio non e' gia' aperto)
+  usePasteImage(
+    (file) => { if (item) openCropperWithFile(file); },
+    !!item && (userRole === "admin" || userRole === "operativo") && !isCropperOpen,
+  );
 
   const handleCropComplete = async (croppedFile: File) => {
     if (!item) return;

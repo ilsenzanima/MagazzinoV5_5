@@ -17,6 +17,7 @@ import { notify } from "@/lib/notify";
 import { brandsApi, itemTypesApi, unitsApi, inventoryApi, Brand, ItemType, Unit } from "@/lib/api";
 import type { InventoryItem } from "@/lib/types";
 import { DuplicateItemsNotice } from "@/components/inventory/DuplicateItemsNotice";
+import { usePasteImage } from "@/hooks/usePasteImage";
 import {
     VariantField, VariantTemplate, VariantValues,
     SUBTYPE_KEY, cleanValues, coefficientFrom, composeVariant, defaultValues, effectiveSection, hasSubtypes,
@@ -433,17 +434,24 @@ export const NewItemWizard = forwardRef<NewItemWizardHandle, NewItemWizardProps>
     };
 
     // ── Foto ────────────────────────────────────────────────────────────────
-    const onPickImage = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const file = e.target.files?.[0];
-        if (!file) return;
+    const openCropWithFile = (file: File) => {
         const reader = new FileReader();
         reader.addEventListener("load", () => {
             setCropSrc(reader.result?.toString() || "");
             setCropOpen(true);
-            e.target.value = "";
         });
         reader.readAsDataURL(file);
     };
+
+    const onPickImage = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        openCropWithFile(file);
+        e.target.value = "";
+    };
+
+    // Ctrl+V: incolla un'immagine copiata (solo nel passo dove si carica la foto)
+    usePasteImage(openCropWithFile, open && step === 1 && !cropOpen);
 
     const onCropped = (file: File) => {
         patch({ imageFile: file });

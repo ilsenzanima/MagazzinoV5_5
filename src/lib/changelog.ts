@@ -13,6 +13,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "5.9.2",
+    date: "2026-12-25",
+    title: "Foto articolo: anche con copia e incolla",
+    items: [
+      "Nella scheda articolo, nella modifica e nella creazione guidata puoi incollare una foto copiata (Ctrl+V): si apre il ritaglio, poi la foto si salva come sempre.",
+    ],
+  },
+  {
     version: "5.9.1",
     date: "2026-12-24",
     title: "Operai: stato solo con il tasto destro",
