@@ -19,8 +19,6 @@ services:
         sync: false
       - key: SUPABASE_SERVICE_ROLE_KEY
         sync: false
-      - key: GUEST_LINK_SECRET
-        sync: false
       - key: CRON_SECRET
         sync: false
       - key: GOOGLE_DRIVE_CLIENT_ID

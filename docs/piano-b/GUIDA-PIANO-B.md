@@ -17,26 +17,45 @@ Limiti verificati sulle pagine ufficiali il 27/12/2026: [Railway free trial](htt
 - I 2 lavori programmati di `vercel.json` (agenda-push 06:00 e feedback-cleanup 02:30) li rifa **GitHub Actions** (file `.github/workflows/cron-piano-b.yml`).
 - Da aggiornare a mano: indirizzi di ritorno in Supabase Auth e in Google Cloud (passi 6 e 7).
 
-## Variabili d'ambiente (solo i nomi: i valori li copi da Vercel > Settings > Environment Variables, ambiente Production)
-Obbligatorie:
-- `NEXT_PUBLIC_SUPABASE_URL`
-- `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-- `SUPABASE_SERVICE_ROLE_KEY`
-- `GUEST_LINK_SECRET` (identico a quello di prima, altrimenti i link già dati agli ospiti smettono di funzionare)
-- `CRON_SECRET`
-- `GOOGLE_DRIVE_CLIENT_ID`, `GOOGLE_DRIVE_CLIENT_SECRET`, `GOOGLE_DRIVE_REFRESH_TOKEN`, `GOOGLE_DRIVE_FOLDER_ID`
-- `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (notifiche push)
-- `NEXT_PUBLIC_SENTRY_DSN` (segnalazione errori)
-Facoltative (solo per la migrazione Drive, non servono lunedì): `GOOGLE_DRIVE_REFRESH_TOKEN_NEW`, `GOOGLE_DRIVE_FOLDER_ID_NEW`.
-Non servono: `VERCEL_*`, `SENTRY_AUTH_TOKEN` (solo per le mappe del codice).
-Importante: le variabili che iniziano con `NEXT_PUBLIC_` vanno messe PRIMA della costruzione del sito (altrimenti restano vuote).
-Non incollarle mai in chat: solo nelle pagine di Railway/Render.
+## Variabili d'ambiente (solo i nomi: i valori non vanno mai scritti in chat, solo nelle pagine di Railway/Render)
+Su Vercel ne vedi 12: sono quelle giuste. La prima versione della guida ne elencava una in più (`GUEST_LINK_SECRET`) che **non esiste** nel tuo Vercel e non serve: il sito, se manca, usa al suo posto la chiave `SUPABASE_SERVICE_ROLE_KEY`. Basta quindi copiare la stessa chiave e i link già dati agli ospiti continuano a funzionare.
+
+| Variabile | Serve? | Dove trovi il valore |
+|---|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | Sì | Vercel (occhio, si rivela) oppure Supabase > Project Settings > API |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Sì | Vercel (occhio) oppure Supabase > Project Settings > API Keys, scheda "Legacy" (`anon`) |
+| `SUPABASE_SERVICE_ROLE_KEY` | Sì | Vercel ha il lucchetto (non si rivela). Supabase > Project Settings > API Keys, scheda "Legacy" (`service_role`) > Reveal. Va copiata uguale |
+| `GOOGLE_DRIVE_CLIENT_ID` | Sì (Drive) | Lucchetto su Vercel. Google Cloud Console > API e servizi > Credenziali > il client OAuth > ID client. Oppure il file `.env.local` sul PC |
+| `GOOGLE_DRIVE_CLIENT_SECRET` | Sì (Drive) | Lucchetto. Stesso client OAuth su Google Cloud: se il segreto non si vede più, "Aggiungi segreto" ne crea uno nuovo (vale solo per Railway/Render, Vercel continua col vecchio) |
+| `GOOGLE_DRIVE_REFRESH_TOKEN` | Sì (Drive) | Lucchetto. Cerca in `.env.local` sul PC. Se non lo trovi: vedi "Rigenerare il token di Drive" qui sotto |
+| `GOOGLE_DRIVE_FOLDER_ID` | Sì (Drive) | Lucchetto. È il pezzo finale dell'indirizzo della cartella radice su Google Drive: `drive.google.com/drive/folders/QUESTO` |
+| `CRON_SECRET` | Solo per i lavori programmati (riepilogo delle 6 e pulizia) | Vercel (occhio). Se non lo trovi inventane uno lungo e casuale: basta che sia uguale su Railway e nei Secrets di GitHub |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | Solo per le notifiche push | Vercel (occhio) |
+| `VAPID_PRIVATE_KEY` | Solo per le notifiche push | Vercel (occhio) o `.env.local`. Se persa: `npx web-push generate-vapid-keys` crea la coppia nuova (pubblica e privata insieme) ma ognuno dovrà riattivare le notifiche |
+| `VAPID_SUBJECT` | No | Vercel (occhio). Se manca usa un indirizzo di ripiego |
+| `NEXT_PUBLIC_SENTRY_DSN` | No (solo segnalazione errori) | Vercel (occhio) |
+| `GUEST_LINK_SECRET` | No: non esiste da te | Non crearla (ripiego automatico sulla chiave service role) |
+
+Se mancano le variabili Supabase o Drive il sito non funziona; se mancano push, cron e Sentry il sito funziona lo stesso, senza quelle funzioni.
+Non servono: variabili `VERCEL_*`, `SENTRY_AUTH_TOKEN`, `GOOGLE_DRIVE_*_NEW` (solo per una migrazione Drive già conclusa o non necessaria).
+Le variabili che iniziano con `NEXT_PUBLIC_` vanno messe PRIMA della costruzione del sito, altrimenti restano vuote.
+
+**Lucchetto e occhio su Vercel:** con l'occhio puoi rivelare il valore. Il lucchetto (Sensitive) significa che dopo la creazione Vercel non lo mostra più: va recuperato dalla fonte originale (tabella sopra).
+**"Needs Attention"** su `CRON_SECRET` e `VAPID_PRIVATE_KEY`: è un avviso di Vercel che dice che sono segrete ma non marcate come Sensitive. Non influisce sul funzionamento e non conta per il piano B. Non serve toccarle.
+
+### Rigenerare il token di Drive (solo se non trovi `GOOGLE_DRIVE_REFRESH_TOKEN`)
+Serve il sito acceso su un indirizzo con il passo A7 fatto (indirizzo di ritorno registrato su Google). Quindi prima metti su Railway tutte le altre variabili, **senza** il refresh token, e fai partire il sito.
+1. Accedi al sito provvisorio come admin e apri `https://xxx.up.railway.app/api/admin/drive-oauth/start`.
+2. Scegli l'account Google proprietario della cartella e accetta.
+3. La pagina mostra il nuovo token: copialo in Railway come `GOOGLE_DRIVE_REFRESH_TOKEN` e riavvia.
+4. Se dice "Nessun refresh_token", vai su myaccount.google.com/permissions, revoca l'accesso dell'app e riprova.
+Il token vecchio su Vercel resta valido finché non lo revochi.
 
 ## Passi (in ordine)
 ### A. Prova su indirizzo provvisorio (il dominio fire-block.org NON si tocca)
 1. Vai su https://railway.com e accedi con GitHub (nessuna carta richiesta per la prova).
 2. **New Project > Deploy from GitHub repo >** scegli `MagazzinoV5_5` (branch `master`, oppure il ramo di questa PR se ancora non unita: serve `railway.json`).
-3. Apri il servizio creato > **Variables** > incolla le variabili qui sopra (c'è "Raw Editor" per incollarle in blocco).
+3. Apri il servizio creato > **Variables** > incolla le variabili della tabella (tutte tranne, se non l'hai trovato, il refresh token) (c'è "Raw Editor" per incollarle in blocco).
 4. **Settings > Networking > Generate Domain**: ottieni un indirizzo tipo `xxx.up.railway.app`. Aspetta che il deploy diventi verde (qualche minuto).
 5. Apri quell'indirizzo: la pagina di login deve comparire. Il login però non funzionerà finché non fai il passo 6.
 6. **Supabase** > Authentication > URL Configuration: in *Redirect URLs* AGGIUNGI `https://xxx.up.railway.app/**` (non togliere gli altri e non cambiare Site URL per ora). Ora prova login e recupero password.
