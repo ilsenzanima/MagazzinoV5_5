@@ -64,7 +64,7 @@ Il token vecchio su Vercel resta valido finché non lo revochi.
 8. Prova: login, apri un articolo, una bolla, carica una foto, apri un cantiere ospite.
 
 ### B. Lavori programmati
-9. GitHub > repo > Settings > Secrets and variables > Actions: **Secrets** `APP_URL` (indirizzo provvisorio, senza `/` finale) e `CRON_SECRET` (stesso valore); **Variables** `PIANO_B_ATTIVO` = `true`.
+9. GitHub > repo > Settings > Secrets and variables > Actions: **Secret** `CRON_SECRET` (stesso valore del sito); **Variable** `PIANO_B_ATTIVO` = `true`. L'indirizzo usato è `https://www.fire-block.org`; per provare su un altro indirizzo metti la Variable `APP_URL`. Quando si torna su Vercel: `PIANO_B_ATTIVO` = `false`, per non far partire i cron due volte.
 10. Actions > "Cron piano B" > Run workflow: deve diventare verde.
 
 ### C. Dominio fire-block.org (solo quando la prova è ok)
