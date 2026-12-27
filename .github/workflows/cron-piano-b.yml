@@ -1,0 +1,30 @@
+# PIANO B (hosting senza Vercel Cron): chiama le due route "cron" del sito.
+# Va attivato SOLO se il sito gira fuori da Vercel. Su Vercel ci pensa vercel.json.
+# Servono 2 "Secrets" nel repository GitHub: APP_URL (es. https://xxx.up.railway.app, senza / finale) e CRON_SECRET.
+name: Cron piano B
+
+on:
+  schedule:
+    - cron: "0 6 * * *"   # agenda-push (come in vercel.json, ora UTC)
+    - cron: "30 2 * * *"  # feedback-cleanup (come in vercel.json, ora UTC)
+  workflow_dispatch:      # per provarlo a mano dal tasto "Run workflow"
+
+jobs:
+  chiama:
+    # Il lavoro parte solo se in GitHub (Settings > Secrets and variables > Actions > Variables) esiste PIANO_B_ATTIVO = true.
+    if: ${{ vars.PIANO_B_ATTIVO == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Chiama la route giusta
+        env:
+          APP_URL: ${{ secrets.APP_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          SCHEDULE: ${{ github.event.schedule }}
+        run: |
+          if [ -z "$APP_URL" ] || [ -z "$CRON_SECRET" ]; then echo "Secrets mancanti"; exit 1; fi
+          call() { curl -fsS --retry 3 --retry-delay 30 --max-time 120 -H "Authorization: Bearer $CRON_SECRET" "$APP_URL$1"; echo; }
+          case "$SCHEDULE" in
+            "0 6 * * *")   call /api/cron/agenda-push ;;
+            "30 2 * * *")  call /api/cron/feedback-cleanup ;;
+            *)             call /api/cron/agenda-push; call /api/cron/feedback-cleanup ;;  # avvio manuale: li chiama entrambi
+          esac

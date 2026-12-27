@@ -3,6 +3,7 @@ import { createClient } from "@supabase/supabase-js"
 import { createServerClient } from "@supabase/ssr"
 import { cookies } from "next/headers"
 import { google } from "googleapis"
+import { getPublicOrigin } from "@/lib/public-origin"
 import { OAUTH_STATE_COOKIE, OAUTH_STATE_MAX_AGE_SECONDS, createOAuthState } from "@/lib/oauth-state"
 
 export async function GET(req: NextRequest) {
@@ -25,7 +26,7 @@ export async function GET(req: NextRequest) {
     const clientSecret = process.env.GOOGLE_DRIVE_CLIENT_SECRET
     if (!clientId || !clientSecret) return NextResponse.json({ error: 'GOOGLE_DRIVE_CLIENT_ID/SECRET non configurati' }, { status: 500 })
 
-    const redirectUri = `${req.nextUrl.origin}/api/admin/drive-oauth/callback`
+    const redirectUri = `${getPublicOrigin(req)}/api/admin/drive-oauth/callback`
     const oauth2Client = new google.auth.OAuth2(clientId, clientSecret, redirectUri)
 
     // Codice casuale: Google lo rimanda indietro e la callback lo confronta con il cookie
