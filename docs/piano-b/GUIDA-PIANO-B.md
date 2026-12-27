@@ -34,6 +34,7 @@ Su Vercel ne vedi 12: sono quelle giuste. La prima versione della guida ne elenc
 | `VAPID_PRIVATE_KEY` | Solo per le notifiche push | Vercel (occhio) o `.env.local`. Se persa: `npx web-push generate-vapid-keys` crea la coppia nuova (pubblica e privata insieme) ma ognuno dovrà riattivare le notifiche |
 | `VAPID_SUBJECT` | No | Vercel (occhio). Se manca usa un indirizzo di ripiego |
 | `NEXT_PUBLIC_SENTRY_DSN` | No (solo segnalazione errori) | Vercel (occhio) |
+| `PUBLIC_BASE_URL` | No (ripiego manuale) | Solo se i ritorni di login/Drive puntano all'indirizzo sbagliato: indirizzo pubblico del sito, es. `https://magazzinov55-production.up.railway.app`, senza `/` finale |
 | `GUEST_LINK_SECRET` | No: non esiste da te | Non crearla (ripiego automatico sulla chiave service role) |
 
 Se mancano le variabili Supabase o Drive il sito non funziona; se mancano push, cron e Sentry il sito funziona lo stesso, senza quelle funzioni.
