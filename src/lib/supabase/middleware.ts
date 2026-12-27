@@ -33,11 +33,13 @@ export async function updateSession(request: NextRequest) {
   // supabase.auth.getUser(). A simple mistake could make it very hard to debug
   // issues with users being randomly logged out.
 
-  // IMPORTANT: DO NOT REMOVE auth.getUser()
+  // IMPORTANT: DO NOT REMOVE auth.getClaims()
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  // getClaims() controlla la firma del token in locale (chiavi pubbliche in cache) invece di chiamare
+  // Supabase a ogni richiesta come faceva getUser(): meno CPU su Vercel. Rinnova comunque il token scaduto.
+  // Qui serve solo sapere se c'è un login valido; i permessi per ruolo restano nelle route API e nelle regole RLS.
+  const { data: claimsData } = await supabase.auth.getClaims()
+  const user = claimsData?.claims ?? null
 
   if (
     !user &&
