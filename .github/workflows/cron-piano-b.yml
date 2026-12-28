@@ -1,6 +1,8 @@
 # PIANO B (hosting senza Vercel Cron): chiama le due route "cron" del sito.
-# Va attivato SOLO se il sito gira fuori da Vercel. Su Vercel ci pensa vercel.json.
-# Servono 2 "Secrets" nel repository GitHub: APP_URL (es. https://xxx.up.railway.app, senza / finale) e CRON_SECRET.
+# ATTIVO solo se in GitHub esiste la variabile PIANO_B_ATTIVO = true. Su Vercel ci pensa vercel.json:
+# quando si torna su Vercel metti PIANO_B_ATTIVO = false (o cancellala), altrimenti i cron partono due volte.
+# Serve il Secret CRON_SECRET (stesso valore del sito). L'indirizzo e' https://www.fire-block.org,
+# modificabile con la variabile (non segreta) APP_URL, senza / finale.
 name: Cron piano B
 
 on:
@@ -17,11 +19,11 @@ jobs:
     steps:
       - name: Chiama la route giusta
         env:
-          APP_URL: ${{ secrets.APP_URL }}
+          APP_URL: ${{ vars.APP_URL || 'https://www.fire-block.org' }}
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
           SCHEDULE: ${{ github.event.schedule }}
         run: |
-          if [ -z "$APP_URL" ] || [ -z "$CRON_SECRET" ]; then echo "Secrets mancanti"; exit 1; fi
+          if [ -z "$CRON_SECRET" ]; then echo "Manca il Secret CRON_SECRET"; exit 1; fi
           call() { curl -fsS --retry 3 --retry-delay 30 --max-time 120 -H "Authorization: Bearer $CRON_SECRET" "$APP_URL$1"; echo; }
           case "$SCHEDULE" in
             "0 6 * * *")   call /api/cron/agenda-push ;;
