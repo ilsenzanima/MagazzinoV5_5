@@ -13,6 +13,15 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "5.9.3",
+    date: "2026-12-28",
+    title: "Avviso: abbiamo cambiato hosting",
+    items: [
+      "Per problemi tecnici siamo stati costretti a cambiare hosting, cioè il servizio che tiene online il sito. Per voi cambia poco o niente: il programma si usa come sempre.",
+      "Se noti qualcosa che non va (una pagina che non si apre, dati che non tornano, errori o lentezze), avvisa subito un Admin.",
+    ],
+  },
+  {
     version: "5.9.2",
     date: "2026-12-25",
     title: "Foto articolo: trascina, incolla o scegli",
