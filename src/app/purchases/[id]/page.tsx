@@ -2148,6 +2148,14 @@ export default function PurchaseDetailPage() {
                     />
                 </div >
             </div >
+            {/* In modifica dell'acquisto: solo il pulsante blu «Aggiungi articoli» */}
+            {(userRole === 'admin' || userRole === 'operativo') && isEditingHeader && (
+                <FloatingAddButton
+                    icon={<Plus className="h-7 w-7" />}
+                    label="Aggiungi articoli"
+                    onClick={() => setIsAddPopupOpen(true)}
+                />
+            )}
             {(userRole === 'admin' || userRole === 'operativo') && !isEditingHeader && (
                 <FloatingAddButton
                     icon={<Upload className="h-6 w-6" />}
