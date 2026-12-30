@@ -41,31 +41,37 @@ export async function buildWorkPdf(docs: WorkExportDoc[], jobLabel: string): Pro
         let y = 30;
 
         const corpo = corpoRows(d.lines);
-        pdf.setTextColor(30); pdf.setFont('helvetica', 'bold'); pdf.setFontSize(9);
-        pdf.text('Lavorazioni a corpo', margin, y + 3);
-        autoTable(pdf, {
-            startY: y + 5, margin: { left: margin, right: margin }, styles: { fontSize: 8 }, headStyles: head,
-            head: [['Descrizione', 'Base (m)', 'Altezza (m)', 'mq', 'Quantità', 'Costo unitario (€)', 'Costo totale (€)']],
-            body: corpo.length ? corpo.map(r => [r.l.description, r.hasBH ? fmtNum(r.l.base) : '', r.hasBH ? fmtNum(r.l.height) : '', fmtNum(r.sqm), fmtNum(r.l.quantity), fmtEur(r.unit), fmtEur(r.total)]) : [['Nessuna riga', '', '', '', '', '', '']],
-            columnStyles: { 1: right, 2: right, 3: right, 4: right, 5: right, 6: right },
-        });
-        const t = documentTotals(d.lines);
-        y = (pdf as any).lastAutoTable.finalY + 2;
-        pdf.setFontSize(9); pdf.text(`Totale a corpo: € ${fmtEur(t.corpo)}`, W - margin, y + 4, { align: 'right' });
-        y += 10;
-
         const eco = economiaRows(d.lines);
-        pdf.text('Lavorazioni in economia', margin, y + 3);
-        autoTable(pdf, {
-            startY: y + 5, margin: { left: margin, right: margin }, styles: { fontSize: 8 }, headStyles: head,
-            head: [['Descrizione', 'Ore per persona', 'Persone', 'Ore totali', 'Costo orario (€)', 'Costo totale (€)']],
-            body: eco.length ? eco.map(r => [r.l.description, fmtNum(r.l.hoursEach), fmtNum(r.l.persons), fmtNum(r.totalHours), fmtEur(r.l.hourlyRate), fmtEur(r.total)]) : [['Nessuna riga', '', '', '', '', '']],
-            columnStyles: { 1: right, 2: right, 3: right, 4: right, 5: right },
-        });
-        y = (pdf as any).lastAutoTable.finalY + 2;
-        pdf.setFontSize(9); pdf.text(`Totale in economia: ${fmtNum(t.economiaHours)} ore  ·  € ${fmtEur(t.economia)}`, W - margin, y + 4, { align: 'right' });
-        y += 10;
-        pdf.setFontSize(11); pdf.text(`TOTALE DOCUMENTO: € ${fmtEur(t.total)}`, W - margin, y + 4, { align: 'right' });
+        const t = documentTotals(d.lines);
+        pdf.setTextColor(30);
+        if (corpo.length > 0) {
+            pdf.setFont('helvetica', 'bold'); pdf.setFontSize(9);
+            pdf.text('Lavorazioni a corpo', margin, y + 3);
+            autoTable(pdf, {
+                startY: y + 5, margin: { left: margin, right: margin }, styles: { fontSize: 8 }, headStyles: head,
+                head: [['Descrizione', 'Base (m)', 'Altezza (m)', 'mq', 'Quantità', 'Costo unitario (€)', 'Costo totale (€)']],
+                body: corpo.map(r => [r.l.description, r.hasBH ? fmtNum(r.l.base) : '', r.hasBH ? fmtNum(r.l.height) : '', fmtNum(r.sqm), fmtNum(r.l.quantity), fmtEur(r.unit), fmtEur(r.total)]),
+                columnStyles: { 1: right, 2: right, 3: right, 4: right, 5: right, 6: right },
+            });
+            y = (pdf as any).lastAutoTable.finalY + 2;
+            pdf.setFontSize(9); pdf.text(`Totale a corpo: € ${fmtEur(t.corpo)}`, W - margin, y + 4, { align: 'right' });
+            y += 10;
+        }
+        if (eco.length > 0) {
+            pdf.setFont('helvetica', 'bold'); pdf.setFontSize(9);
+            pdf.text('Lavorazioni in economia', margin, y + 3);
+            autoTable(pdf, {
+                startY: y + 5, margin: { left: margin, right: margin }, styles: { fontSize: 8 }, headStyles: head,
+                head: [['Descrizione', 'Ore per persona', 'Persone', 'Ore totali', 'Costo orario (€)', 'Costo totale (€)']],
+                body: eco.map(r => [r.l.description, fmtNum(r.l.hoursEach), fmtNum(r.l.persons), fmtNum(r.totalHours), fmtEur(r.l.hourlyRate), fmtEur(r.total)]),
+                columnStyles: { 1: right, 2: right, 3: right, 4: right, 5: right },
+            });
+            y = (pdf as any).lastAutoTable.finalY + 2;
+            pdf.setFontSize(9); pdf.text(`Totale in economia: ${fmtNum(t.economiaHours)} ore  ·  € ${fmtEur(t.economia)}`, W - margin, y + 4, { align: 'right' });
+            y += 10;
+        }
+        if (corpo.length === 0 && eco.length === 0) { pdf.setFont('helvetica', 'normal'); pdf.setFontSize(9); pdf.text('Nessuna riga.', margin, y + 3); y += 10; }
+        if (corpo.length > 0 && eco.length > 0) { pdf.setFont('helvetica', 'bold'); pdf.setFontSize(11); pdf.text(`TOTALE DOCUMENTO: € ${fmtEur(t.total)}`, W - margin, y + 4, { align: 'right' }); }
         grand.corpo += t.corpo; grand.economia += t.economia; grand.total += t.total;
     });
 
@@ -112,17 +118,22 @@ export async function downloadWorkExcel(docs: WorkExportDoc[], jobLabel: string)
     for (const d of docs) {
         aoa.push([]);
         aoa.push([c(d.doc.name, title)]);
-        aoa.push([c('A corpo', bold)]);
-        aoa.push(['Descrizione', 'Base (m)', 'Altezza (m)', 'mq', 'Quantità', 'Costo unitario (€)', 'Costo totale (€)'].map(h => c(h, hdr)));
-        for (const r of corpoRows(d.lines)) aoa.push([c(r.l.description), c(r.hasBH ? r.l.base : null, {}, NUM), c(r.hasBH ? r.l.height : null, {}, NUM), c(r.sqm, {}, NUM), c(r.l.quantity, {}, NUM), c(r.unit, {}, EUR), c(r.total, {}, EUR)]);
+        const corpo = corpoRows(d.lines), eco = economiaRows(d.lines);
         const t = documentTotals(d.lines);
-        aoa.push([c('Totale a corpo', bold), c(null), c(null), c(null), c(null), c(null), c(t.corpo, bold, EUR)]);
-        aoa.push([]);
-        aoa.push([c('In economia', bold)]);
-        aoa.push(['Descrizione', 'Ore per persona', 'Persone', 'Ore totali', 'Costo orario (€)', 'Costo totale (€)'].map(h => c(h, hdr)));
-        for (const r of economiaRows(d.lines)) aoa.push([c(r.l.description), c(r.l.hoursEach, {}, NUM), c(r.l.persons, {}, NUM), c(r.totalHours, {}, NUM), c(r.l.hourlyRate, {}, EUR), c(r.total, {}, EUR)]);
-        aoa.push([c('Totale in economia', bold), c(null), c(null), c(t.economiaHours, bold, NUM), c(null), c(t.economia, bold, EUR)]);
-        aoa.push([c('TOTALE DOCUMENTO', bold), c(null), c(null), c(null), c(null), c(t.total, bold, EUR)]);
+        if (corpo.length > 0) {
+            aoa.push([c('A corpo', bold)]);
+            aoa.push(['Descrizione', 'Base (m)', 'Altezza (m)', 'mq', 'Quantità', 'Costo unitario (€)', 'Costo totale (€)'].map(h => c(h, hdr)));
+            for (const r of corpo) aoa.push([c(r.l.description), c(r.hasBH ? r.l.base : null, {}, NUM), c(r.hasBH ? r.l.height : null, {}, NUM), c(r.sqm, {}, NUM), c(r.l.quantity, {}, NUM), c(r.unit, {}, EUR), c(r.total, {}, EUR)]);
+            aoa.push([c('Totale a corpo', bold), c(null), c(null), c(null), c(null), c(null), c(t.corpo, bold, EUR)]);
+        }
+        if (corpo.length > 0 && eco.length > 0) aoa.push([]);
+        if (eco.length > 0) {
+            aoa.push([c('In economia', bold)]);
+            aoa.push(['Descrizione', 'Ore per persona', 'Persone', 'Ore totali', 'Costo orario (€)', 'Costo totale (€)'].map(h => c(h, hdr)));
+            for (const r of eco) aoa.push([c(r.l.description), c(r.l.hoursEach, {}, NUM), c(r.l.persons, {}, NUM), c(r.totalHours, {}, NUM), c(r.l.hourlyRate, {}, EUR), c(r.total, {}, EUR)]);
+            aoa.push([c('Totale in economia', bold), c(null), c(null), c(t.economiaHours, bold, NUM), c(null), c(t.economia, bold, EUR)]);
+        }
+        if (corpo.length > 0 && eco.length > 0) aoa.push([c('TOTALE DOCUMENTO', bold), c(null), c(null), c(null), c(null), c(t.total, bold, EUR)]);
         grand += t.total;
     }
     if (docs.length > 1) { aoa.push([]); aoa.push([c('TOTALE TUTTI I DOCUMENTI', bold), c(null), c(null), c(null), c(null), c(Math.round(grand * 100) / 100, bold, EUR)]); }

@@ -5,10 +5,11 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog"
+import { NotchBack } from "@/components/ui/notch-tabs"
 import { RowActionsMenu } from "@/components/ui/row-actions"
 import { FloatingAddButton } from "@/components/ui/floating-add-button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { Loader2, Hammer, Pencil, Trash2, Download, Printer, FileSpreadsheet, ArrowLeft, Plus, X, Info } from "lucide-react"
+import { Loader2, Hammer, Pencil, Trash2, Download, Printer, FileSpreadsheet, Plus, X, Info } from "lucide-react"
 import { notify } from "@/lib/notify"
 import { useHistoryStep } from "@/hooks/useHistoryStep"
 import { jobWorkDocumentsApi, isMissingTable } from "@/lib/services/job-work-documents"
@@ -160,19 +161,19 @@ export function JobLavorazioniEconomie({ jobId, jobLabel = "", onEditingChange }
         const t = documentTotals(dl)
         return (
             <div className="space-y-5">
-                <div className="flex flex-wrap items-center gap-2">
-                    <Button variant="outline" size="sm" onClick={closeDoc}><ArrowLeft className="h-4 w-4 mr-1" />Elenco</Button>
-                    <h3 className="text-base font-semibold flex-1 min-w-[10rem]">{doc.name}</h3>
+                <NotchBack onClick={closeDoc}>Torna ai documenti</NotchBack>
+                <div className="flex flex-wrap items-center justify-end gap-2">
                     <Button variant="outline" size="sm" disabled={exporting} onClick={() => runExport([doc], 'pdf')}><Download className="h-4 w-4 mr-1" />PDF</Button>
                     <Button variant="outline" size="sm" disabled={exporting} onClick={() => runExport([doc], 'excel')}><FileSpreadsheet className="h-4 w-4 mr-1" />Excel</Button>
                     <Button variant="outline" size="sm" disabled={exporting} onClick={() => runExport([doc], 'print')}><Printer className="h-4 w-4 mr-1" />Stampa</Button>
                 </div>
 
-                <section className="space-y-2">
-                    <div className="flex items-center justify-between">
-                        <h4 className="text-sm font-semibold">Lavorazioni a corpo</h4>
-                        <Button size="sm" onClick={() => addLine(doc.id, 'corpo')}><Plus className="h-4 w-4 mr-1" />Aggiungi riga</Button>
-                    </div>
+                {corpo.length === 0 && eco.length === 0 && (
+                    <p className="text-sm text-slate-400 text-center py-10">Documento vuoto. Usa il pulsante blu + in basso a destra per aggiungere una riga di lavorazione (a corpo) o di economia (a ore).</p>
+                )}
+
+                {corpo.length > 0 && <section className="space-y-2">
+                    <h4 className="text-sm font-semibold">Lavorazioni a corpo</h4>
                     <p className="text-xs text-slate-500">Scrivi base e altezza e i mq si calcolano da soli; oppure scrivi direttamente i mq. Del costo scrivi solo uno dei due (unitario o totale): l&apos;altro si calcola. Se la quantità è vuota vale 1.</p>
                     <div className="overflow-x-auto">
                         <Table className="border-collapse min-w-[56rem]">
@@ -187,8 +188,7 @@ export function JobLavorazioniEconomie({ jobId, jobLabel = "", onEditingChange }
                                 <TableHead className="w-10" />
                             </TableRow></TableHeader>
                             <TableBody>
-                                {corpo.length === 0 && <TableRow><TableCell colSpan={8} className="text-center text-sm text-slate-400 py-6">Nessuna riga. Usa «Aggiungi riga».</TableCell></TableRow>}
-                                {corpo.map(l => {
+                                                {corpo.map(l => {
                                     const c = corpoCosts(l)
                                     const hasBH = l.base != null && l.height != null
                                     return (
@@ -208,13 +208,10 @@ export function JobLavorazioniEconomie({ jobId, jobLabel = "", onEditingChange }
                         </Table>
                     </div>
                     <p className="text-right text-sm font-semibold">Totale a corpo: € {fmtEur(t.corpo)}</p>
-                </section>
+                </section>}
 
-                <section className="space-y-2">
-                    <div className="flex items-center justify-between">
-                        <h4 className="text-sm font-semibold">Lavorazioni in economia</h4>
-                        <Button size="sm" onClick={() => addLine(doc.id, 'economia')}><Plus className="h-4 w-4 mr-1" />Aggiungi riga</Button>
-                    </div>
+                {eco.length > 0 && <section className="space-y-2">
+                    <h4 className="text-sm font-semibold">Lavorazioni in economia</h4>
                     <p className="text-xs text-slate-500">Le ore totali sono persone × ore per persona; il costo totale è ore totali × costo orario.</p>
                     <div className="overflow-x-auto">
                         <Table className="border-collapse min-w-[44rem]">
@@ -228,7 +225,6 @@ export function JobLavorazioniEconomie({ jobId, jobLabel = "", onEditingChange }
                                 <TableHead className="w-10" />
                             </TableRow></TableHeader>
                             <TableBody>
-                                {eco.length === 0 && <TableRow><TableCell colSpan={7} className="text-center text-sm text-slate-400 py-6">Nessuna riga. Usa «Aggiungi riga».</TableCell></TableRow>}
                                 {eco.map(l => {
                                     const e = economiaCalc(l)
                                     return (
@@ -247,12 +243,17 @@ export function JobLavorazioniEconomie({ jobId, jobLabel = "", onEditingChange }
                         </Table>
                     </div>
                     <p className="text-right text-sm font-semibold">Totale in economia: {fmtNum(t.economiaHours)} ore · € {fmtEur(t.economia)}</p>
-                </section>
+                </section>}
 
-                <div className="rounded-md bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 p-3 flex items-center justify-between">
+                <FloatingAddButton label="Aggiungi riga" actions={[
+                    { label: "Riga lavorazione (a corpo)", onClick: () => addLine(doc.id, 'corpo') },
+                    { label: "Riga economia (a ore)", onClick: () => addLine(doc.id, 'economia') },
+                ]} />
+
+                {dl.length > 0 && <div className="rounded-md bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 p-3 flex items-center justify-between">
                     <span className="font-bold text-blue-800 dark:text-blue-200">TOTALE DOCUMENTO</span>
                     <span className="font-bold font-mono text-blue-700 dark:text-blue-300">€ {fmtEur(t.total)}</span>
-                </div>
+                </div>}
             </div>
         )
     }

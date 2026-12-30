@@ -93,12 +93,13 @@ Scheda **Economico → Analisi costi**: il confronto tra quanto previsto e quant
 Ultima scheda dentro Analisi costi (admin e operativi): serve a fare il **resoconto di certe lavorazioni**.
 
 1. Nell'elenco clicca **Nuovo documento** e scrivi il titolo. Ogni documento si apre, si rinomina, si elimina dal menu della riga.
-2. **Lavorazioni a corpo** (es. una parete): descrizione libera, base, altezza, mq, quantità, costo unitario, costo totale.
+2. Dentro il documento le righe si aggiungono dal **pulsante blu +** in basso a destra: scegli **riga lavorazione (a corpo)** o **riga economia (a ore)**. Una tabella senza righe resta nascosta, e non compare nemmeno nel PDF e nell'Excel. Per uscire c'è **Torna ai documenti**.
+3. **Lavorazioni a corpo** (es. una parete): descrizione libera, base, altezza, mq, quantità, costo unitario, costo totale.
    - Con **base e altezza** i **mq** si calcolano da soli; se scrivi solo i **mq** restano quelli.
    - Del costo scrivi **uno solo** (unitario o totale): l'altro si calcola. Totale = quantità × unitario; unitario = totale ÷ quantità. Se la quantità è vuota vale 1.
-3. **Lavorazioni in economia** (a ore): descrizione libera, ore per persona, persone, **ore totali** (persone × ore), costo orario, **costo totale** (ore totali × costo orario).
-4. In fondo al documento ci sono i **totali** (a corpo, in economia, documento).
-5. **PDF**, **Excel** e **Stampa**: per un documento solo (dentro il documento o dal menu della riga) oppure per **tutti i documenti insieme** (pulsanti sopra l'elenco: un unico PDF/foglio Excel con il riepilogo finale).
+4. **Lavorazioni in economia** (a ore): descrizione libera, ore per persona, persone, **ore totali** (persone × ore), costo orario, **costo totale** (ore totali × costo orario).
+5. In fondo al documento ci sono i **totali** (a corpo, in economia, documento).
+6. **PDF**, **Excel** e **Stampa**: per un documento solo (dentro il documento o dal menu della riga) oppure per **tutti i documenti insieme** (pulsanti sopra l'elenco: un unico PDF/foglio Excel con il riepilogo finale).
 
 ## Perché è fatto così
 
