@@ -290,10 +290,10 @@ function ReviewItem({ r, readOnly, busy, onConfirm, onRecount, onReopen, onValue
           return <span className={d.kind === "eccesso" ? "text-red-700" : d.kind === "difetto" ? "text-emerald-700" : ""}><strong>{d.text}</strong>{r.diffValue !== null && d.kind !== "nessuna" ? ` (${eur(Math.abs(r.diffValue))})` : ""}</span>
         })()}
       </div>
-      {(r.movedAfter !== 0 || r.movedLate !== 0 || (r.theory && r.theory.otherWarehousesPieces > 0)) && (
+      {(r.movedCounted !== 0 || r.movedNotCounted !== 0 || (r.theory && r.theory.otherWarehousesPieces > 0)) && (
         <div className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-xs text-amber-700">
-          {r.movedAfter !== 0 && <span className="flex items-center gap-1"><AlertTriangle className="h-3 w-3" />Dopo la data: {sign(r.movedAfter)} pezzi di movimenti</span>}
-          {r.movedLate !== 0 && <span className="flex items-center gap-1"><AlertTriangle className="h-3 w-3" />Registrati in ritardo: {sign(r.movedLate)} pezzi</span>}
+          {r.movedCounted !== 0 && r.snapshotPieces !== null && <span className="flex items-center gap-1"><AlertTriangle className="h-3 w-3" />Alla data {fmt(r.snapshotPieces)}, movimenti dopo la data {sign(r.movedCounted)}: già considerati nel sistema</span>}
+          {r.movedNotCounted !== 0 && <span className="flex items-center gap-1"><AlertTriangle className="h-3 w-3" />Registrati dopo la conta: {sign(r.movedNotCounted)} pezzi (non considerati)</span>}
           {r.theory && r.theory.otherWarehousesPieces > 0 && <span className="flex items-center gap-1"><Warehouse className="h-3 w-3" />{fmt(r.theory.otherWarehousesPieces)} pezzi in altre sedi (oggi)</span>}
         </div>
       )}

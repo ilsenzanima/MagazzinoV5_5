@@ -13,6 +13,16 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "5.9.4",
+    date: "2026-12-30",
+    title: "Conta inventario: contano anche le uscite e i rientri durante la conta",
+    items: [
+      "Se mentre si conta escono dei pezzi per un cantiere (o ne rientrano), la differenza ora tiene conto di questi movimenti: se alla data c'erano 100 pezzi, ne escono 50 e ne conti 50, la differenza è 0.",
+      "Vale per le bolle di uscita, vendita ed entrata e per gli acquisti, registrate dopo la fotografia e prima del momento in cui hai contato quell'articolo. Quelle registrate dopo la conta restano solo un avviso.",
+      "Serve eseguire il file SQL 20261231 (lo lancia l'Admin).",
+    ],
+  },
+  {
     version: "5.9.3",
     date: "2026-12-28",
     title: "Avviso: abbiamo cambiato hosting",

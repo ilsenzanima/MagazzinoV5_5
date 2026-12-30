@@ -92,8 +92,9 @@ export interface CountTheory {
     otherWarehousesPieces: number;
 }
 
-// Pezzi mossi dopo la data di riferimento e movimenti registrati in ritardo (indicativi)
-export interface CountMovements { itemId: string; movedAfter: number; movedLate: number }
+// Pezzi mossi dopo la fotografia: movedCounted e' gia sommato al teorico (registrati prima della conta dell'articolo),
+// movedNotCounted e' registrato dopo la conta e resta solo un avviso
+export interface CountMovements { itemId: string; movedCounted: number; movedNotCounted: number }
 
 export interface EntryInput {
     countedPieces: number;
@@ -183,12 +184,12 @@ export const inventoryCountsApi = {
         return out;
     },
 
-    // Solo admin: movimenti dopo la data di riferimento e registrati in ritardo
+    // Solo admin: movimenti fatti dopo la fotografia (uscite meno, entrate e rientri piu), divisi tra prima e dopo la conta
     getMovementsAfter: async (countId: string): Promise<CountMovements[]> => {
-        const { data, error } = await supabase.rpc('inventory_count_movements_after', { p_count_id: countId });
+        const { data, error } = await supabase.rpc('inventory_count_movements', { p_count_id: countId });
         if (error) throw error;
-        return ((data ?? []) as { item_id: string; moved_after: number | string; moved_late: number | string }[])
-            .map(r => ({ itemId: r.item_id, movedAfter: Number(r.moved_after), movedLate: Number(r.moved_late) }));
+        return ((data ?? []) as { item_id: string; moved_counted: number | string; moved_not_counted: number | string }[])
+            .map(r => ({ itemId: r.item_id, movedCounted: Number(r.moved_counted), movedNotCounted: Number(r.moved_not_counted) }));
     },
 
     // Solo admin: decisione su una riga (confermata con un valore, oppure da riconteggiare)
