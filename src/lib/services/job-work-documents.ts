@@ -49,6 +49,17 @@ export const jobWorkDocumentsApi = {
         if (error) throw error;
         return mapDoc(data);
     },
+    setNote: async (id: string, note: string): Promise<WorkDocument> => {
+        const { data, error } = await supabase.from('job_work_documents').update({ note: note || null }).eq('id', id).select().single();
+        if (error) throw error;
+        return mapDoc(data);
+    },
+    // «Creato il» e' modificabile: si scrive direttamente su created_at (a mezzogiorno, per evitare scarti di fuso orario)
+    setDate: async (id: string, isoDay: string): Promise<WorkDocument> => {
+        const { data, error } = await supabase.from('job_work_documents').update({ created_at: `${isoDay}T12:00:00` }).eq('id', id).select().single();
+        if (error) throw error;
+        return mapDoc(data);
+    },
     delete: async (id: string): Promise<void> => {
         const { error } = await supabase.from('job_work_documents').delete().eq('id', id);
         if (error) throw error;

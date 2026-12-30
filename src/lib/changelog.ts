@@ -13,6 +13,18 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "5.10.2",
+    date: "2026-12-30",
+    title: "Lavorazioni ed economie: righe dal pulsante blu",
+    items: [
+      "Nella scheda «Lavorazioni ed economie» le righe si aggiungono dal pulsante blu + in basso a destra: scegli se è una riga di lavorazione (a corpo) o di economia (a ore). Una tabella senza righe resta nascosta.",
+      "Anche nel PDF e nell'Excel (un documento o tutti insieme) le tabelle senza righe non vengono incluse, così i file restano più compatti.",
+      "La data del documento si può cambiare (dalla colonna Data o dal tasto destro, «Cambia data»): di default è il giorno di creazione. Compare nel PDF e nell'Excel.",
+      "Nell'elenco dei documenti c'è la colonna «Note»: ci scrivi direttamente dalla tabella e si salva da sola.",
+      "Il pulsante per tornare indietro è ora «Torna ai documenti», uguale a quello delle altre pagine.",
+    ],
+  },
+  {
     version: "5.10.1",
     date: "2026-12-30",
     title: "Conta inventario: contano anche le uscite e i rientri durante la conta",
