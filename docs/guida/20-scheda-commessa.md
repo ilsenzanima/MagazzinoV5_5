@@ -26,7 +26,7 @@ Si apre cliccando una commessa dall'elenco.
 - **Ordini** (admin e operativi): **Offerte fornitori** e **Conferme d'ordine**, con **Nuovo ordine**.
 
 ### Economico (admin e operativi)
-- **Costi**, **Analisi costi**, **Fatturazione**.
+- **Costi**, **Analisi costi** (con la scheda **Lavorazioni ed economie**), **Fatturazione**.
 
 ## I campi uno per uno
 
@@ -88,6 +88,17 @@ Scheda **Economico → Analisi costi**: il confronto tra quanto previsto e quant
 - Puoi aggiungere altri articoli dal magazzino e **voci generiche**.
 - Le voci di trasporto e posa copiate dall'offerta sono in sola consultazione (si modificano dall'analisi di origine).
 - Dal menu puoi **salvare come modello**: una copia nell'area **Modelli**; l'analisi originale resta dov'è.
+
+### Lavorazioni ed economie
+Ultima scheda dentro Analisi costi (admin e operativi): serve a fare il **resoconto di certe lavorazioni**.
+
+1. Nell'elenco clicca **Nuovo documento** e scrivi il titolo. Ogni documento si apre, si rinomina, si elimina dal menu della riga.
+2. **Lavorazioni a corpo** (es. una parete): descrizione libera, base, altezza, mq, quantità, costo unitario, costo totale.
+   - Con **base e altezza** i **mq** si calcolano da soli; se scrivi solo i **mq** restano quelli.
+   - Del costo scrivi **uno solo** (unitario o totale): l'altro si calcola. Totale = quantità × unitario; unitario = totale ÷ quantità. Se la quantità è vuota vale 1.
+3. **Lavorazioni in economia** (a ore): descrizione libera, ore per persona, persone, **ore totali** (persone × ore), costo orario, **costo totale** (ore totali × costo orario).
+4. In fondo al documento ci sono i **totali** (a corpo, in economia, documento).
+5. **PDF**, **Excel** e **Stampa**: per un documento solo (dentro il documento o dal menu della riga) oppure per **tutti i documenti insieme** (pulsanti sopra l'elenco: un unico PDF/foglio Excel con il riepilogo finale).
 
 ## Perché è fatto così
 
