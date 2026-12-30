@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Badge } from "@/components/ui/badge"
 import { Tabs, TabsContent } from "@/components/ui/tabs"
 import { NotchTabs, NotchActions, NotchButton } from "@/components/ui/notch-tabs"
-import { Loader2, PlusCircle, X, Package, FileText, Calculator, Info, Upload, Truck } from "lucide-react"
+import { Loader2, PlusCircle, X, Package, FileText, Calculator, Info, Upload, Truck, Hammer } from "lucide-react"
 import { firstMovementDates } from '@/lib/utils/first-movement-dates'
 import { costAnalysisApi, CostAnalysisRow, CostAnalysisParams, JobPriceAlert, effectiveUnitPrice } from "@/lib/services/cost-analysis"
 import { clientProposalsApi } from "@/lib/services/client-proposals"
@@ -18,6 +18,7 @@ import { ItemSelectorDialog } from "@/components/inventory/ItemSelectorDialog"
 import { notify } from "@/lib/notify"
 import type { InventoryItem, Movement } from "@/lib/types"
 import { ProposalCostAnalysisVersions } from "@/components/clients/detail/ProposalCostAnalysisVersions"
+import { JobLavorazioniEconomie } from "@/components/jobs/details/JobLavorazioniEconomie"
 import { CostAnalysisDocuments } from "@/components/shared/CostAnalysisDocuments"
 
 interface JobAnalisiCostiProps {
@@ -328,7 +329,7 @@ export function JobAnalisiCosti({ jobId, jobLabel, movements }: JobAnalisiCostiP
     const [alerts, setAlerts] = useState<JobPriceAlert[]>([])
     const alertsByRow = useMemo(() => new Map(alerts.map(a => [a.rowId, a])), [alerts])
     const [proposalId, setProposalId] = useState<string | null>(null)
-    const [subTab, setSubTab] = useState<'prezzi' | 'offerta' | 'terzi'>('prezzi')
+    const [subTab, setSubTab] = useState<'prezzi' | 'offerta' | 'terzi' | 'lavorazioni'>('prezzi')
     // Nome dell'analisi costi aperta nell'editor (null = elenco): la striscia mostra nome e pulsanti dell'editor
     const [costEditing, setCostEditing] = useState<string | null>(null)
 
@@ -486,15 +487,16 @@ export function JobAnalisiCosti({ jobId, jobLabel, movements }: JobAnalisiCostiP
 
     return (
         <div className="space-y-4">
-            <Tabs value={subTab} onValueChange={v => setSubTab(v as 'prezzi' | 'offerta' | 'terzi')}>
+            <Tabs value={subTab} onValueChange={v => setSubTab(v as 'prezzi' | 'offerta' | 'terzi' | 'lavorazioni')}>
                 <NotchTabs
                     title={costEditing ?? "Analisi costi"}
                     value={subTab}
-                    onValueChange={v => setSubTab(v as 'prezzi' | 'offerta' | 'terzi')}
+                    onValueChange={v => setSubTab(v as 'prezzi' | 'offerta' | 'terzi' | 'lavorazioni')}
                     items={costEditing !== null ? [] : [
                         { value: 'prezzi', label: 'Prezzi materiali', icon: <Package /> },
                         { value: 'offerta', label: 'Analisi costi offerta', icon: <Calculator /> },
                         { value: 'terzi', label: 'Caricate da terzi', icon: <Upload /> },
+                        { value: 'lavorazioni', label: 'Lavorazioni ed economie', icon: <Hammer /> },
                     ]}
                 >
                 {subTab === 'prezzi' && (
@@ -682,6 +684,9 @@ export function JobAnalisiCosti({ jobId, jobLabel, movements }: JobAnalisiCostiP
                         Qui puoi caricare analisi costi fornite da terzi (cliente, consulente, fornitore) come documento, in alternativa a quelle create direttamente in questa pagina.
                     </p>
                     <CostAnalysisDocuments jobId={jobId} jobLabel={jobLabel} />
+                </TabsContent>
+                <TabsContent value="lavorazioni" className="space-y-4 pt-4">
+                    <JobLavorazioniEconomie jobId={jobId} jobLabel={jobLabel} onEditingChange={setCostEditing} />
                 </TabsContent>
                 </NotchTabs>
             </Tabs>
