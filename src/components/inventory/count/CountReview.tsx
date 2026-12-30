@@ -56,21 +56,32 @@ export function CountReview({ count, lines, entries, readOnly, onChanged, onDele
   const [valueText, setValueText] = useState("")
   const [busy, setBusy] = useState(false)
 
+  const [movementsFailed, setMovementsFailed] = useState(false)
+
+  // I movimenti fanno parte del sistema atteso: si rileggono quando cambia il momento di conta di una riga
+  // (nuovi inserimenti o valore scelto dall'admin). Se la lettura fallisce la revisione non si mostra (con "Riprova")
+  const cutoffKey = useMemo(
+    () => lines.map(l => `${l.id}:${l.finalPieces ?? ""}:${l.status}`).join("|") + `#${entries.length}`,
+    [lines, entries.length],
+  )
   const loadExtra = useCallback(async () => {
     try {
-      // I movimenti dopo la data sono un di piu: se manca la funzione del database la revisione funziona lo stesso
-      const [t, m] = await Promise.all([
-        inventoryCountsApi.getTheory(count.id),
-        inventoryCountsApi.getMovementsAfter(count.id).catch(() => [] as CountMovements[]),
-      ])
-      setTheory(t); setMovements(m)
+      setTheory(await inventoryCountsApi.getTheory(count.id))
     } catch (e) {
       console.error(e)
       notify.error("Non riesco a leggere la giacenza salvata all'avvio")
-    } finally {
-      setLoading(false)
     }
-  }, [count.id])
+    try {
+      setMovements(await inventoryCountsApi.getMovementsAfter(count.id))
+      setMovementsFailed(false)
+    } catch (e) {
+      console.error(e)
+      setMovementsFailed(true)
+    }
+    setLoading(false)
+    // cutoffKey: serve solo a far ripartire la lettura quando cambia una riga
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [count.id, cutoffKey])
   useEffect(() => { loadExtra() }, [loadExtra])
 
   const summaries = useMemo(() => summarizeEntries(entries), [entries])
@@ -154,6 +165,13 @@ export function CountReview({ count, lines, entries, readOnly, onChanged, onDele
   }
 
   if (loading) return <div className="flex justify-center py-14"><Loader2 className="h-6 w-6 animate-spin text-slate-400" /></div>
+  if (movementsFailed) return (
+    <div className="space-y-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+      <p>Non riesco a leggere i movimenti fatti dopo la data di riferimento: senza di loro le differenze sarebbero sbagliate, quindi la revisione resta chiusa.</p>
+      <p className="text-xs">{"Se l'errore continua, controlla che il file SQL 20261231 sia stato eseguito."}</p>
+      <Button size="sm" variant="outline" onClick={loadExtra}>Riprova</Button>
+    </div>
+  )
 
   const tabBtn = (v: Tab, label: string, n?: number) => (
     <Button key={v} size="sm" variant={tab === v ? "default" : "outline"} onClick={() => setTab(v)}>{label}{n !== undefined ? ` (${n})` : ""}</Button>

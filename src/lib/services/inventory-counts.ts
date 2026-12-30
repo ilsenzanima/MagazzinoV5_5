@@ -186,10 +186,16 @@ export const inventoryCountsApi = {
 
     // Solo admin: movimenti fatti dopo la fotografia (uscite meno, entrate e rientri piu), divisi tra prima e dopo la conta
     getMovementsAfter: async (countId: string): Promise<CountMovements[]> => {
-        const { data, error } = await supabase.rpc('inventory_count_movements', { p_count_id: countId });
-        if (error) throw error;
-        return ((data ?? []) as { item_id: string; moved_counted: number | string; moved_not_counted: number | string }[])
-            .map(r => ({ itemId: r.item_id, movedCounted: Number(r.moved_counted), movedNotCounted: Number(r.moved_not_counted) }));
+        // A pagine, come getTheory: l'API taglia i risultati lunghi senza dare errore
+        const out: CountMovements[] = [];
+        for (let from = 0; ; from += PAGE) {
+            const { data, error } = await supabase.rpc('inventory_count_movements', { p_count_id: countId }).range(from, from + PAGE - 1);
+            if (error) throw error;
+            const rows = (data ?? []) as { item_id: string; moved_counted: number | string; moved_not_counted: number | string }[];
+            for (const r of rows) out.push({ itemId: r.item_id, movedCounted: Number(r.moved_counted), movedNotCounted: Number(r.moved_not_counted) });
+            if (rows.length < PAGE) break;
+        }
+        return out;
     },
 
     // Solo admin: decisione su una riga (confermata con un valore, oppure da riconteggiare)

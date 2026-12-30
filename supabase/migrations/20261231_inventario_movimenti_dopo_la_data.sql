@@ -9,6 +9,8 @@
 --   - Contano i movimenti NON presenti nella fotografia: bolle di uscita/vendita (meno) e di entrata/rientro (piu), e
 --     acquisti consegnati, con data documento dopo la data di riferimento OPPURE registrati dopo la fotografia
 --     (la fotografia e' scattata alla creazione della riga), purche' registrati entro il momento della conta.
+--   - Resi al fornitore (returned_pieces/returned_at) tolgono pezzi dal momento del reso.
+--   - La data di registrazione e' quella della riga (created_at di riga di bolla o di acquisto), non del documento.
 --   - Restano fuori: righe fittizie, righe di rettifica inventario (adjusts_inventory_discrepancy), movimenti registrati
 --     dopo il momento della conta (restano un avviso).
 --   - Teorico atteso = fotografia + movimenti considerati. La fotografia (inventory_count_theory) non viene modificata.
@@ -37,7 +39,7 @@ AS $$
         WHERE l.count_id = p_count_id AND (p_item_id IS NULL OR l.item_id = p_item_id)
     ),
     mov AS (
-        SELECT dni.inventory_id AS item_id, dn.date AS doc_date, dn.created_at AS registered_at,
+        SELECT dni.inventory_id AS item_id, dn.date AS doc_date, dni.created_at AS registered_at,
                CASE WHEN dn.type IN ('exit', 'sale') THEN -COALESCE(dni.pieces, 0) ELSE COALESCE(dni.pieces, 0) END AS pieces
         FROM public.delivery_note_items dni
         JOIN public.delivery_notes dn ON dn.id = dni.delivery_note_id
@@ -47,10 +49,18 @@ AS $$
           AND dni.inventory_id IS NOT NULL
           AND (p_item_id IS NULL OR dni.inventory_id = p_item_id)
         UNION ALL
-        SELECT pi.item_id, p.delivery_note_date, p.created_at, COALESCE(pi.pieces, 0)
+        SELECT pi.item_id, p.delivery_note_date, pi.created_at, COALESCE(pi.pieces, 0)
         FROM public.purchase_items pi
         JOIN public.purchases p ON p.id = pi.purchase_id
         WHERE p.deleted_at IS NULL AND p.order_type = 'purchase' AND COALESCE(pi.job_id, p.job_id) IS NULL
+          AND (p_item_id IS NULL OR pi.item_id = p_item_id)
+        UNION ALL
+        -- resi al fornitore: tolgono pezzi dal momento del reso (senza data del reso la fotografia li conta gia)
+        SELECT pi.item_id, pi.returned_at::date, pi.returned_at, -COALESCE(pi.returned_pieces, 0)
+        FROM public.purchase_items pi
+        JOIN public.purchases p ON p.id = pi.purchase_id
+        WHERE p.deleted_at IS NULL AND p.order_type = 'purchase' AND COALESCE(pi.job_id, p.job_id) IS NULL
+          AND pi.returned_pieces IS NOT NULL AND pi.returned_at IS NOT NULL
           AND (p_item_id IS NULL OR pi.item_id = p_item_id)
     )
     SELECT ln.item_id,
@@ -76,6 +86,7 @@ AS $$
     FROM public._inventory_moved(p_count_id, NULL) m
     WHERE (SELECT public.get_my_role()) = 'admin'
       AND (m.moved_counted <> 0 OR m.moved_not_counted <> 0)
+    ORDER BY m.item_id
 $$;
 REVOKE ALL ON FUNCTION public.inventory_count_movements(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.inventory_count_movements(uuid) TO authenticated;
