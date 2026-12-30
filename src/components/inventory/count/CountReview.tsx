@@ -61,8 +61,8 @@ export function CountReview({ count, lines, entries, readOnly, onChanged, onDele
   // I movimenti fanno parte del sistema atteso: si rileggono quando cambia il momento di conta di una riga
   // (nuovi inserimenti o valore scelto dall'admin). Se la lettura fallisce la revisione non si mostra (con "Riprova")
   const cutoffKey = useMemo(
-    () => lines.map(l => `${l.id}:${l.finalPieces ?? ""}:${l.status}:${l.updatedAt ?? ""}`).join("|") + `#${entries.length}`,
-    [lines, entries.length],
+    () => lines.map(l => `${l.id}:${l.finalPieces ?? ""}:${l.status}:${l.updatedAt ?? ""}`).join("|") + `#${entries.map(e => e.id).join(",")}`,
+    [lines, entries],
   )
   const [loadedKey, setLoadedKey] = useState("")
   const reqRef = useRef(0) // solo l'ultima lettura puo scrivere i risultati
