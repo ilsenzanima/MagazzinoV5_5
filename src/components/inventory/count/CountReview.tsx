@@ -1,7 +1,7 @@
 "use client"
 
 import { ctxItem } from "@/lib/context-menu/targets"
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { AlertTriangle, CheckCircle2, FileDown, Loader2, RotateCcw, Trash2, Warehouse } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -54,36 +54,42 @@ export function CountReview({ count, lines, entries, readOnly, onChanged, onDele
   const [visible, setVisible] = useState({ key: "", n: STEP })
   const [valueFor, setValueFor] = useState<ReviewRow | null>(null)
   const [valueText, setValueText] = useState("")
-  const [busy, setBusy] = useState(false)
+  const [working, setBusy] = useState(false)
 
   const [movementsFailed, setMovementsFailed] = useState(false)
 
   // I movimenti fanno parte del sistema atteso: si rileggono quando cambia il momento di conta di una riga
   // (nuovi inserimenti o valore scelto dall'admin). Se la lettura fallisce la revisione non si mostra (con "Riprova")
   const cutoffKey = useMemo(
-    () => lines.map(l => `${l.id}:${l.finalPieces ?? ""}:${l.status}`).join("|") + `#${entries.length}`,
+    () => lines.map(l => `${l.id}:${l.finalPieces ?? ""}:${l.status}:${l.updatedAt ?? ""}`).join("|") + `#${entries.length}`,
     [lines, entries.length],
   )
+  const [loadedKey, setLoadedKey] = useState("")
+  const reqRef = useRef(0) // solo l'ultima lettura puo scrivere i risultati
   const loadExtra = useCallback(async () => {
+    const req = ++reqRef.current
+    const key = cutoffKey
     try {
-      setTheory(await inventoryCountsApi.getTheory(count.id))
+      const t = await inventoryCountsApi.getTheory(count.id)
+      if (req === reqRef.current) setTheory(t)
     } catch (e) {
       console.error(e)
-      notify.error("Non riesco a leggere la giacenza salvata all'avvio")
+      if (req === reqRef.current) notify.error("Non riesco a leggere la giacenza salvata all'avvio")
     }
     try {
-      setMovements(await inventoryCountsApi.getMovementsAfter(count.id))
-      setMovementsFailed(false)
+      const m = await inventoryCountsApi.getMovementsAfter(count.id)
+      if (req !== reqRef.current) return
+      setMovements(m); setMovementsFailed(false); setLoadedKey(key)
     } catch (e) {
       console.error(e)
-      setMovementsFailed(true)
+      if (req === reqRef.current) setMovementsFailed(true)
     }
-    setLoading(false)
-    // cutoffKey: serve solo a far ripartire la lettura quando cambia una riga
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    if (req === reqRef.current) setLoading(false)
   }, [count.id, cutoffKey])
   useEffect(() => { loadExtra() }, [loadExtra])
 
+  const stale = loadedKey !== cutoffKey
+  const busy = working || stale // movimenti ancora di prima: azioni e PDF bloccati finche' non arrivano quelli nuovi
   const summaries = useMemo(() => summarizeEntries(entries), [entries])
   const rows = useMemo(() => buildReviewRows(lines, theory, summaries, movements), [lines, theory, summaries, movements])
   const totals = useMemo(() => reviewTotals(rows), [rows])
