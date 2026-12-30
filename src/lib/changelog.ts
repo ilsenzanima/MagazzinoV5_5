@@ -13,13 +13,25 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
-    version: "5.9.4",
+    version: "5.10.1",
     date: "2026-12-30",
     title: "Conta inventario: contano anche le uscite e i rientri durante la conta",
     items: [
       "Se mentre si conta escono dei pezzi per un cantiere (o ne rientrano), la differenza ora tiene conto di questi movimenti: se alla data c'erano 100 pezzi, ne escono 50 e ne conti 50, la differenza è 0.",
       "Vale per le bolle di uscita, vendita ed entrata e per gli acquisti, registrate dopo la fotografia e prima del momento in cui hai contato quell'articolo. Quelle registrate dopo la conta restano solo un avviso.",
       "Serve eseguire il file SQL 20261231 (lo lancia l'Admin).",
+    ],
+  },
+  {
+    version: "5.10.0",
+    date: "2026-12-30",
+    title: "Nuova scheda: Lavorazioni ed economie",
+    intro: "Nell'Analisi costi di una commessa (solo Admin e operativi) c'è la nuova scheda «Lavorazioni ed economie».",
+    items: [
+      "Crei un documento con il pulsante «Nuovo documento» e gli dai un titolo: serve per fare il resoconto di certe lavorazioni.",
+      "Lavorazioni a corpo: descrizione libera, base, altezza, mq, quantità, costo unitario e costo totale. Se scrivi base e altezza i mq si calcolano; se scrivi solo i mq restano quelli. Del costo scrivi uno solo (unitario o totale) e l'altro si calcola.",
+      "Lavorazioni in economia: descrizione libera, ore per persona, persone, ore totali (persone × ore), costo orario e costo totale.",
+      "In fondo a ogni documento ci sono i totali. Puoi scaricare il PDF o l'Excel, oppure stamparlo: un documento solo o tutti i documenti insieme in un unico file.",
     ],
   },
   {
