@@ -9,8 +9,9 @@ export interface ReviewRow {
   counted: number | null   // valore contato: scelto dall'admin, oppure quello su cui tutti concordano
   diff: number | null      // contato - giacenza del sistema, in pezzi
   diffValue: number | null // differenza in euro (prezzo medio dei lotti alla data)
-  movedAfter: number
-  movedLate: number
+  snapshotPieces: number | null // fotografia alla data di riferimento (theory.systemPieces e' gia il teorico atteso)
+  movedCounted: number     // movimenti dopo la fotografia e prima della conta: gia sommati al sistema
+  movedNotCounted: number  // movimenti registrati dopo la conta: solo avviso
   kind: ReviewKind
 }
 
@@ -34,20 +35,23 @@ export const buildReviewRows = (
   const theoryByLine = new Map(theory.map(t => [t.lineId, t]))
   const moveByItem = new Map(movements.map(m => [m.itemId, m]))
   return lines.map(line => {
-    const t = theoryByLine.get(line.id) ?? null
+    const t0 = theoryByLine.get(line.id) ?? null
+    const mv = moveByItem.get(line.itemId)
+    const movedCounted = mv?.movedCounted ?? 0
+    // Teorico atteso = fotografia + movimenti (uscite meno, entrate e rientri piu) fatti prima della conta dell'articolo
+    const t = t0 ? { ...t0, systemPieces: round5(t0.systemPieces + movedCounted) } : null
     const summary = summaries.get(line.id)
     const counted = countedValue(line, summary)
     const diff = counted !== null && t ? round5(counted - t.systemPieces) : null
-    const unit = t && t.systemPieces > EPS ? t.systemValue / t.systemPieces : null
+    const unit = t0 && t0.systemPieces > EPS ? t0.systemValue / t0.systemPieces : null
     const diffValue = diff !== null && unit !== null ? round5(diff * unit) : null
-    const mv = moveByItem.get(line.itemId)
     let kind: ReviewKind
     if (line.status === "confermato") kind = "confermato"
     else if (line.status === "riconteggio") kind = "riconteggio"
     else if (counted === null) kind = summary ? "discordante" : "non_contato"
     else if (diff !== null && Math.abs(diff) > EPS) kind = "differenza"
     else kind = "senza_differenza"
-    return { line, theory: t, summary, counted, diff, diffValue, movedAfter: mv?.movedAfter ?? 0, movedLate: mv?.movedLate ?? 0, kind }
+    return { line, theory: t, summary, counted, diff, diffValue, snapshotPieces: t0 ? t0.systemPieces : null, movedCounted, movedNotCounted: mv?.movedNotCounted ?? 0, kind }
   })
 }
 

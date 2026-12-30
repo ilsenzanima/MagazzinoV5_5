@@ -27,6 +27,11 @@ Contare la merce **tutti insieme**, da PC o da telefono, su un elenco condiviso.
 - Se i pezzi per confezione mancano, puoi scriverli e salvarli sull'articolo (operativi e admin).
 - Più persone possono contare lo stesso articolo: se i valori non coincidono l'admin lo vede in revisione.
 
+### Uscite e rientri durante la conta
+- Il «Sistema» in revisione è la giacenza alla data di riferimento **più i movimenti fatti dopo, fino a quando hai contato quell'articolo**: uscite per cantiere (meno), entrate e rientri (più), acquisti consegnati.
+- Esempio: 100 pezzi alla data, escono 50 per un cantiere, tu conti 50 → differenza **0**. Se invece ne rientrano 30 e conti 130 → differenza 0.
+- Conta l'ora dell'ultimo inserimento dell'articolo. I movimenti registrati **dopo** la conta non cambiano il sistema: compaiono solo come avviso («Registrati dopo la conta»).
+
 ### Rivedere e chiudere (admin)
 1. **Passa alla revisione**: nessuno può più inserire quantità.
 2. Controlla le schede **Da rivedere**, **Non contati**, **Coincidono**, **Confermati**. Per ogni riga: **Conferma**, **Imposta valore**, **Riconteggio**.

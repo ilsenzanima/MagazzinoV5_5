@@ -1,7 +1,7 @@
 "use client"
 
 import { ctxItem } from "@/lib/context-menu/targets"
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { AlertTriangle, CheckCircle2, FileDown, Loader2, RotateCcw, Trash2, Warehouse } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -54,25 +54,42 @@ export function CountReview({ count, lines, entries, readOnly, onChanged, onDele
   const [visible, setVisible] = useState({ key: "", n: STEP })
   const [valueFor, setValueFor] = useState<ReviewRow | null>(null)
   const [valueText, setValueText] = useState("")
-  const [busy, setBusy] = useState(false)
+  const [working, setBusy] = useState(false)
 
+  const [movementsFailed, setMovementsFailed] = useState(false)
+
+  // I movimenti fanno parte del sistema atteso: si rileggono quando cambia il momento di conta di una riga
+  // (nuovi inserimenti o valore scelto dall'admin). Se la lettura fallisce la revisione non si mostra (con "Riprova")
+  const cutoffKey = useMemo(
+    () => lines.map(l => `${l.id}:${l.finalPieces ?? ""}:${l.status}:${l.updatedAt ?? ""}`).join("|") + `#${entries.map(e => e.id).join(",")}`,
+    [lines, entries],
+  )
+  const [loadedKey, setLoadedKey] = useState("")
+  const reqRef = useRef(0) // solo l'ultima lettura puo scrivere i risultati
   const loadExtra = useCallback(async () => {
+    const req = ++reqRef.current
+    const key = cutoffKey
     try {
-      // I movimenti dopo la data sono un di piu: se manca la funzione del database la revisione funziona lo stesso
-      const [t, m] = await Promise.all([
-        inventoryCountsApi.getTheory(count.id),
-        inventoryCountsApi.getMovementsAfter(count.id).catch(() => [] as CountMovements[]),
-      ])
-      setTheory(t); setMovements(m)
+      const t = await inventoryCountsApi.getTheory(count.id)
+      if (req === reqRef.current) setTheory(t)
     } catch (e) {
       console.error(e)
-      notify.error("Non riesco a leggere la giacenza salvata all'avvio")
-    } finally {
-      setLoading(false)
+      if (req === reqRef.current) notify.error("Non riesco a leggere la giacenza salvata all'avvio")
     }
-  }, [count.id])
+    try {
+      const m = await inventoryCountsApi.getMovementsAfter(count.id)
+      if (req !== reqRef.current) return
+      setMovements(m); setMovementsFailed(false); setLoadedKey(key)
+    } catch (e) {
+      console.error(e)
+      if (req === reqRef.current) setMovementsFailed(true)
+    }
+    if (req === reqRef.current) setLoading(false)
+  }, [count.id, cutoffKey])
   useEffect(() => { loadExtra() }, [loadExtra])
 
+  const stale = loadedKey !== cutoffKey
+  const busy = working || stale // movimenti ancora di prima: azioni e PDF bloccati finche' non arrivano quelli nuovi
   const summaries = useMemo(() => summarizeEntries(entries), [entries])
   const rows = useMemo(() => buildReviewRows(lines, theory, summaries, movements), [lines, theory, summaries, movements])
   const totals = useMemo(() => reviewTotals(rows), [rows])
@@ -154,6 +171,13 @@ export function CountReview({ count, lines, entries, readOnly, onChanged, onDele
   }
 
   if (loading) return <div className="flex justify-center py-14"><Loader2 className="h-6 w-6 animate-spin text-slate-400" /></div>
+  if (movementsFailed) return (
+    <div className="space-y-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+      <p>Non riesco a leggere i movimenti fatti dopo la data di riferimento: senza di loro le differenze sarebbero sbagliate, quindi la revisione resta chiusa.</p>
+      <p className="text-xs">{"Se l'errore continua, controlla che il file SQL 20261231 sia stato eseguito."}</p>
+      <Button size="sm" variant="outline" onClick={loadExtra}>Riprova</Button>
+    </div>
+  )
 
   const tabBtn = (v: Tab, label: string, n?: number) => (
     <Button key={v} size="sm" variant={tab === v ? "default" : "outline"} onClick={() => setTab(v)}>{label}{n !== undefined ? ` (${n})` : ""}</Button>
@@ -290,10 +314,10 @@ function ReviewItem({ r, readOnly, busy, onConfirm, onRecount, onReopen, onValue
           return <span className={d.kind === "eccesso" ? "text-red-700" : d.kind === "difetto" ? "text-emerald-700" : ""}><strong>{d.text}</strong>{r.diffValue !== null && d.kind !== "nessuna" ? ` (${eur(Math.abs(r.diffValue))})` : ""}</span>
         })()}
       </div>
-      {(r.movedAfter !== 0 || r.movedLate !== 0 || (r.theory && r.theory.otherWarehousesPieces > 0)) && (
+      {(r.movedCounted !== 0 || r.movedNotCounted !== 0 || (r.theory && r.theory.otherWarehousesPieces > 0)) && (
         <div className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-xs text-amber-700">
-          {r.movedAfter !== 0 && <span className="flex items-center gap-1"><AlertTriangle className="h-3 w-3" />Dopo la data: {sign(r.movedAfter)} pezzi di movimenti</span>}
-          {r.movedLate !== 0 && <span className="flex items-center gap-1"><AlertTriangle className="h-3 w-3" />Registrati in ritardo: {sign(r.movedLate)} pezzi</span>}
+          {r.movedCounted !== 0 && r.snapshotPieces !== null && <span className="flex items-center gap-1"><AlertTriangle className="h-3 w-3" />Alla data {fmt(r.snapshotPieces)}, movimenti dopo la data {sign(r.movedCounted)}: già considerati nel sistema</span>}
+          {r.movedNotCounted !== 0 && <span className="flex items-center gap-1"><AlertTriangle className="h-3 w-3" />Registrati dopo la conta: {sign(r.movedNotCounted)} pezzi (non considerati)</span>}
           {r.theory && r.theory.otherWarehousesPieces > 0 && <span className="flex items-center gap-1"><Warehouse className="h-3 w-3" />{fmt(r.theory.otherWarehousesPieces)} pezzi in altre sedi (oggi)</span>}
         </div>
       )}

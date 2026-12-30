@@ -13,6 +13,25 @@ const entry = (lineId: string, user: string, pieces: number, at = "2026-12-31T10
 const theory = (lineId: string, pieces: number, value: number) => ({ lineId, systemPieces: pieces, systemQuantity: pieces, systemValue: value, otherWarehousesPieces: 0 })
 
 describe("revisione inventario", () => {
+  it("somma al teorico i movimenti fatti dopo la fotografia e prima della conta (uscite e rientri)", () => {
+    const lines = [line("u"), line("r"), line("n")]
+    const entries = [entry("u", "u1", 50), entry("r", "u1", 130), entry("n", "u1", 50)]
+    const mv = [
+      { itemId: "item-u", movedCounted: -50, movedNotCounted: 0 },   // escono 50 prima della conta: 100 -> 50
+      { itemId: "item-r", movedCounted: 30, movedNotCounted: 0 },    // rientrano 30: 100 -> 130
+      { itemId: "item-n", movedCounted: 0, movedNotCounted: -50 },   // uscita dopo la conta: solo avviso
+    ]
+    const rows = buildReviewRows(lines, [theory("u", 100, 100), theory("r", 100, 100), theory("n", 100, 100)], summarizeEntries(entries), mv)
+    const by = Object.fromEntries(rows.map(r => [r.line.id, r]))
+    expect(by.u.theory?.systemPieces).toBe(50)
+    expect(by.u.snapshotPieces).toBe(100)
+    expect(by.u.diff).toBe(0)
+    expect(by.u.kind).toBe("senza_differenza")
+    expect(by.r.diff).toBe(0)
+    expect(by.n.diff).toBe(-50) // l'uscita dopo la conta non cambia il teorico
+    expect(by.n.movedNotCounted).toBe(-50)
+  })
+
   it("classifica le righe e calcola differenze e valori", () => {
     const lines = [line("a"), line("b"), line("c"), line("d"), line("e", { status: "confermato", finalPieces: 7 })]
     // entries dalla piu recente

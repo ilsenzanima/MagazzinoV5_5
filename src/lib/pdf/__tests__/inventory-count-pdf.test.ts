@@ -14,7 +14,7 @@ const row = (kind: ReviewRow["kind"], counted: number | null, sys: number, prior
   line: { id: "l" + kind, itemId: "i", sortRank: 1, usageCount: 1, hasStockElsewhere: false, isPriority: priority, status: "contato", code: "C1", name: "Articolo", model: "", brand: "", category: "Silicone", unit: "PZ", coefficient: 1, packQuantity: null, imageUrl: null, finalPieces: null, note: null },
   theory: { lineId: "l", systemPieces: sys, systemQuantity: sys, systemValue: sys * 2, otherWarehousesPieces: 0 },
   counted, diff: counted === null ? null : counted - sys, diffValue: counted === null ? null : (counted - sys) * 2,
-  movedAfter: 0, movedLate: 0, kind,
+  snapshotPieces: sys, movedCounted: 0, movedNotCounted: 0, kind,
 })
 
 it("crea il verbale PDF senza errori", async () => {

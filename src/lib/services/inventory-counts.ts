@@ -81,6 +81,7 @@ export interface CountLine {
     imageUrl: string | null;
     finalPieces: number | null; // valore deciso dall'admin in revisione
     note: string | null;
+    updatedAt?: string; // ultima modifica della riga: e' il momento di conta se non ci sono inserimenti
 }
 
 // Giacenza salvata all'avvio (solo admin)
@@ -92,8 +93,9 @@ export interface CountTheory {
     otherWarehousesPieces: number;
 }
 
-// Pezzi mossi dopo la data di riferimento e movimenti registrati in ritardo (indicativi)
-export interface CountMovements { itemId: string; movedAfter: number; movedLate: number }
+// Pezzi mossi dopo la fotografia: movedCounted e' gia sommato al teorico (registrati prima della conta dell'articolo),
+// movedNotCounted e' registrato dopo la conta e resta solo un avviso
+export interface CountMovements { itemId: string; movedCounted: number; movedNotCounted: number }
 
 export interface EntryInput {
     countedPieces: number;
@@ -111,6 +113,7 @@ const mapCount = (r: CountRow): InventoryCount => ({
 });
 
 interface LineRow {
+    updated_at?: string;
     id: string; item_id: string; sort_rank: number; usage_count: number; has_stock_elsewhere: boolean; is_priority: boolean; status: LineStatus;
     final_pieces: number | string | null; note: string | null;
     inventory: { code: string | null; name: string | null; model: string | null; brand: string | null; category: string | null; unit: string | null; coefficient: number | null; pack_quantity: number | null; image_url: string | null } | null;
@@ -183,12 +186,18 @@ export const inventoryCountsApi = {
         return out;
     },
 
-    // Solo admin: movimenti dopo la data di riferimento e registrati in ritardo
+    // Solo admin: movimenti fatti dopo la fotografia (uscite meno, entrate e rientri piu), divisi tra prima e dopo la conta
     getMovementsAfter: async (countId: string): Promise<CountMovements[]> => {
-        const { data, error } = await supabase.rpc('inventory_count_movements_after', { p_count_id: countId });
-        if (error) throw error;
-        return ((data ?? []) as { item_id: string; moved_after: number | string; moved_late: number | string }[])
-            .map(r => ({ itemId: r.item_id, movedAfter: Number(r.moved_after), movedLate: Number(r.moved_late) }));
+        // A pagine, come getTheory: l'API taglia i risultati lunghi senza dare errore
+        const out: CountMovements[] = [];
+        for (let from = 0; ; from += PAGE) {
+            const { data, error } = await supabase.rpc('inventory_count_movements', { p_count_id: countId }).range(from, from + PAGE - 1);
+            if (error) throw error;
+            const rows = (data ?? []) as { item_id: string; moved_counted: number | string; moved_not_counted: number | string }[];
+            for (const r of rows) out.push({ itemId: r.item_id, movedCounted: Number(r.moved_counted), movedNotCounted: Number(r.moved_not_counted) });
+            if (rows.length < PAGE) break;
+        }
+        return out;
     },
 
     // Solo admin: decisione su una riga (confermata con un valore, oppure da riconteggiare)
@@ -224,7 +233,7 @@ export const inventoryCountsApi = {
         for (let from = 0; ; from += PAGE) {
             const { data, error } = await supabase
                 .from('inventory_count_lines')
-                .select('id, item_id, sort_rank, usage_count, has_stock_elsewhere, is_priority, status, final_pieces, note, inventory:item_id(code, name, model, brand, category, unit, coefficient, pack_quantity, image_url)')
+                .select('id, item_id, sort_rank, usage_count, has_stock_elsewhere, is_priority, status, final_pieces, note, updated_at, inventory:item_id(code, name, model, brand, category, unit, coefficient, pack_quantity, image_url)')
                 .eq('count_id', countId).order('sort_rank').range(from, from + PAGE - 1);
             if (error) throw error;
             for (const r of (data ?? []) as unknown as LineRow[]) {
@@ -235,7 +244,7 @@ export const inventoryCountsApi = {
                     code: i.code ?? '', name: i.name ?? '', model: i.model ?? '', brand: i.brand ?? '',
                     category: i.category ?? '', unit: i.unit ?? '', coefficient: i.coefficient ?? 1,
                     packQuantity: i.pack_quantity ?? null, imageUrl: i.image_url ?? null,
-                    finalPieces: r.final_pieces === null ? null : Number(r.final_pieces), note: r.note,
+                    finalPieces: r.final_pieces === null ? null : Number(r.final_pieces), note: r.note, updatedAt: r.updated_at,
                 });
             }
             if (!data || data.length < PAGE) break;
