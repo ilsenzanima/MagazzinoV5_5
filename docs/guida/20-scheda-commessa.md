@@ -93,7 +93,7 @@ Scheda **Economico → Analisi costi**: il confronto tra quanto previsto e quant
 Ultima scheda dentro Analisi costi (admin e operativi): serve a fare il **resoconto di certe lavorazioni**.
 
 1. Nell'elenco clicca **Nuovo documento** e scrivi il titolo. Ogni documento si apre, si rinomina, si elimina dal menu della riga.
-2. Dentro il documento le righe si aggiungono dal **pulsante blu +** in basso a destra: scegli **riga lavorazione (a corpo)** o **riga economia (a ore)**. Una tabella senza righe resta nascosta, e non compare nemmeno nel PDF e nell'Excel. Per uscire c'è **Torna ai documenti**.
+2. Dentro il documento le righe si aggiungono dal **pulsante blu +** in basso a destra: scegli **riga lavorazione (a corpo)** o **riga economia (a ore)**. Una tabella senza righe resta nascosta, e non compare nemmeno nel PDF e nell'Excel. Per uscire c'è **Torna ai documenti**. La **data** del documento (colonna Data dell'elenco, o «Cambia data» dal menu della riga) di default è il giorno di creazione e si può cambiare; compare nel PDF e nell'Excel. La colonna **Note** dell'elenco si scrive direttamente dalla tabella e si salva da sola.
 3. **Lavorazioni a corpo** (es. una parete): descrizione libera, base, altezza, mq, quantità, costo unitario, costo totale.
    - Con **base e altezza** i **mq** si calcolano da soli; se scrivi solo i **mq** restano quelli.
    - Del costo scrivi **uno solo** (unitario o totale): l'altro si calcola. Totale = quantità × unitario; unitario = totale ÷ quantità. Se la quantità è vuota vale 1.

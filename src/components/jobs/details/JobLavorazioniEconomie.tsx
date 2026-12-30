@@ -5,11 +5,12 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog"
+import { InlineNote } from "@/components/jobs/details/JobDocuments"
 import { NotchBack } from "@/components/ui/notch-tabs"
 import { RowActionsMenu } from "@/components/ui/row-actions"
 import { FloatingAddButton } from "@/components/ui/floating-add-button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { Loader2, Hammer, Pencil, Trash2, Download, Printer, FileSpreadsheet, Plus, X, Info } from "lucide-react"
+import { Loader2, Hammer, Pencil, Trash2, Download, Printer, FileSpreadsheet, Plus, X, Info, CalendarDays } from "lucide-react"
 import { notify } from "@/lib/notify"
 import { useHistoryStep } from "@/hooks/useHistoryStep"
 import { jobWorkDocumentsApi, isMissingTable } from "@/lib/services/job-work-documents"
@@ -46,6 +47,11 @@ function NumCell({ value, onCommit, readOnly, placeholder = "", calc, decimals =
         onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }} />
 }
 
+const toDay = (iso: string) => {
+    const d = new Date(iso)
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
 const th = "border-r text-xs font-semibold uppercase tracking-wide text-slate-600 whitespace-nowrap px-2"
 
 export function JobLavorazioniEconomie({ jobId, jobLabel = "", onEditingChange }: Props) {
@@ -62,6 +68,8 @@ export function JobLavorazioniEconomie({ jobId, jobLabel = "", onEditingChange }
     const [renameTarget, setRenameTarget] = useState<WorkDocument | null>(null)
     const [renameName, setRenameName] = useState("")
     const [deleteTarget, setDeleteTarget] = useState<WorkDocument | null>(null)
+    const [dateTarget, setDateTarget] = useState<WorkDocument | null>(null)
+    const [dateValue, setDateValue] = useState("")
 
     const load = useCallback(async () => {
         try {
@@ -108,6 +116,20 @@ export function JobLavorazioniEconomie({ jobId, jobLabel = "", onEditingChange }
             const u = await jobWorkDocumentsApi.rename(renameTarget.id, renameName.trim())
             setDocs(p => p.map(d => d.id === u.id ? u : d)); setRenameTarget(null)
         } catch { notify.error("Errore durante il salvataggio") }
+    }
+    const saveDate = async (d: WorkDocument, day: string) => {
+        if (!day || day === toDay(d.createdAt)) return
+        try {
+            const u = await jobWorkDocumentsApi.setDate(d.id, day)
+            setDocs(p => p.map(x => x.id === u.id ? u : x))
+        } catch { notify.error("Errore durante il salvataggio della data") }
+    }
+    const saveNote = async (d: WorkDocument, note: string) => {
+        if (note === (d.note ?? "")) return
+        try {
+            const u = await jobWorkDocumentsApi.setNote(d.id, note)
+            setDocs(p => p.map(x => x.id === u.id ? u : x))
+        } catch { notify.error("Errore durante il salvataggio della nota") }
     }
     const handleDelete = async () => {
         if (!deleteTarget) return
@@ -278,8 +300,9 @@ export function JobLavorazioniEconomie({ jobId, jobLabel = "", onEditingChange }
             ) : (
                 <Table className="border-collapse">
                     <TableHeader><TableRow className="bg-slate-100 hover:bg-slate-100 dark:bg-muted">
-                        <TableHead className={`${th} w-1/2`}>Titolo</TableHead>
-                        <TableHead className={`${th} w-32`}>Creato il</TableHead>
+                        <TableHead className={`${th} w-1/3`}>Titolo</TableHead>
+                        <TableHead className={th}>Note</TableHead>
+                        <TableHead className={`${th} w-44`}>Data</TableHead>
                         <TableHead className={`${th} w-32 text-right`}>Totale €</TableHead>
                         <TableHead className="w-[4.5rem]" />
                     </TableRow></TableHeader>
@@ -287,7 +310,10 @@ export function JobLavorazioniEconomie({ jobId, jobLabel = "", onEditingChange }
                         {docs.map(d => (
                             <TableRow key={d.id} className="cursor-pointer" onClick={() => openDoc(d.id)}>
                                 <TableCell className="border-r py-2"><span className="flex items-center gap-2 font-medium"><Hammer className="h-4 w-4 shrink-0 text-amber-600" />{d.name}</span></TableCell>
-                                <TableCell className="border-r py-2 text-sm text-slate-600 dark:text-slate-300">{new Date(d.createdAt).toLocaleDateString('it-IT')}</TableCell>
+                                <TableCell className="border-r py-1" onClick={e => e.stopPropagation()}><InlineNote value={d.note ?? ""} onSave={n => saveNote(d, n)} /></TableCell>
+                                <TableCell className="border-r py-1" onClick={e => e.stopPropagation()}>
+                                    <Input type="date" className="h-8 w-40 text-sm" aria-label="Data del documento" value={toDay(d.createdAt)} onChange={e => saveDate(d, e.target.value)} />
+                                </TableCell>
                                 <TableCell className="border-r py-2 text-right font-mono text-sm">{fmtEur(documentTotals(linesOf(d.id)).total)}</TableCell>
                                 <TableCell className="py-2" onClick={e => e.stopPropagation()}>
                                     <div className="flex justify-end">
@@ -296,6 +322,7 @@ export function JobLavorazioniEconomie({ jobId, jobLabel = "", onEditingChange }
                                             { label: "Scarica PDF", icon: <Download />, disabled: exporting, onClick: () => runExport([d], 'pdf') },
                                             { label: "Scarica Excel", icon: <FileSpreadsheet />, disabled: exporting, onClick: () => runExport([d], 'excel') },
                                             { label: "Stampa", icon: <Printer />, disabled: exporting, onClick: () => runExport([d], 'print') },
+                                            { label: "Cambia data", icon: <CalendarDays />, onClick: () => { setDateTarget(d); setDateValue(toDay(d.createdAt)) } },
                                             { label: "Rinomina", icon: <Pencil />, onClick: () => { setRenameTarget(d); setRenameName(d.name) } },
                                             { label: "Elimina", icon: <Trash2 />, danger: true, onClick: () => setDeleteTarget(d) },
                                         ]} />
@@ -330,6 +357,20 @@ export function JobLavorazioniEconomie({ jobId, jobLabel = "", onEditingChange }
                     <DialogFooter>
                         <Button variant="outline" onClick={() => setRenameTarget(null)}>Annulla</Button>
                         <Button onClick={handleRename} disabled={!renameName.trim()}>Salva</Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
+            <Dialog open={!!dateTarget} onOpenChange={o => !o && setDateTarget(null)}>
+                <DialogContent>
+                    <DialogHeader><DialogTitle>Cambia data</DialogTitle></DialogHeader>
+                    <div className="space-y-1 py-2">
+                        <p className="text-xs text-slate-500">Di default è il giorno di creazione: puoi segnare una data specifica.</p>
+                        <Input type="date" autoFocus value={dateValue} onChange={e => setDateValue(e.target.value)} />
+                    </div>
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => setDateTarget(null)}>Annulla</Button>
+                        <Button disabled={!dateValue} onClick={() => { if (dateTarget) void saveDate(dateTarget, dateValue); setDateTarget(null) }}>Salva</Button>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>

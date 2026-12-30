@@ -37,7 +37,7 @@ export async function buildWorkPdf(docs: WorkExportDoc[], jobLabel: string): Pro
         pdf.setFontSize(10); pdf.setFont('helvetica', 'normal');
         pdf.text(`${d.doc.name}`, margin, 20);
         pdf.setFontSize(8); pdf.setTextColor(90);
-        pdf.text(`Commessa: ${jobLabel}  ·  Stampato il ${format(new Date(), 'dd/MM/yyyy')}`, margin, 25);
+        pdf.text(`Commessa: ${jobLabel}  ·  Data: ${format(new Date(d.doc.createdAt), 'dd/MM/yyyy')}`, margin, 25);
         let y = 30;
 
         const corpo = corpoRows(d.lines);
@@ -118,6 +118,7 @@ export async function downloadWorkExcel(docs: WorkExportDoc[], jobLabel: string)
     for (const d of docs) {
         aoa.push([]);
         aoa.push([c(d.doc.name, title)]);
+        aoa.push([c(`Data: ${format(new Date(d.doc.createdAt), 'dd/MM/yyyy')}`)]);
         const corpo = corpoRows(d.lines), eco = economiaRows(d.lines);
         const t = documentTotals(d.lines);
         if (corpo.length > 0) {
