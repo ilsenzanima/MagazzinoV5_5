@@ -411,7 +411,7 @@ export default function AttendanceClient({ initialWorkers, initialJobs }: Attend
         } catch (error) {
             console.error(error);
             toast.error("Errore");
-            return true
+            return false
         }
     };
 
