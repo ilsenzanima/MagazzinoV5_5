@@ -16,7 +16,7 @@ interface AssignmentModalProps {
     isOpen: boolean;
     onClose: () => void;
     onSave: (data: Partial<Attendance>, repeatUntil?: Date) => Promise<void>;
-    onDelete: (id: string) => Promise<void>;
+    onDelete: (id: string) => Promise<boolean | void>;
     worker: Worker | null;
     date: Date | null;
     currentAssignment: Attendance | null;
@@ -101,8 +101,8 @@ export default function AssignmentModal({
         if (!currentAssignment?.id) return;
         setIsLoading(true);
         try {
-            await onDelete(currentAssignment.id);
-            onClose();
+            const done = await onDelete(currentAssignment.id);
+            if (done !== false) onClose();
         } catch (e) {
             console.error(e);
             notify.error("Errore nell'eliminazione della presenza");

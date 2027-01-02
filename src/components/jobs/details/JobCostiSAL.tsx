@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useMemo, Fragment } from "react"
+import { useState, useEffect, useMemo, useRef, Fragment } from "react"
 import Link from "next/link"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -258,6 +258,8 @@ export function JobCostiSAL({ jobId, jobCode, jobName, materialCost, movements }
     const [dragOverAddCost, setDragOverAddCost] = useState(false)
     const [dragOverRowId, setDragOverRowId] = useState<string | null>(null)
     const [uploadingCostId, setUploadingCostId] = useState<string | null>(null)
+    const salCostsRef = useRef(salCosts)
+    salCostsRef.current = salCosts
     const costDocBatchUpload = useBatchUpload()
     const addCostBatchUpload = useBatchUpload()
 
@@ -1094,6 +1096,8 @@ export function JobCostiSAL({ jobId, jobCode, jobName, materialCost, movements }
     }
     const handleDeleteCostDoc = async (costId: string, existingUrls: string[], url: string) => {
         if (!await confirmDialog("Eliminare questo documento?")) return
+        // Elenco aggiornato dopo la conferma: un caricamento finito nel frattempo non va perso
+        existingUrls = salCostsRef.current.find(c => c.id === costId)?.documentUrls ?? existingUrls
         try {
             if (!url.includes('/')) {
                 await salCostsApi.updateDocumentUrls(costId, existingUrls.filter(u => u !== url))
