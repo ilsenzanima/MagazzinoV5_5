@@ -30,6 +30,7 @@ import { MovementMaterialDialog } from "./MovementMaterialDialog";
 import { MovementLineDialog } from "./MovementLineDialog";
 import { FieldTip } from "@/components/ui/field-tip";
 import { adjustCapacity } from "@/lib/utils/discrepancy-adjust";
+import { confirmDialog } from "@/components/ui/confirm-host";
 
 interface MovementInlineTableProps {
     lines: MovementLine[];
@@ -505,7 +506,7 @@ export function MovementInlineTable({
                                                         variant="ghost"
                                                         size="icon"
                                                         title="Elimina riga"
-                                                        onClick={() => onRemove(line.tempId)}
+                                                        onClick={async () => { if (line.itemId && !await confirmDialog("Togliere questa riga?")) return; onRemove(line.tempId) }}
                                                         className={`h-7 w-7 transition-opacity ${
                                                             isLast && isEmpty
                                                                 ? "opacity-0 pointer-events-none"

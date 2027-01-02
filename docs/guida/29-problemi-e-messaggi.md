@@ -18,6 +18,8 @@ Quando il programma ti dice «no», quasi sempre c'è un motivo che protegge i c
 
 ## Messaggi di eliminazione
 
+Quando tocchi la **X** o il **cestino** di una riga già salvata (righe di Lavorazioni ed economie, costi e TAG dell'Analisi costi, conte dell'inventario, presenze) il programma chiede sempre **conferma** prima di cancellare: se è stato un tocco involontario, premi **Annulla**. Nelle righe ancora in compilazione (nuovo acquisto, nuova bolla, nota di carico) la conferma compare solo se la riga ha già un articolo.
+
 | Messaggio (in sintesi) | Cosa significa | Dove approfondire |
 |---|---|---|
 | «Impossibile eliminare la commessa: ha N movimenti / acquisti collegati» | La commessa ha ancora bolle o acquisti dentro | *Commesse* |

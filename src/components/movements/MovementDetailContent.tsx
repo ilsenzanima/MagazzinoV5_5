@@ -35,6 +35,7 @@ import { Switch } from "@/components/ui/switch";
 import { loadJobPriceMap } from "@/lib/services/job-price-lookup";
 import { purchaseAuditApi } from "@/lib/services/purchase-audit";
 import { resolveDisplayPrice } from "@/lib/utils/job-prices";
+import { confirmDialog } from "@/components/ui/confirm-host"
 interface MovementDetailContentProps {
     initialMovement: DeliveryNote;
 }
@@ -259,7 +260,8 @@ export default function MovementDetailContent({ initialMovement }: MovementDetai
         setIsItemSelectorOpen(false);
     };
 
-    const handleRemoveItem = (index: number) => {
+    const handleRemoveItem = async (index: number) => {
+        if (!await confirmDialog("Togliere questa riga dalla bolla? Le modifiche si salvano solo quando premi Salva.")) return;
         const newItems = [...items];
         newItems.splice(index, 1);
         setItems(newItems);

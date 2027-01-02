@@ -16,6 +16,7 @@ import { useHistoryStep } from "@/hooks/useHistoryStep"
 import { jobWorkDocumentsApi, isMissingTable } from "@/lib/services/job-work-documents"
 import { corpoCosts, corpoSqm, documentTotals, economiaCalc, fmtEur, fmtNum, parseNum, type WorkDocument, type WorkLine } from "@/lib/lavorazioni/calc"
 import { downloadWorkExcel, downloadWorkPdf, printWorkPdf, type WorkExportDoc } from "@/lib/lavorazioni/export"
+import { confirmDialog } from "@/components/ui/confirm-host"
 
 interface Props {
     jobId: string
@@ -155,6 +156,7 @@ export function JobLavorazioniEconomie({ jobId, jobLabel = "", onEditingChange }
         catch { notify.error("Errore durante il salvataggio della riga"); load() }
     }
     const removeLine = async (l: WorkLine) => {
+        if (!await confirmDialog("Eliminare questa riga?")) return
         setLines(p => p.filter(x => x.id !== l.id))
         try { await jobWorkDocumentsApi.deleteLine(l.id) } catch { notify.error("Errore durante l'eliminazione della riga"); load() }
     }

@@ -39,6 +39,7 @@ import { applyPacks, checkPrice, packsFromQuantity } from "@/lib/utils/purchase-
 import { costAnalysisApi } from "@/lib/services/cost-analysis";
 import { BlockBrowserBack } from "@/components/BlockBrowserBack";
 import { SearchableSelect } from "@/components/ui/searchable-select";
+import { confirmDialog } from "@/components/ui/confirm-host";
 
 interface PurchaseLine {
     tempId: string;
@@ -956,7 +957,7 @@ function NewPurchaseContent() {
                                                             variant="ghost"
                                                             size="icon"
                                                             type="button"
-                                                            onClick={() => removeLine(line.tempId)}
+                                                            onClick={async () => { if (line.itemId && !await confirmDialog("Togliere questa riga?")) return; removeLine(line.tempId) }}
                                                             className={`h-8 w-8 transition-opacity ${isLast && !line.itemId
                                                                 ? 'opacity-0 pointer-events-none'
                                                                 : 'text-destructive hover:bg-destructive/10 opacity-100 sm:opacity-0 sm:group-hover:opacity-100'

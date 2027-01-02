@@ -20,6 +20,7 @@ import { JobSelectorDialog } from "@/components/jobs/JobSelectorDialog";
 import { inventoryApi, jobsApi, InventoryItem, Job } from "@/lib/api";
 import { FieldTip } from "@/components/ui/field-tip";
 import { BlockBrowserBack } from "@/components/BlockBrowserBack";
+import { confirmDialog } from "@/components/ui/confirm-host";
 
 interface NoteLine {
     tempId: string;
@@ -463,7 +464,7 @@ export default function EditLoadNotePage() {
                                                         <Button
                                                             variant="ghost"
                                                             size="icon"
-                                                            onClick={() => removeLine(line.tempId)}
+                                                            onClick={async () => { if (line.itemId && !await confirmDialog("Togliere questa riga?")) return; removeLine(line.tempId) }}
                                                             className={`h-8 w-8 transition-opacity ${isLast && !line.itemId ? 'opacity-0 pointer-events-none' : 'text-destructive hover:bg-destructive/10 opacity-100 sm:opacity-0 sm:group-hover:opacity-100'}`}
                                                             tabIndex={-1}
                                                         >
