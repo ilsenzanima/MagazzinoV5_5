@@ -25,6 +25,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { supabase } from "@/lib/supabase";
 import { getMissingDays, type MissingDay } from "@/lib/services/attendance-check";
+import { confirmDialog } from "@/components/ui/confirm-host"
 
 interface AttendanceClientProps {
     initialWorkers: Worker[];
@@ -400,6 +401,7 @@ export default function AttendanceClient({ initialWorkers, initialJobs }: Attend
     }
 
     const handleDelete = async (id: string) => {
+        if (!await confirmDialog("Eliminare questa presenza?")) return
         try {
             await attendanceApi.delete(id);
             toast.success("Eliminato");

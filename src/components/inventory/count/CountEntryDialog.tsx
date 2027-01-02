@@ -13,6 +13,7 @@ import { useAuth } from "@/components/auth-provider"
 import {
   COUNT_PHOTO_TYPES, CountEntry, CountLine, LineSummary, checkCountPhoto, inventoryCountsApi,
 } from "@/lib/services/inventory-counts"
+import { confirmDialog } from "@/components/ui/confirm-host"
 
 const num = (v: string): number | null => {
   const n = parseFloat(v.replace(",", "."))
@@ -102,6 +103,7 @@ export function CountEntryDialog({ countId, line, summary, onClose, onSaved, onN
   }
 
   const removeEntry = async (e: CountEntry) => {
+    if (!await confirmDialog("Togliere questa conta?")) return
     try { await inventoryCountsApi.removeEntry(e); onSaved() } catch { notify.error("Non puoi togliere questa conta") }
   }
 

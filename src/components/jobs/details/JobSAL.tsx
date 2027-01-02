@@ -14,6 +14,7 @@ import { Loader2, Users, Tag, ExternalLink, X, Clock } from "lucide-react"
 import { purchasesApi, attendanceApi, correctionsApi, Movement, Purchase } from "@/lib/api"
 import { salApi, SalItem, WorkerHoursSalData } from "@/lib/services/sal"
 import { notify } from "@/lib/notify"
+import { confirmDialog } from "@/components/ui/confirm-host"
 
 interface JobSALProps {
     jobId: string
@@ -185,6 +186,7 @@ export function JobSAL({ jobId, movements }: JobSALProps) {
     }
 
     const handleRemoveFromSal = async (row: SalRow, salName: string) => {
+        if (!await confirmDialog(`Togliere questa riga dal TAG «${salName}»? La riga resta nei costi della commessa.`)) return
         try {
             await salApi.deleteItemsByJobSalAndRef(jobId, salName, row.type, row.id)
             await loadData()
@@ -525,7 +527,7 @@ export function JobSAL({ jobId, movements }: JobSALProps) {
                                         </td>
                                         <td className="p-2">
                                             <button
-                                                onClick={e => { e.stopPropagation(); salApi.deleteItem(item.id).then(loadData) }}
+                                                onClick={async e => { e.stopPropagation(); if (!await confirmDialog("Togliere questa voce dal TAG?")) return; salApi.deleteItem(item.id).then(loadData) }}
                                                 className="text-slate-300 hover:text-red-500"
                                             >
                                                 <X className="h-3.5 w-3.5" />

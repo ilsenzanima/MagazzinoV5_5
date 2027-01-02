@@ -28,6 +28,7 @@ import { UploadStatusBar } from "@/components/ui/upload-status-row"
 import { formatNumber } from "@/lib/utils/format"
 import { FloatingAddButton } from "@/components/ui/floating-add-button"
 import { NotchTabs, NotchActions, NotchButton, NotchStat } from "@/components/ui/notch-tabs"
+import { confirmDialog } from "@/components/ui/confirm-host"
 
 interface JobCostiSALProps {
     jobId: string
@@ -808,6 +809,7 @@ export function JobCostiSAL({ jobId, jobCode, jobName, materialCost, movements }
         }
     }
     const handleRemoveFromSal = async (row: SalRow, salName: string) => {
+        if (!await confirmDialog(`Togliere questa riga dal TAG «${salName}»? La riga resta nei costi della commessa.`)) return
         try {
             await salApi.deleteItemsByJobSalAndRef(jobId, salName, row.type, row.id)
             await loadData()
@@ -1091,6 +1093,7 @@ export function JobCostiSAL({ jobId, jobCode, jobName, materialCost, movements }
         costDocBatchUpload.reset()
     }
     const handleDeleteCostDoc = async (costId: string, existingUrls: string[], url: string) => {
+        if (!await confirmDialog("Eliminare questo documento?")) return
         try {
             if (!url.includes('/')) {
                 await salCostsApi.updateDocumentUrls(costId, existingUrls.filter(u => u !== url))
@@ -1151,6 +1154,7 @@ export function JobCostiSAL({ jobId, jobCode, jobName, materialCost, movements }
         }
     }
     const handleDeleteCost = async (costId: string) => {
+        if (!await confirmDialog("Eliminare questo costo? Verranno eliminati anche i suoi documenti.")) return
         try {
             const cost = salCosts.find(c => c.id === costId)
             if (cost?.documentUrls?.length) {
@@ -1626,7 +1630,7 @@ export function JobCostiSAL({ jobId, jobCode, jobName, materialCost, movements }
                                                         {item.workerHoursData ? `€ ${fmt(item.workerHoursData.grandTotal)}` : '—'}
                                                     </span>
                                                     <button
-                                                        onClick={e => { e.stopPropagation(); salApi.deleteItem(item.id).then(loadData) }}
+                                                        onClick={async e => { e.stopPropagation(); if (!await confirmDialog("Togliere questa voce dal TAG?")) return; salApi.deleteItem(item.id).then(loadData) }}
                                                         className="text-slate-300 hover:text-red-500 shrink-0 ml-1"
                                                     >
                                                         <X className="h-3.5 w-3.5" />

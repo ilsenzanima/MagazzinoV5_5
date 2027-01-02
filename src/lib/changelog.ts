@@ -13,6 +13,15 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "5.10.3",
+    date: "2027-01-02",
+    title: "Prima di eliminare una riga il sito chiede conferma",
+    items: [
+      "Un tocco sulla X o sul cestino non cancella più subito: ora compare la domanda di conferma. Vale per le righe di «Lavorazioni ed economie», per i costi, i documenti dei costi e le voci dei TAG (SAL) in Analisi costi commessa, per le conte dell'inventario e per le presenze.",
+      "Anche togliere un articolo da una bolla o da un acquisto chiede conferma, ma solo se la riga ha già un articolo: le righe vuote si tolgono come prima.",
+    ],
+  },
+  {
     version: "5.10.2",
     date: "2026-12-30",
     title: "Lavorazioni ed economie: righe dal pulsante blu",
