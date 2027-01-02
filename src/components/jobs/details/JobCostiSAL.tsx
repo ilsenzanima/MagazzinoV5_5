@@ -259,7 +259,7 @@ export function JobCostiSAL({ jobId, jobCode, jobName, materialCost, movements }
     const [dragOverRowId, setDragOverRowId] = useState<string | null>(null)
     const [uploadingCostId, setUploadingCostId] = useState<string | null>(null)
     const salCostsRef = useRef(salCosts)
-    salCostsRef.current = salCosts
+    useEffect(() => { salCostsRef.current = salCosts }, [salCosts])
     const costDocBatchUpload = useBatchUpload()
     const addCostBatchUpload = useBatchUpload()
 
